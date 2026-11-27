@@ -1,0 +1,6 @@
+node_modules/
+android/
+plugins/asil-telefon/android/src/main/assets/model-tr/
+plugins/asil-telefon/android/build/
+*.apk
+.DS_Store

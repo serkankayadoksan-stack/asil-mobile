@@ -1,0 +1,11 @@
+{
+  "appId": "com.eon.asil",
+  "appName": "Aşil",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

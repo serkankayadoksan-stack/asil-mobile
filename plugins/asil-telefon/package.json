@@ -1,0 +1,10 @@
+{
+  "name": "asil-telefon",
+  "version": "0.1.0",
+  "description": "Aşil yerel Android eklentisi: Hey Aşil dinleme, arama, WhatsApp, uygulama/müzik/rota/alarm/fener",
+  "main": "index.js",
+  "license": "UNLICENSED",
+  "private": true,
+  "capacitor": { "android": { "src": "android" } },
+  "peerDependencies": { "@capacitor/core": "^7.0.0" }
+}
