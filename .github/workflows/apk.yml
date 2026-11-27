@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch: {}
 
+permissions:
+  contents: write   # APK'yı "Releases" bölümüne doğrudan indirilebilir dosya olarak koymak için
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -55,3 +58,13 @@ jobs:
           name: asil-apk
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 30
+
+      # Telefondan tek dokunuşla indirme: zip'siz, doğrudan .apk (en son sürüm hep aynı bağlantıda)
+      - name: APK'yı sürüm olarak yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Asil.apk
+          SURUM=$(node -p "require('./package.json').version")
+          ETIKET="v${SURUM}-${GITHUB_RUN_NUMBER}"
+          gh release create "$ETIKET" Asil.apk --title "Aşil ${SURUM} (derleme ${GITHUB_RUN_NUMBER})" --notes "Telefona kurmak için Asil.apk dosyasına dokun." --latest
