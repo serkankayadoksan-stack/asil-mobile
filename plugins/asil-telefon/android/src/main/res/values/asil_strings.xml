@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="asil_erisilebilirlik_adi">Aşil WhatsApp gönderimi</string>
+    <string name="asil_erisilebilirlik_aciklama">İsteğe bağlı. Yalnızca sesli onay verdiğin ve Aşil\'in yazılı açtığı WhatsApp mesajında Gönder düğmesine bir kez basar. Başka hiçbir ekranı okumaz veya değiştirmez.</string>
+    <string name="asil_bildirim_adi">Aşil WhatsApp mesaj arşivi</string>
+    <string name="asil_asistan_adi">Aşil</string>
+</resources>

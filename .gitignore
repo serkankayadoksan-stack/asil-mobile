@@ -1,5 +1,5 @@
 node_modules/
-android/
+/android/
 plugins/asil-telefon/android/src/main/assets/model-tr/
 plugins/asil-telefon/android/build/
 *.apk
