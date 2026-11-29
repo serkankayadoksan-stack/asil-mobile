@@ -103,18 +103,22 @@ class WakeWordService : Service(), RecognitionListener {
     }
 
     /** Mikrofonu bırak (Aşil dinlerken/konuşurken). Her thread'den çağrılabilir. */
-    fun pause() = main.post {
-        paused = true
-        stopRecognition()
-        main.removeCallbacks(autoResume)
-        main.postDelayed(autoResume, AUTO_RESUME_MS) // güvenlik: unutulursa kendiliğinden geri aç
+    fun pause() {
+        main.post {
+            paused = true
+            stopRecognition()
+            main.removeCallbacks(autoResume)
+            main.postDelayed(autoResume, AUTO_RESUME_MS) // güvenlik: unutulursa kendiliğinden geri aç
+        }
     }
 
     /** Uyandırma dinlemesine geri dön. */
-    fun resume() = main.post {
-        main.removeCallbacks(autoResume)
-        paused = false
-        startRecognition()
+    fun resume() {
+        main.post {
+            main.removeCallbacks(autoResume)
+            paused = false
+            startRecognition()
+        }
     }
 
     private fun check(text: String) {
