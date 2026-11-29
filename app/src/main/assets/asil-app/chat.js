@@ -12,7 +12,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var CAT = '/assets/asil/';
 
-  var state = { chats: [], cur: null, busy: false, voice: false, locked: false, quotaUntil: 0, finCtx: null, finOp: null };
+  var state = { chats: [], cur: null, busy: false, voice: false, locked: false, quotaUntil: 0, finCtx: null, finOp: null, remDraft: null };
 
   // ------------------------------------------------------------ yardımcılar
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -358,8 +358,84 @@
     if (state.voice) speak(m.text);
   }
 
+  // ------------------------------------------------------------ hatırlatma, alarm, takma ad
+  function remReply(r, locked) {
+    var RM = window.AsilReminder;
+    if (r.kind === 'list' || r.kind === 'cancel') {
+      if (!native || !N.listReminders) return { text: 'Hatırlatmalar sadece telefon uygulamasında çalışır{ A}.', src: 'local' };
+      if (locked) return lockReply('Hatırlatma');
+      var list = parse(N.listReminders()); if (!Array.isArray(list)) list = [];
+      if (!list.length) return { text: 'Kurulu hatırlatman yok{ A}.', src: 'phone' };
+      var fmt = function (x) { return remWhen(x.at) + ' — ' + x.text; };
+      if (r.kind === 'cancel' && (r.all || list.length === 1)) {
+        list.forEach(function (x) { N.cancelReminder(x.id); });
+        return { text: list.length === 1 ? 'İptal ettim{ A}: ' + fmt(list[0]) + '.' : list.length + ' hatırlatmanın hepsini iptal ettim{ A}.', src: 'phone' };
+      }
+      return { text: (r.kind === 'cancel' ? 'Hangisini iptal edeyim{ A}?' : list.length + ' hatırlatman var{ A}.'), src: 'phone',
+        card: { type: 'list', title: 'Hatırlatmalar', rows: list.slice(0, 8).map(function (x) { return { left: x.text, right: remWhen(x.at) }; }),
+          actions: r.kind === 'cancel' ? list.slice(0, 4).map(function (x) { return { label: 'İptal: ' + x.text.slice(0, 18), act: 'remCancel:' + x.id }; }) : [] } };
+    }
+    if (r.kind === 'ask') {
+      if (r.missing === 'past') return { text: 'O saat geçti{ A}. Başka bir saat söyler misin?', src: 'phone' };
+      state.remDraft = { at: r.at || null, when: r.when || '', text: r.text || '', alarm: !!r.alarm, t: Date.now() };
+      return { text: r.missing === 'text' ? 'Neyi hatırlatayım{ A}?' : (r.alarm ? 'Alarmı saat kaçta kurayım{ A}?' : 'Ne zaman hatırlatayım{ A}? Örneğin "yarın saat 3\'te" ya da "20 dakika sonra".'), src: 'phone' };
+    }
+    if (!native || !N.addReminder) return { text: 'Hatırlatma ve alarm sadece telefon uygulamasında kurulabilir{ A}.', src: 'local' };
+    if (r.kind === 'alarm') {
+      var a = parse(N.setAlarm(r.hour, r.minute, r.label));
+      if (!a.ok) return { text: 'Saat uygulamasında alarm kuramadım{ A}. İstersen aynı saate hatırlatma kurayım: "' + r.when + ' hatırlat" de.', src: 'phone' };
+      return { text: 'Tamam{ A}, ' + r.when + ' için alarm kurdum.', src: 'phone' };
+    }
+    var res = parse(N.addReminder(r.at, r.text));
+    if (!res.ok) return { text: 'Hatırlatmayı kuramadım{ A}.', src: 'phone' };
+    return { text: 'Tamam{ A}, ' + r.when + ' "' + r.text + '" diye hatırlatacağım.' + (r.guessed ? ' Saat söylemediğin için saati ' + r.when.split(' saat ')[1] + ' olarak kurdum.' : '') +
+        (res.exact === false ? ' Telefonda tam saat izni kapalı olduğu için birkaç dakika sapabilir.' : ''), src: 'phone',
+      card: { type: 'action', title: 'Hatırlatma', actions: [{ label: 'İptal et', act: 'remCancel:' + res.id }] } };
+  }
+  function remWhen(ms) {
+    var T = window.AsilTR, d = T.trNow(ms), now = T.trNow(Date.now()), tm = T.trNow(Date.now() + 864e5);
+    var same = function (a, b) { return a.toDateString() === b.toDateString(); };
+    return (same(d, now) ? 'Bugün' : same(d, tm) ? 'Yarın' : d.getDate() + ' ' + T.AY[d.getMonth()]) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  /** "Ne zaman hatırlatayım?" / "Neyi hatırlatayım?" sorusuna gelen cevap */
+  function remFollow(text) {
+    var d = state.remDraft; state.remDraft = null;
+    if (!d || Date.now() - d.t > 120000) return null;
+    var t = String(text).trim();
+    if (/^(vazgeç|iptal|boş ver|gerek yok|hayır)[.!]?$/i.test(t)) return { text: 'Tamam{ A}, kurmadım.', src: 'phone' };
+    var RM = window.AsilReminder, r;
+    if (d.at) {   // zaman belli, metin bekleniyor
+      if (t.split(/\s+/).length > 12) return null;
+      var kk = window.AsilRouter.classify(t, { skipPhone: true }).kind;   // başka bir komutsa ("hatırlatmayı iptal et", "annemi ara") taslak bırakılır
+      if (['cloud', 'private', 'fragment', 'quick'].indexOf(kk) < 0) return null;
+      r = { kind: 'remind', at: d.at, when: d.when, text: t.charAt(0).toLocaleUpperCase('tr-TR') + t.slice(1).replace(/[.!?]+$/, '') };
+      return remReply(r);
+    }
+    r = RM.parse(t + ' ' + (d.text || '') + (d.alarm ? ' uyandır' : ' hatırlat'));
+    if (!r || r.kind === 'ask' && r.missing === 'time') return null;
+    return remReply(r);
+  }
+  function aliasReply(a, locked) {
+    var AL = window.AsilAlias;
+    if (a.kind === 'list') {
+      var all = AL.all(), ks = Object.keys(all);
+      if (!ks.length) return { text: 'Kayıtlı takma adın yok{ A}. Örneğin "annem dediğimde Ayşe Yılmaz\'ı anla" diyebilirsin.', src: 'contacts' };
+      if (locked) return lockReply('Rehber');
+      return { text: ks.length + ' takma adın var{ A}.', src: 'contacts', card: { type: 'list', title: 'Takma adlar', rows: ks.map(function (k) { return { left: k, right: all[k] }; }) } };
+    }
+    if (a.kind === 'forget') return { text: AL.forget(a.alias) ? '"' + a.alias + '" takma adını sildim{ A}.' : '"' + a.alias + '" diye bir takma ad yok{ A}.', src: 'contacts' };
+    if (!native) return { text: 'Rehber sadece telefon uygulamasında açılır.', src: 'local' };
+    if (locked) return lockReply('Rehber');
+    var c = P.findContact ? P.findContact(a.target) : parse(N.findContact(a.target));
+    if (c.locked) return lockReply('Rehber');
+    if (!c.ok) return { text: 'Rehberde ' + a.target + ' diye birini bulamadım{ A}; takma adı kaydetmedim.', src: 'contacts' };
+    if (!AL.set(a.alias, c.name)) return { text: 'Takma adı kaydedemedim{ A}.', src: 'contacts' };
+    return { text: 'Tamam{ A}, "' + a.alias + '" dediğinde ' + c.name + ' kişisini anlayacağım. Arama, WhatsApp ve numara sorularında bu adı kullanabilirsin.', src: 'contacts' };
+  }
+
   async function route(text, skipPhone) {
     var locked = isLocked();
+    if (state.remDraft) { var rf = remFollow(text); if (rf) return rf; }
     if (state.finOp && FW) {
       if (locked) { state.finOp = null; return lockReply('Finans'); }
       var ff = finFollow(text);
@@ -391,6 +467,8 @@
         if (fa.card && fa.card.type === 'action' && fa.card.action === 'openFinance') fa.card.actions = [{ label: fa.card.button, act: 'openFinance' }];
         return { text: fa.text, card: fa.card, src: 'finance' };
       }
+      case 'remind': return remReply(k.rem, locked);
+      case 'alias': return aliasReply(k.alias, locked);
       case 'fin-add': case 'fin-delete': case 'fin-edit':
         if (locked) return lockReply('Finans');
         return finStart(k.kind, text);
@@ -434,9 +512,11 @@
           '- Rehber ve arama: "Annemi ara", "Ahmet\'in numarası ne?"\n' +
           '- WhatsApp: "WhatsApp\'tan Ahmet\'e geliyorum yaz" (mesajı hazırlarım, gönder\'e sen basarsın)\n' +
           '- Uygulama, harita, müzik: "Instagram\'ı aç", "Gara rota ayarla", "Tarkan çal"\n' +
+          '- Hatırlatma ve alarm: "Yarın saat 3\'te Ahmet\'i aramayı hatırlat", "20 dakika sonra hatırlat", "Sabah 7\'de uyandır", "Hatırlatmalarım neler"\n' +
+          '- Takma ad: "Annem dediğimde Ayşe Yılmaz\'ı anla" → sonra "annemi ara"\n' +
           '- Hesap ve saat: "500 çarpı 12", "5 dönüm kaç metrekare", "Haftaya cuma ayın kaçı"\n' +
           '- Genel sohbet ve bilgi sorularında yapay zekâyı kullanırım.\n' +
-          'Şu an ulaşamadıklarım: banka hesapların, WhatsApp/SMS mesajlarının içeriği, e-postalar ve takvim (sıradaki geliştirmeler). ' +
+          'Şu an ulaşamadıklarım: banka hesapların, WhatsApp/SMS mesajlarının içeriği, e-postalar ve takvim. ' +
           'Finans ve rehber bilgilerin telefonda kalır, yapay zekâya gönderilmez.' };
       default: return cloud(text, k.kind);
     }
@@ -781,6 +861,11 @@
     }
     if (k === 'say') return handle(v);
     if (k === 'finUndo') return finUndo();
+    if (k === 'remCancel' && native && N.cancelReminder) {
+      var ok = N.cancelReminder(v);
+      var m = { role: 'asil', text: personalize(ok ? 'Hatırlatmayı iptal ettim{ A}.' : 'Bu hatırlatma artık yok{ A}; zamanı geçmiş ya da iptal edilmiş olabilir.'), src: 'phone' };
+      push(m); save(); if (state.voice) speak(m.text); return;
+    }
     if (k === 'app' && native) return N.openApp(v);
     if (k === 'route' && native) return N.route(v);
     if (k === 'music' && native) return N.music(v);

@@ -36,6 +36,11 @@ export const ROUTES = [
   ['dün 750 TL benzin aldım', 'fin-add'], ['gider ekle', 'fin-add'], ['market 300 lira ekler misin', 'fin-add'],
   ['son kaydı sil', 'fin-delete'], ['az önceki kaydı siler misin', 'fin-delete'], ['son kaydın tutarını 600 lira yap', 'fin-edit'],
   ['100 kelimelik bir yazı yaz', 'cloud'], ['bu ay ne kadar harcadım', 'finance'],
+  // Hatırlatma / alarm / takma ad (telefonda)
+  ["yarın saat 3'te Ahmet'i aramayı hatırlat", 'remind'], ['10 dakika sonra ocağı hatırlat', 'remind'], ["sabah 7'de uyandır", 'remind'],
+  ['hatırlatmalarım neler', 'remind'], ['hatırlatmayı iptal et', 'remind'], ['hatırlatma kurabiliyor musun?', 'cloud'],
+  ["annem dediğimde Ayşe Yılmaz'ı anla", 'alias'], ["Mehmet Kaya'yı ortak olarak kaydet", 'alias'], ['takma adlarım neler', 'alias'],
+  ['yarın 5000 lira vergi ödemeyi hatırlat', 'remind'],
   // --- nezaket / yardım (yerel, kotasız)
   ['konuşmayı bitir', 'bye'], ['Sohbeti kapat', 'bye'], ['bitir', 'bye'], ['kapat', 'bye'], ['görüşürüz', 'bye'], ['şimdilik bu kadar', 'bye'],
   ['tamam bitirelim', 'bye'], ['sesli modu kapat', 'bye'], ['hoşça kal Aşil', 'bye'],

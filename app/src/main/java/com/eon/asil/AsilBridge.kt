@@ -126,6 +126,12 @@ class AsilBridge(private val act: AsilWebActivity) {
     }
     /** Sohbet ekranı Eon Finans ayarını değiştirdi → finans ekranı bir sonraki açılışta yeniden yüklensin */
     @JavascriptInterface fun reloadFinance() { MainActivity.needsReload = true }
+
+    // ---- hatırlatma ve alarm (telefonda saklanır)
+    @JavascriptInterface fun addReminder(at: Double, text: String?): String = Reminders.add(act, at.toLong(), text ?: "")
+    @JavascriptInterface fun listReminders(): String = Reminders.list(act)
+    @JavascriptInterface fun cancelReminder(id: String?): Boolean = Reminders.cancel(act, id ?: "")
+    @JavascriptInterface fun setAlarm(hour: Int, minute: Int, label: String?): String = Reminders.setAlarm(act, hour, minute, label ?: "Aşil")
     @JavascriptInterface fun openChat() {
         act.runOnUiThread { act.startActivity(Intent(act, ChatActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }
     }

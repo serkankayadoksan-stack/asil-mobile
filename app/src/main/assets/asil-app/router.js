@@ -54,6 +54,12 @@
     var t = raw.toLocaleLowerCase('tr-TR');
     if (!raw) return { kind: 'empty' };
 
+    // Rehber takma adı ve hatırlatma/alarm: telefon komutundan ÖNCE ("annem dediğimde Ayşe'yi ara" bir arama değildir)
+    var AL = deps.alias || root.AsilAlias, RM = deps.reminder || root.AsilReminder;
+    var al = AL && AL.parse(raw);
+    if (al) return { kind: 'alias', alias: al };
+    var rm = RM && RM.parse(raw, deps.now);
+    if (rm) return { kind: 'remind', rem: rm };
     if (!deps.skipPhone && P && P.parseCommand) {
       var cmd = P.parseCommand(raw);
       if (cmd) return { kind: 'phone', cmd: cmd };

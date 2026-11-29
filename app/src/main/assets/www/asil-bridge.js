@@ -181,7 +181,19 @@
   function softStrip(w) { return w.replace(/(y?[ıiuü]|y?[ae])$/i, ''); }
 
   /** İsim ekli gelebilir: "Ahmet'i", "annemi", "Aliyi" → rehberde dener. */
+  /** Rehber takma adı ("annem" → "Ayşe Yılmaz"); tablo yalnız telefonda: localStorage 'asil.aliases' (aliases.js ile aynı kural) */
+  function aliasOf(name) {
+    try {
+      var a = JSON.parse(localStorage.getItem('asil.aliases') || '{}') || {}, n = String(name || '').toLocaleLowerCase('tr-TR').replace(/[’]/g, "'").trim();
+      var bare = n.replace(/['][a-zçğıöşü]*$/, '').replace(/(?:n[ıiuü]n|[ıiuü]n|d[ae]n|t[ae]n|d[ae]|t[ae]|y?[ıiuüae])$/, '');
+      var tries = [n, n.replace(/['][a-zçğıöşü]*$/, ''), bare, bare.replace(/ğ$/, 'k')];
+      for (var i = 0; i < tries.length; i++) if (tries[i] && Object.prototype.hasOwnProperty.call(a, tries[i])) return a[tries[i]];
+    } catch (e) {}
+    return null;
+  }
   function tryNames(fn, name) {
+    var al = aliasOf(name);
+    if (al) { var ra = parse(fn(al)); if (ra.ok || ra.locked) return ra; }
     var first = stripSuffix(name), r = parse(fn(first));
     if (!r.ok && !r.locked && !/['’]/.test(name)) {
       var alt = softStrip(first);

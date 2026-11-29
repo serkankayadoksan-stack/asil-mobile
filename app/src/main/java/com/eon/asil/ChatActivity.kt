@@ -25,6 +25,7 @@ class ChatActivity : AsilWebActivity() {
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
         else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         super.onCreate(savedInstanceState)
+        Thread { try { Reminders.reschedule(applicationContext) } catch (_: Exception) {} }.start()
     }
 
     override fun startUrl(): String = chatUrl
