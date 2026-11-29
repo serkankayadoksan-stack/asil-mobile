@@ -28,7 +28,7 @@ export const ROUTES = [
   // --- nezaket / yardım (yerel, kotasız)
   ['teşekkürler', 'thanks'], ['Sağ ol', 'thanks'], ['çok sağol', 'thanks'], ['eyvallah', 'thanks'],
   ['merhaba', 'hello'], ['Selam', 'hello'], ['günaydın', 'hello'], ['Hey Aşil', 'hello'],
-  ['neler yapabilirsin', 'help'], ['Sen ne işe yarıyorsun', 'help'],
+  ['neler yapabilirsin', 'help'], ['Sen ne işe yarıyorsun', 'help'], ['öncelikle telefonumda yüklüsün artık beraberiz nelere ulaşıyorsun nelere ulaşamıyorsun', 'help'], ['Nelere erişebiliyorsun', 'help'], ['yeteneklerin neler', 'help'],
   // --- yarım cümle (buluta gitmez)
   ['için bir gider', 'fragment'], ['ve yarın', 'fragment'], ['ile beraber', 'fragment'], ['gibi bir şey', 'fragment'],
   ['olarak düşün', 'fragment'], ['yarın sabah ve', 'fragment'], ['bunu yapmak için', 'fragment'], ['ki bence', 'fragment'],

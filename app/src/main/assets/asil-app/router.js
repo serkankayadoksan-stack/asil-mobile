@@ -27,7 +27,8 @@
 
   var THANKS = /^(teşekkür(ler| ederim)?|sağ ?ol(un)?|eyvallah|çok sağ ?ol)[.! ]*$/;
   var HELLO = /^(merhaba|selam|selamün aleyküm|günaydın|iyi akşamlar|hey aşil|aşil)[.!, ]*$/;
-  var HELP = /neler yapabilirsin|ne yapabilirsin|ne işe yarıyorsun|nasıl kullan/;
+  // "Nelere ulaşıyorsun / erişebiliyorsun / yeteneklerin ne" → Aşil kendi yeteneklerini anlatır (bulut bilmez, yanlış cevap verir)
+  var HELP = /neler yapabilirsin|ne yapabilirsin|neler yapıyorsun|ne işe yarıyorsun|nasıl kullan|nelere ulaş|neye ulaş|nelere eriş|neye eriş|erişimin (var|ne)|yeteneklerin|neleri biliyorsun|nelere bakabiliyorsun|neler biliyorsun benim hakkımda/;
 
   /**
    * @param {string} text

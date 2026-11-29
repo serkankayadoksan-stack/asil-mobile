@@ -283,9 +283,15 @@
       case 'thanks': return { text: 'Rica ederim{ A}.', src: 'local' };
       case 'hello': return { text: 'Merhaba{ A}! Ne yapalım?', src: 'local' };
       case 'help':
-        return { src: 'local', text: 'Şunları yapabilirim{ A}:\n- Finans: "Bu ay ne harcadım?", "Yaklaşan ödemeler", "Geçen ay elektrik"\n' +
-          '- Telefon: "Annemi ara", "WhatsApp\'tan Ahmet\'e geliyorum yaz", "Instagram\'ı aç"\n- Yol ve müzik: "Gara rota ayarla", "Tarkan çal"\n' +
-          '- Rehber: "Ahmet\'in numarası ne?"\n- Genel sohbet ve sorular (yapay zekâ ile)\nTelefon ve finans bilgilerin telefonda kalır.' };
+        return { src: 'local', text: 'Telefonunda şunlara ulaşabiliyorum{ A}:\n' +
+          '- Eon Finans kayıtların: "Bu ay ne harcadım?", "Peki geçen ay?", "Yaklaşan ödemeler", "Kira ne kadar?"\n' +
+          '- Rehber ve arama: "Annemi ara", "Ahmet\'in numarası ne?"\n' +
+          '- WhatsApp: "WhatsApp\'tan Ahmet\'e geliyorum yaz" (mesajı hazırlarım, gönder\'e sen basarsın)\n' +
+          '- Uygulama, harita, müzik: "Instagram\'ı aç", "Gara rota ayarla", "Tarkan çal"\n' +
+          '- Hesap ve saat: "500 çarpı 12", "5 dönüm kaç metrekare", "Haftaya cuma ayın kaçı"\n' +
+          '- Genel sohbet ve bilgi sorularında yapay zekâyı kullanırım.\n' +
+          'Şu an ulaşamadıklarım: banka hesapların, WhatsApp/SMS mesajlarının içeriği, e-postalar ve takvim (sıradaki geliştirmeler). ' +
+          'Finans ve rehber bilgilerin telefonda kalır, yapay zekâya gönderilmez.' };
       default: return cloud(text, k.kind);
     }
   }
@@ -491,22 +497,25 @@
     if (state.voice) return;
     if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) { toast('Bu cihazda ses tanıma yok'); return; }
     state.voice = true; $('voice').hidden = false; paintAsr();
-    var misses = 0;
+    // ChatGPT ses modu gibi: kullanıcı "Bitir"e basana kadar açık kalır; yalnızca 1 dk hiç konuşma olmazsa kapanır
+    var SILENCE_CLOSE_MS = 60000, quietSince = Date.now();
     while (state.voice) {
-      $('vstate').textContent = 'Dinliyorum…'; $('vtext').textContent = ''; $('vring').classList.add('listen'); setCat('idle');
+      $('vstate').textContent = Date.now() - quietSince > 12000 ? 'Dinliyorum… (bitirmek için Bitir)' : 'Dinliyorum…';
+      $('vtext').textContent = ''; $('vring').classList.add('listen'); setCat('idle');
       var r = await listenTurn(function (p) { $('vtext').textContent = p; });
       $('vring').classList.remove('listen');
       if (!state.voice || r.stale) break;
       if (!r.text) {
         if (r.error === 'not-allowed' || r.error === 'offline-unavailable' || r.error === 'language-unavailable') { asrError(r.error); break; }
-        if (++misses >= 2) break;
+        if (Date.now() - quietSince > SILENCE_CLOSE_MS) { toast('Sesli mod kapandı (1 dakika sessizlik)'); break; }
+        if (r.error && r.error !== 'no-speech') await new Promise(function (ok) { setTimeout(ok, 800); });   // hata döngüsünü yavaşlat
         continue;
       }
-      misses = 0;
       $('vtext').textContent = r.text; $('vstate').textContent = 'Düşünüyor…'; setCat('think');
-      var bye = /^(tamam|teşekkürler|sağ ?ol|görüşürüz|kapat|bitir)\.?$/i.test(r.text.trim());
+      var bye = /^(tamam|teşekkürler|sağ ?ol|görüşürüz|kapat|bitir|bu kadar)\.?$/i.test(r.text.trim());
       $('vstate').textContent = 'Konuşuyor… (kesmek için Aşil\'e dokun)';
       await handle(r.text, true);
+      quietSince = Date.now();
       if (bye) break;
     }
     endVoice();
