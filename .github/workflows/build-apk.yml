@@ -5,6 +5,9 @@ on:
     branches: [ main, eon-asil ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -54,3 +57,14 @@ jobs:
         with:
           name: EonAsil-${{ github.run_number }}
           path: app/build/outputs/apk/release/*.apk
+
+      - name: Telefondan indirilebilir sürüm (Release) yayınla
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: eon-asil-v0.3.${{ github.run_number }}
+          name: Eon Aşil 0.3.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: app/build/outputs/apk/release/*.apk
+          body: |
+            Eon Finans v23.8 + Aşil telefon köprüsü. APK'ya dokun, indir, kur.
