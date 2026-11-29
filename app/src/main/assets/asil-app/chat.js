@@ -246,6 +246,18 @@
     return null;
   }
 
+  /** Eon Finans ayarını (denge.prefs) günceller; diğer alanlar korunur. Finans ekranı açıkken yenilenir. */
+  function setFinancePref(key, value) {
+    try {
+      var p = JSON.parse(localStorage.getItem('denge.prefs') || '{}') || {};
+      p[key] = value;
+      if (key === 'examplesHidden') delete p.demoHidden;
+      localStorage.setItem('denge.prefs', JSON.stringify(p));
+      if (native && N.reloadFinance) N.reloadFinance();
+      return true;
+    } catch (e) { return false; }
+  }
+
   function lockReply(what) {
     return { text: what + ' bilgisi için önce telefonun kilidini açman gerekiyor{ A}.', src: 'local',
       card: { type: 'action', title: 'Kilit', button: 'Kilidi aç', action: 'unlock' } };
@@ -281,6 +293,24 @@
       }
       case 'quick': { var qa = window.AsilQuick.answer(k.text || text); if (qa) return { text: qa.text, src: 'local' }; return cloud(text); }
       case 'bye': return { text: 'Görüşürüz{ A}.', src: 'local' };
+      case 'demo-hide': case 'demo-show': {
+        if (locked) return lockReply('Finans');
+        var hide = k.kind === 'demo-hide', real = F.load ? F.load() : null;
+        if (real && (real.tx.length || real.bills.length || real.plans.length))
+          return { text: 'Eon Finans\'ta artık kendi kayıtların var, örnek veriler zaten gösterilmiyor{ A}.', src: 'finance' };
+        if (!setFinancePref('examplesHidden', hide)) return { text: 'Ayarı kaydedemedim{ A}. Eon Finans\'ı açıp üstteki "Gizle"ye dokunabilirsin.', src: 'finance' };
+        return { text: hide ? 'Örnek verileri gizledim{ A}. Gerçek kaydın yok, o yüzden finans ekranı boş görünecek; ilk kaydı eklediğinde dolacak.'
+                            : 'Örnek verileri tekrar gösteriyorum{ A}.', src: 'finance',
+          card: { type: 'action', title: 'Eon Finans', actions: [{ label: 'Finans ekranını aç', act: 'openFinance' }] } };
+      }
+      case 'fin-control':
+        return { src: 'local', text: 'Eon Finans\'ta şunları yapabiliyorum{ A}:\n' +
+          '- Kayıtlarını okuyup cevaplamak: "Bu ay ne harcadım?", "Yaklaşan ödemeler", "Peki geçen ay?"\n' +
+          '- Örnek verileri gizlemek ya da göstermek: "Örnek verileri gizle"\n' +
+          '- Finans ekranını açmak\n' +
+          'Yeni kaydı şimdilik Eon Finans\'taki Aşil Talk\'ta sesle ekleyebilirsin: "Bugün ev market 500 lira harcadım" de, ben onay sorarım. ' +
+          'Bu sohbet ekranından kayıt eklemek sıradaki geliştirmelerden; kayıt silme ve değiştirmeyi güvenlik için onaylı adımlarla ekleyeceğim.',
+          card: { type: 'action', title: 'Eon Finans', actions: [{ label: 'Finans ekranını aç', act: 'openFinance' }] } };
       case 'thanks': return { text: 'Rica ederim{ A}.', src: 'local' };
       case 'hello': return { text: 'Merhaba{ A}! Ne yapalım?', src: 'local' };
       case 'help':

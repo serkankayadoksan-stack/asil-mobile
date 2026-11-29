@@ -27,6 +27,10 @@
 
   // Sesli modu kapatan açık ifadeler ("tamam", "teşekkürler" KAPATMAZ — konuşma içinde onay olarak çok kullanılır)
   var BYE = /^(?:(?:hadi|tamam|peki|şimdilik)\s+)?(?:(?:konuşmayı|sohbeti|sesli modu|sesli konuşmayı|görüşmeyi)\s+)?(?:bitir|bitirelim|kapat|kapatalım|sonlandır|bitti)(?:\s+(?:aşil|lütfen))?[.!]?$|^(?:görüşürüz|hoşça kal|bay bay|iyi geceler|bu kadar(?: yeter)?|şimdilik bu kadar)(?:\s+aşil)?[.!]?$/;
+  // Eon Finans yönetim istekleri (kayıt sorgusu değil)
+  var DEMO_HIDE = /örnek\s+(?:veri|kayıt|data)\S*.*(?:sil|gizle|kaldır|temizle|kapat|yok et|çıkar)/;
+  var DEMO_SHOW = /örnek\s+(?:veri|kayıt|data)\S*.*(?:göster|geri getir|geri aç|aç)/;
+  var FIN_CONTROL = /müdahale edebil|(?:finans|eon finans)\S*(?:\s+\S+){0,3}\s+(?:müdahale|yönet|kontrol ed|değiştir|düzenle|kayıt ekleyebil|ekleyebil|silebil|kayıt girebil)/;
   var THANKS = /^(teşekkür(ler| ederim)?|sağ ?ol(un)?|eyvallah|çok sağ ?ol)[.! ]*$/;
   var HELLO = /^(merhaba|selam|selamün aleyküm|günaydın|iyi akşamlar|hey aşil|aşil)[.!, ]*$/;
   // "Nelere ulaşıyorsun / erişebiliyorsun / yeteneklerin ne" → Aşil kendi yeteneklerini anlatır (bulut bilmez, yanlış cevap verir)
@@ -52,6 +56,9 @@
     }
     var who = contactQuery(raw);
     if (who) return { kind: 'contacts', who: who };
+    if (DEMO_HIDE.test(t)) return { kind: 'demo-hide' };
+    if (DEMO_SHOW.test(t)) return { kind: 'demo-show' };
+    if (FIN_CONTROL.test(t)) return { kind: 'fin-control' };
     // Önceki finans sorusunun takibi ("Peki geçen ay?", "Ofisin?", "ve market?") yarım cümle kuralından önce gelir
     var fa = F && F.answer(raw, { storage: deps.storage, context: deps.finCtx, now: deps.now });
     if (fa && fa.follow) return { kind: 'finance', text: raw };
@@ -61,6 +68,9 @@
     if (Q && Q.answer(raw, { now: deps.now })) return { kind: 'quick', text: raw };
     if (fa) return { kind: 'finance', text: raw };
     if (BYE.test(t)) return { kind: 'bye' };
+    if (DEMO_HIDE.test(t)) return { kind: 'demo-hide' };
+    if (DEMO_SHOW.test(t)) return { kind: 'demo-show' };
+    if (FIN_CONTROL.test(t)) return { kind: 'fin-control' };
     if (THANKS.test(t)) return { kind: 'thanks' };
     if (HELLO.test(t)) return { kind: 'hello' };
     if (HELP.test(t)) return { kind: 'help' };

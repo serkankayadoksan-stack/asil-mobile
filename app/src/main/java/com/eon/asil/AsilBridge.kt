@@ -124,6 +124,8 @@ class AsilBridge(private val act: AsilWebActivity) {
     @JavascriptInterface fun openFinance() {
         act.runOnUiThread { dismissKeyguard { act.startActivity(Intent(act, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } }
     }
+    /** Sohbet ekranı Eon Finans ayarını değiştirdi → finans ekranı bir sonraki açılışta yeniden yüklensin */
+    @JavascriptInterface fun reloadFinance() { MainActivity.needsReload = true }
     @JavascriptInterface fun openChat() {
         act.runOnUiThread { act.startActivity(Intent(act, ChatActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }
     }

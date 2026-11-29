@@ -25,6 +25,11 @@ export const ROUTES = [
   ["vatsaptan Ahmet'e geliyorum yaz", 'phone'],
   // --- rehber
   ["Ahmet'in numarası ne", 'contacts'], ['annemin telefonu', 'contacts'], ["Mehmet'in telefon numarası", 'contacts'], ['Ali numarasını ver', 'contacts'],
+  // --- Eon Finans yönetimi (kayıt sorgusu değil)
+  ['finans örnek verilerini silebilir misin', 'demo-hide'], ['örnek verileri gizle', 'demo-hide'], ['Örnek kayıtları kaldır', 'demo-hide'],
+  ['örnek verileri tekrar göster', 'demo-show'],
+  ['finans programına müdahale edebiliyorsun değil mi', 'fin-control'], ['Eon Finansı yönetebilir misin', 'fin-control'],
+  ['finansa kayıt ekleyebilir misin', 'fin-control'],
   // --- nezaket / yardım (yerel, kotasız)
   ['konuşmayı bitir', 'bye'], ['Sohbeti kapat', 'bye'], ['bitir', 'bye'], ['kapat', 'bye'], ['görüşürüz', 'bye'], ['şimdilik bu kadar', 'bye'],
   ['tamam bitirelim', 'bye'], ['sesli modu kapat', 'bye'], ['hoşça kal Aşil', 'bye'],

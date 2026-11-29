@@ -301,5 +301,5 @@
     return Object.keys(m).map(function (k) { return [k, m[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
   }
 
-  root.AsilFinanceLocal = { answer: answer, fold: fold, period: period, isFinance: function (t) { return FIN.test(fold(t)); } };
+  root.AsilFinanceLocal = { answer: answer, fold: fold, period: period, load: load, isFinance: function (t) { return FIN.test(fold(t)); } };
 })(typeof window !== 'undefined' ? window : globalThis);
