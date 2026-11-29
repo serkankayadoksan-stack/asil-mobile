@@ -225,9 +225,11 @@
     state.busy = true; setSub('Düşünüyor…');
     push({ role: 'user', text: text });
     var pending = push({ role: 'asil', text: '', pending: true });
-    var r;
+    var r, q = (fromVoice || state.voice) ? speechQueue() : null;
+    live = { el: pending, q: q }; activeQ = q;
     try { r = await route(text); }
     catch (e) { console.error(e); r = { text: 'Bir şeyler ters gitti{ A}. Tekrar dener misin?', src: 'local' }; }
+    finally { live = null; }
     r.text = personalize(r.text);
     // bekleyen balonu gerçek cevapla değiştir
     var idx = state.cur.messages.findIndex(function (m) { return m.pending; });
@@ -237,12 +239,15 @@
     pending.replaceWith(msgEl(msg)); scrollDown();
     state.busy = false; setSub(); save();
     if (window.AsilMetrics) AsilMetrics.turn(r.src === 'cloud' ? 'cloud' : (r.src || 'local'), !!fromVoice);
+    // Akışla gelen cevap cümle cümle zaten okunuyor (r.spoken) → tekrar okuma, sıranın bitmesini bekle
+    var said = function () { return (r.spoken && q ? q.done : speak(r.text)).then(function () { if (activeQ === q) activeQ = null; }); };
     if (r.run) {
-      if (fromVoice || state.voice) return speak(r.text).then(r.run);   // önce söyle, sonra yap; mikrofon bu sırada kapalı
+      if (fromVoice || state.voice) return said().then(r.run);   // önce söyle, sonra yap; mikrofon bu sırada kapalı
       setTimeout(r.run, 900);
     } else if (fromVoice || state.voice) {
-      return speak(r.text);
+      return said();
     }
+    if (activeQ === q) activeQ = null;
     return null;
   }
 
@@ -354,6 +359,80 @@
     return out;
   }
 
+  // ------------------------------------------------------------ akış (streaming)
+  // Bulut cevabı geldikçe balon dolar; sesli modda cümle tamamlandıkça sırayla okunur (ilk ses ~1 sn).
+  var live = null;     // handle() kurar: { el: bekleyen balon, q: konuşma sırası | null }
+  var activeQ = null;  // şu an okunan sıra (Aşil'e dokununca tümü susar)
+  /** Akan metni cümlelere böler. İlk cümle hemen gider (hızlı başlangıç); sonrakiler çok kısaysa birleştirilir. */
+  function sentenceSplitter(emit) {
+    var buf = '', hold = '', first = true;
+    var RX = /^([\s\S]*?[.!?…]+)(\s+)(?=[A-ZÇĞİÖŞÜ0-9"'(“])/;
+    function out(s) {
+      var c = hold ? hold + ' ' + s : s;
+      if (!first && c.length < 40) { hold = c; return; }
+      hold = ''; first = false; emit(c);
+    }
+    return {
+      push: function (d) {
+        buf += d; var m;
+        while ((m = RX.exec(buf))) { var s = m[1].trim(); buf = buf.slice(m[0].length); if (s) out(s); }
+      },
+      flush: function () { var rest = ((hold ? hold + ' ' : '') + buf).trim(); hold = buf = ''; if (rest) emit(rest); }
+    };
+  }
+  /** Cümleleri sırayla seslendirir (M1 ya da Android). stop() hem çalanı hem kalanları susturur. */
+  function speechQueue() {
+    var chain = Promise.resolve(), stopped = false, n = 0;
+    return {
+      add: function (s) {
+        n++;
+        chain = chain.then(function () { if (stopped) return; return speak(personalize(s)); }).catch(function () {});
+      },
+      stop: function () { stopped = true; if (speaking) speaking.stop(); },
+      get done() { return chain; }, get count() { return n; }, get stopped() { return stopped; }
+    };
+  }
+  /** NDJSON akışını okur: {"d":"parça"} … {"done":true,"reply":"…"} | {"error":"…"} */
+  async function readLive(r, ctx, bump) {
+    var reader = r.body.getReader(), dec = new TextDecoder(), buf = '', shown = '', fin = null, err = null, broken = false;
+    var textEl = null, paintT = 0;
+    function paint() {
+      paintT = 0;
+      if (!textEl) {
+        textEl = document.createElement('div'); textEl.className = 'text';
+        var t = ctx.el.querySelector('.typing'); if (t) t.replaceWith(textEl); else ctx.el.appendChild(textEl);
+      }
+      textEl.innerHTML = md(personalize(shown)); scrollDown();
+    }
+    var split = ctx.q ? sentenceSplitter(function (s) { ctx.q.add(s); }) : null;
+    function line(l) {
+      if (!l.trim()) return; var o; try { o = JSON.parse(l); } catch (e) { return; }
+      if (typeof o.d === 'string') {
+        if (shown.length + o.d.length > 900) o.d = o.d.slice(0, Math.max(0, 900 - shown.length));
+        shown += o.d; if (split) split.push(o.d);
+        if (!paintT) paintT = setTimeout(paint, 40);   // rAF kilit ekranında durabilir; kısa zamanlayıcı yeterli
+      } else if (o.done) fin = typeof o.reply === 'string' ? o.reply : null;
+      else if (o.error) err = String(o.error);
+    }
+    try {
+      for (;;) {
+        var x = await reader.read();
+        if (x.done) break;
+        bump();
+        buf += dec.decode(x.value, { stream: true });
+        var parts = buf.split('\n'); buf = parts.pop(); parts.forEach(line);
+      }
+      line(buf + dec.decode());
+    } catch (e) { broken = true; }
+    if (paintT) { clearTimeout(paintT); paint(); }
+    var text = String(fin != null && fin.trim() ? fin : shown).trim().slice(0, 900);
+    if (!text) { if (split) split.flush(); return null; }   // hiç metin yok → çağıran hata mesajı verir
+    if (split) split.flush();
+    if ((err || broken) && fin == null) text += ' …';
+    if (window.AsilMetrics && (err || broken)) AsilMetrics.error('stream_cut');
+    return { text: text, src: 'cloud', cloudPair: true, spoken: !!(split && ctx.q.count) };
+  }
+
   async function cloud(text, gate) {
     gate = gate || window.AsilRouter.classify(text, { skipPhone: true }).kind;
     if (gate === 'toolong') return { text: 'Bu mesaj yapay zekâ için çok uzun{ A}. Biraz kısaltır mısın?', src: 'local' };
@@ -367,11 +446,14 @@
       return { text: 'Yapay zekâ kullanım sınırı ' + Math.ceil((state.quotaUntil - Date.now()) / 1000) + ' saniye sonra yenilenecek{ A}. Telefon ve finans işleri çalışmaya devam ediyor.', src: 'local' };
     }
     var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 25000);
+    var ctx = live, wantStream = !!(ctx && window.ReadableStream && window.TextDecoder);
     try {
+      var payload = { text: text, history: cloudHistory(), preferences: { length: 'normal', tone: 'normal', noAddress: true } };
+      if (wantStream) payload.stream = true;
       var r = await fetch('/api/asil-chat', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store', signal: ctl.signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: text, history: cloudHistory(), preferences: { length: 'normal', tone: 'normal', noAddress: true } })
+        headers: wantStream ? { 'Content-Type': 'application/json', 'Accept': 'application/x-ndjson' } : { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
       });
       if (r.status === 429) {
         var q = {}; try { q = await r.json(); } catch (e) {}
@@ -391,7 +473,13 @@
       if (r.status === 403) return { text: 'Yapay zekâ sunucusu bu uygulamayı tanımadı. Uygulamadaki sunucu adresi Vercel\'deki adresle aynı olmalı.', src: 'local' };
       if (r.status === 503) return { text: 'Yapay zekâ bağlantısında geçici bir sorun var{ A}. Biraz sonra tekrar deneyelim.', src: 'local' };
       if (!r.ok) throw new Error('http ' + r.status);
-      var p = await r.json();
+      if (wantStream && r.body && /ndjson/.test(r.headers.get('content-type') || '')) {
+        // akış: her parçada zaman aşımı yenilenir (15 sn sessizlik = koptu)
+        var got = await readLive(r, ctx, function () { clearTimeout(timer); timer = setTimeout(function () { ctl.abort(); }, 15000); });
+        if (!got) throw new Error('empty');
+        return got;
+      }
+      var p = await r.json();   // eski sunucu: tek parça JSON
       if (typeof p.reply !== 'string' || !p.reply.trim()) throw new Error('empty');
       return { text: p.reply.trim().slice(0, 900), src: 'cloud', cloudPair: true };
     } catch (e) {
@@ -562,13 +650,13 @@
     endVoice();
   }
   function endVoice() {
-    state.voice = false; stopListening(); if (speaking) speaking.stop(); else stopSpeaking();
+    state.voice = false; stopListening(); if (activeQ) activeQ.stop(); if (speaking) speaking.stop(); else stopSpeaking();
     $('voice').hidden = true; setCat('idle');
     if (window.AsilM1) window.AsilM1.close();   // büyük modeli bellekten bırak
     if (native) N.resumeWake();
   }
   // Araya girme (ilk aşama): Aşil konuşurken ona dokununca susar ve hemen dinlemeye döner
-  $('vring').addEventListener('click', function () { if (speaking) speaking.stop(); });
+  $('vring').addEventListener('click', function () { if (activeQ) activeQ.stop(); else if (speaking) speaking.stop(); });
   $('voiceCut').addEventListener('click', function () { if (window.AsilMetrics) AsilMetrics.cut(); toast('Not edildi: erken kesme'); });
   P.on('asil:rms', function (db) {
     if (!state.voice) return;
