@@ -41,7 +41,7 @@ class NativeSpeech(private val act: AsilWebActivity) : TextToSpeech.OnInitListen
                 WakeWordService.instance?.pause() // kendi sesini "Aşil" diye duymasın
                 act.emit("asil:tts-start", JSONObject.quote(id ?: ""))
             }
-            override fun onDone(id: String?) { finishSpeaking(id) }
+            override fun onDone(id: String?) { if (id == null || lastUtterance == null || id == lastUtterance) finishSpeaking(id) }
             @Deprecated("Deprecated in Java")
             override fun onError(id: String?) { finishSpeaking(id) }
             override fun onStop(id: String?, interrupted: Boolean) { finishSpeaking(id) }
@@ -55,14 +55,27 @@ class NativeSpeech(private val act: AsilWebActivity) : TextToSpeech.OnInitListen
         if (!listening) WakeWordService.instance?.resume()
     }
 
+    /** Uzun metni Android TTS sınırına (getMaxSpeechInputLength) göre cümle sınırından parçalara böler, sırayla okur. */
     fun speak(text: String, rate: Float, pitch: Float): String {
         if (!ttsReady) return ""
         val id = "asil-" + System.currentTimeMillis()
         tts.setSpeechRate(rate)
         tts.setPitch(pitch)
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
+        val max = (TextToSpeech.getMaxSpeechInputLength() - 100).coerceAtLeast(500)
+        val parts = mutableListOf<String>()
+        var rest = text.trim()
+        while (rest.length > max) {
+            val cut = rest.lastIndexOfAny(charArrayOf('.', '!', '?', '\n'), max).let { if (it < max / 2) max else it + 1 }
+            parts += rest.substring(0, cut).trim(); rest = rest.substring(cut).trim()
+        }
+        if (rest.isNotEmpty()) parts += rest
+        lastUtterance = if (parts.size > 1) "$id-${parts.size - 1}" else id
+        parts.forEachIndexed { i, p ->
+            tts.speak(p, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, if (parts.size > 1) "$id-$i" else id)
+        }
         return id
     }
+    private var lastUtterance: String? = null
 
     fun stopSpeaking() { if (ttsReady) tts.stop() }
     fun isSpeaking() = speaking

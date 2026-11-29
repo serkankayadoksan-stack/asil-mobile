@@ -367,7 +367,8 @@
   function voicePref() { try { return localStorage.getItem('asil.chat.voice') || 'm1'; } catch (e) { return 'm1'; } }
   var m1Failed = false;
   function speak(text) {
-    var t = plain(text).slice(0, 600);
+    // Cevabın TAMAMI okunur (sunucu zaten en fazla 900 karakter döner); eskiden 600'de kesiliyordu
+    var t = plain(text).slice(0, 3000);
     if (voicePref() !== 'm1' || m1Failed || !window.AsilM1) return speakAndroid(t);
     return (async function () {
       var startedAt = turnEndAt; turnEndAt = 0;
@@ -398,7 +399,9 @@
       };
       var onEnd = function () { done(); };
       var onStart = function () { if (turnEndAt && window.AsilMetrics) AsilMetrics.latency(Date.now() - turnEndAt); turnEndAt = 0; };
-      var guard = setTimeout(done, Math.min(30000, 2500 + t.length * 90));
+      // Güvenlik süresi yalnızca TTS hiç 'bitti' demezse devreye girer; uzun cevapta konuşmayı KESMEZ
+      // (Türkçe TTS ≈ 13-15 karakter/sn; payla birlikte karakter başına 150 ms, en az 20 sn, en fazla 4 dk)
+      var guard = setTimeout(done, Math.max(20000, Math.min(240000, 3000 + t.length * 150)));
       speaking = { stop: function () { stopSpeaking(); done(); } };
       setCat('speak');
       if (native) { window.addEventListener('asil:tts-end', onEnd); window.addEventListener('asil:tts-start', onStart); N.speak(t, 1, 0.95); }
@@ -474,7 +477,7 @@
   function paintAsr() {
     var el = $('vasr'); if (!el) return;
     if (asrMode === 'device') { el.textContent = 'Ses tanıma: telefonda'; el.classList.remove('warn'); }
-    else if (asrMode === 'system') { el.textContent = 'Ses tanıma: sistem sağlayıcısı (internet kullanabilir)'; el.classList.add('warn'); }
+    else if (asrMode === 'system') { el.textContent = 'Ses tanıma: Google (çevrimdışı Türkçe paketi yoksa internet kullanır)'; el.classList.add('warn'); }
     else el.textContent = '';
   }
   P.on('asil:speech-mode', function (m) { asrMode = m || 'none'; paintAsr(); if (window.AsilMetrics) AsilMetrics.asr(asrMode); });
@@ -599,6 +602,7 @@
     h += '<div class="sgroup">Ses</div>';
     h += '<div class="srow"><div class="l">Sadece cihazda ses tanı<small>' + (asr.onDeviceAvailable ? 'Bu telefonda cihaz içi tanıma var' : 'Cihaz içi tanıma bulunamadı; açarsan sesli giriş kapanır, yazarak sorarsın') + '</small></div>' +
       '<button class="sw' + (asr.strict ? ' on' : '') + '" data-set="asrStrict" aria-label="Sadece cihazda ses tanı"></button></div>';
+    if (native && !asr.onDeviceAvailable) h += '<ol class="steps"><li>Sesin internete gitmemesi için: <b>Google</b> uygulaması → profil resmi → <b>Ayarlar</b> → <b>Ses</b> (veya Google Asistan → Diller) → <b>Çevrimdışı konuşma tanıma</b> → <b>Türkçe</b>\'yi indir.</li><li>Aşil zaten "önce çevrimdışı" ister; paket inince Google sesi telefonda tanır.</li></ol>';
     var vp = voicePref();
     h += '<div class="srow"><div class="l">Aşil\'in sesi<small>M1: Eon Finans\'taki erkek ses (önce Aşil Talk\'ta kurulmalı)</small></div><select data-set="voice">' +
       '<option value="m1"' + (vp === 'm1' ? ' selected' : '') + '>M1 · Eon Finans sesi</option>' +
