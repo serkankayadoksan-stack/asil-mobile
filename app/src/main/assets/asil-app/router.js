@@ -37,7 +37,9 @@
   function classify(text, deps) {
     deps = deps || {};
     var P = deps.phone || root.AsilPhone, F = deps.finance || root.AsilFinanceLocal, PV = deps.privacy || root.ASILPrivacy;
+    var Q = deps.quick || root.AsilQuick, TR = root.AsilTR;
     var raw = String(text || '').trim();
+    if (TR && TR.fixAsr) raw = TR.fixAsr(raw);
     var t = raw.toLocaleLowerCase('tr-TR');
     if (!raw) return { kind: 'empty' };
 
@@ -47,9 +49,14 @@
     }
     var who = contactQuery(raw);
     if (who) return { kind: 'contacts', who: who };
+    // Önceki finans sorusunun takibi ("Peki geçen ay?", "Ofisin?", "ve market?") yarım cümle kuralından önce gelir
+    var fa = F && F.answer(raw, { storage: deps.storage, context: deps.finCtx, now: deps.now });
+    if (fa && fa.follow) return { kind: 'finance', text: raw };
     // Yarım cümle finans kelimesi içerse bile ("için bir gider") cevaplanmaz, tekrar sorulur
     if (fragment(raw)) return { kind: 'fragment' };
-    if (F && F.answer(raw, { storage: deps.storage }) !== null) return { kind: 'finance' };
+    // Hesap/birim/saat kalıpları sıkı tanımlı; "4500 lira yüzde 20 indirimle" finans değil hesap
+    if (Q && Q.answer(raw, { now: deps.now })) return { kind: 'quick', text: raw };
+    if (fa) return { kind: 'finance', text: raw };
     if (THANKS.test(t)) return { kind: 'thanks' };
     if (HELLO.test(t)) return { kind: 'hello' };
     if (HELP.test(t)) return { kind: 'help' };

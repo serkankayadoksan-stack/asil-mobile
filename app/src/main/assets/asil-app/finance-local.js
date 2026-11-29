@@ -39,27 +39,27 @@
   function period(t, now) {
     var y = now.getFullYear(), m = now.getMonth() + 1, today = iso(now);
     var mm;
-    if (/\bbugun\b/.test(t)) return { from: today, to: today, label: 'Bugün' };
-    if (/\bdun\b/.test(t)) { var d = iso(addDays(now, -1)); return { from: d, to: d, label: 'Dün' }; }
+    if (/\bbugun\b/.test(t)) return { from: today, to: today, label: 'Bugün', phrase: 'bugun' };
+    if (/\bdun\b/.test(t)) { var d = iso(addDays(now, -1)); return { from: d, to: d, label: 'Dün', phrase: 'dun' }; }
     if (/gecen hafta/.test(t)) {
       var s = addDays(now, -((now.getDay() + 6) % 7) - 7);
-      return { from: iso(s), to: iso(addDays(s, 6)), label: 'Geçen hafta' };
+      return { from: iso(s), to: iso(addDays(s, 6)), label: 'Geçen hafta', phrase: 'gecen hafta' };
     }
-    if (/bu hafta|haftalik/.test(t)) return { from: iso(addDays(now, -((now.getDay() + 6) % 7))), to: today, label: 'Bu hafta' };
-    if ((mm = t.match(/son (\d{1,3}) gun/))) return { from: iso(addDays(now, -(+mm[1] - 1))), to: today, label: 'Son ' + mm[1] + ' gün' };
-    if (/gecen yil|gecen sene/.test(t)) return { from: (y - 1) + '-01-01', to: (y - 1) + '-12-31', label: (y - 1) + ' yılı' };
-    if (/bu yil|bu sene|yillik/.test(t)) return { from: y + '-01-01', to: today, label: y + ' yılı' };
+    if (/bu hafta|haftalik/.test(t)) return { from: iso(addDays(now, -((now.getDay() + 6) % 7))), to: today, label: 'Bu hafta', phrase: 'bu hafta' };
+    if ((mm = t.match(/son (\d{1,3}) gun/))) return { from: iso(addDays(now, -(+mm[1] - 1))), to: today, label: 'Son ' + mm[1] + ' gün', phrase: 'son ' + mm[1] + ' gun' };
+    if (/gecen yil|gecen sene/.test(t)) return { from: (y - 1) + '-01-01', to: (y - 1) + '-12-31', label: (y - 1) + ' yılı', phrase: 'gecen yil' };
+    if (/bu yil|bu sene|yillik/.test(t)) return { from: y + '-01-01', to: today, label: y + ' yılı', phrase: 'bu yil' };
     if (/gecen ay|onceki ay/.test(t)) {
       var py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
-      return { from: py + '-' + pad(pm) + '-01', to: py + '-' + pad(pm) + '-' + pad(daysIn(py, pm)), label: AY[pm - 1] + ' ' + py };
+      return { from: py + '-' + pad(pm) + '-01', to: py + '-' + pad(pm) + '-' + pad(daysIn(py, pm)), label: AY[pm - 1] + ' ' + py, phrase: 'gecen ay' };
     }
     for (var i = 0; i < 12; i++) {
       if (new RegExp('\\b' + AYN[i] + '(da|de|ta|te|in|nin|daki|deki|ayi|ayinda)?\\b').test(t)) {
         var yy = (mm = t.match(/\b(20\d\d)\b/)) ? +mm[1] : (i + 1 > m ? y - 1 : y);
-        return { from: yy + '-' + pad(i + 1) + '-01', to: yy + '-' + pad(i + 1) + '-' + pad(daysIn(yy, i + 1)), label: AY[i] + ' ' + yy };
+        return { from: yy + '-' + pad(i + 1) + '-01', to: yy + '-' + pad(i + 1) + '-' + pad(daysIn(yy, i + 1)), label: AY[i] + ' ' + yy, phrase: AYN[i] + ' ' + yy };
       }
     }
-    return { from: y + '-' + pad(m) + '-01', to: today, label: 'Bu ay (' + AY[m - 1] + ')', isDefault: true };
+    return { from: y + '-' + pad(m) + '-01', to: today, label: 'Bu ay (' + AY[m - 1] + ')', isDefault: true, phrase: 'bu ay' };
   }
 
   function area(t) {
@@ -129,13 +129,8 @@
   // Finans gibi görünen ama olmayan konular (hava durumu, kar yağışı, trafik, maç…)
   var NOT_FIN = /hava|sicaklik|yagmur|kar yag|kar yagi|karli|trafik|\bmac\b|skor|yol durumu|saat kac|deprem|oran[i]?\b|yasal|kanun|mevzuat|nasil hesaplan|ne demek|\bnedir\b|tavsiye|\boner/;
 
-  function answer(text, opts) {
-    opts = opts || {};
+  function core(t, opts, slots) {
     var now = opts.now || new Date();
-    var t = fold(text);
-    if (!FIN.test(t) || NOT_FIN.test(t)) return null;
-    // Telefon komutları ve genel sorular finans sayılmasın
-    if (/\b(ara|aramak|whatsapp|mesaj at|cal|rota)\b/.test(t) && !/\bharca|gider|gelir|odeme\b/.test(t)) return null;
 
     var d = load(opts.storage);
     // Kayıt yazma isteği → finans ekranına yönlendir (onaylı akış orada)
@@ -147,8 +142,19 @@
       card: { type: 'action', title: 'Eon Finans', button: 'Finans ekranını aç', action: 'openFinance' } };
 
     var p = period(t, now), a = area(t), c = category(t), today = iso(now);
+    var cats = /kiraikisi/.test(t) ? ['Kira', 'Ofis kirası'] : c ? [c] : null;
+    if (cats && cats.length > 1) c = null;
+    var it = intentOf(t, c);
+    slots.phrase = p.phrase; slots.area = a; slots.cat = cats && cats.length > 1 ? 'both' : c; slots.intent = it;
+    // Belirsizlik: "kira" hem ev hem ofis kirası olabilir → tek soru sor
+    if (c === 'Kira' && !a && !opts.noAsk && it === 'spend' &&
+        d.tx.some(function (x) { return x && x.cat === 'Kira'; }) && d.tx.some(function (x) { return x && x.cat === 'Ofis kirası'; })) {
+      slots.pending = 'kira';
+      return { text: 'Ev kirası mı, ofis kirası mı?', ask: true,
+        card: { type: 'action', title: 'Hangisi?', actions: [{ label: 'Ev kirası', act: 'say:Ev kirası' }, { label: 'Ofis kirası', act: 'say:Ofis kirası' }, { label: 'İkisi de', act: 'say:İkisi de' }] } };
+    }
     var aWord = a && !(c && fold(c).indexOf(a) === 0) ? areaLabel(a).toLocaleLowerCase('tr-TR') + ' ' : '';
-    var match = function (x) { return (!a || x.area === a) && (!c || x.cat === c); };
+    var match = function (x) { return (!a || x.area === a) && (!cats || cats.indexOf(x.cat) >= 0); };
 
     var past = !p.isDefault && p.to < today;
     // Geçmiş dönemde fatura sorusu → o dönemin fatura giderleri ("Geçen ay faturalarım")
@@ -212,7 +218,7 @@
     }
 
     var listT = wantsIncome ? gelir : gider, total = sum(listT);
-    var what = (c ? c : wantsIncome ? 'Gelir' : 'Harcama');
+    var what = (cats && cats.length > 1 ? 'Kira (ev + ofis)' : c ? c : wantsIncome ? 'Gelir' : 'Harcama');
     if (!listT.length) return { text: p.label + ' için ' + aWord + what.toLocaleLowerCase('tr-TR') + ' kaydı yok.' };
     var card = { type: 'stats', title: what + ' · ' + p.label + ' · ' + areaLabel(a),
       stats: [{ label: 'Toplam', value: money(total), tone: wantsIncome ? 'in' : 'out' }, { label: 'Kayıt', value: String(listT.length) }] };
@@ -220,6 +226,73 @@
     else { card.rows = listT.slice().sort(function (x, y) { return y.date.localeCompare(x.date); }).slice(0, 5)
       .map(function (x) { return { left: x.date.split('-').reverse().join('.'), sub: x.note || areaLabel(x.area), right: money(x.amount) }; }); card.rowsTitle = 'Son kayıtlar'; }
     return { text: p.label + ' ' + aWord + what.toLocaleLowerCase('tr-TR') + ': ' + money(total) + ' (' + listT.length + ' kayıt).', card: card };
+  }
+
+  // ---------- Niyet ve takip soruları (yerel bağlam) ----------
+  function intentOf(t, c) {
+    if (/\b(ekle|kaydet|gir|yaz)\b/.test(t) || /(harcadim|odedim|aldim|tahsil ettim|geldi)\b/.test(t) && /\d/.test(t)) return 'write';
+    if (/son \d* ?(harcama|islem|kayit|gider)/.test(t)) return 'last';
+    if (/yaklasan|vadesi|\bvade|ne odeyecegim|odemelerim|odenecek|gecik|borcum|bekleyen|hatirlat/.test(t)) return 'upcoming';
+    if (/fatura/.test(t) && !/harca|ne kadar/.test(t)) return 'bills';
+    if (/gelir|kazan|tahsil|komisyon|ciro/.test(t) && !/gider|harca/.test(t)) return 'income';
+    if (!c && /\bnet\b|\bkar\b|zarar|\bdurum|ozet|bakiye|ne durumda|butce|kasa/.test(t)) return 'net';
+    if (c || /harca|gider|masraf|odedim|ne kadar|kac tl/.test(t)) return 'spend';
+    return null;
+  }
+  var INTENT_WORDS = { spend: 'ne kadar harcadim', income: 'gelir ne kadar', net: 'durum ozet', upcoming: 'yaklasan odemeler',
+    bills: 'faturalar', last: 'son 5 islem' };
+  var FOLLOW_START = /^(peki|ya|ve|bir de|bi de|ayni|o zaman)\b/;
+
+  /** Kısa takip cümlesi mi? ("Peki geçen ay?", "Ofisin?", "Ya market?", "İkisi de") */
+  function isFollow(t, ctx) {
+    if (!ctx || NOT_FIN.test(t)) return false;
+    var words = t.split(' ').filter(Boolean);
+    if (words.length > 6) return false;
+    if (ctx.pending && /^(ev|ofis|evin|ofisin|ev kirasi|ofis kirasi|ikisi( de)?|her ikisi|ikisini)\b/.test(t)) return true;
+    var hasSlot = !period(t, new Date()).isDefault || /\bbu ay\b/.test(t) || !!area(t) || !!category(t);
+    var it = intentOf(t, category(t));
+    return hasSlot && (!it || it === 'spend' && !/harca|odedim|ne kadar/.test(t) || FOLLOW_START.test(t));
+  }
+
+  function synth(t, ctx) {
+    var p = period(t, new Date()), a = area(t), c = category(t), it = intentOf(t, c);
+    var explicitPeriod = !p.isDefault || /\bbu ay\b/.test(t);
+    var cat = c, ar = a;
+    if (ctx.pending === 'kira') {
+      if (/ikisi|her ikisi/.test(t)) cat = 'kiraikisi';
+      else if (a === 'ofis' || /ofis kirasi/.test(t)) { cat = 'Ofis kirası'; ar = 'ofis'; }
+      else if (a === 'ev' || /ev kirasi/.test(t)) { cat = 'Kira'; ar = 'ev'; }
+    }
+    if (!cat && ctx.cat && (!it || it === 'spend')) cat = ctx.cat === 'both' ? 'kiraikisi' : ctx.cat;
+    if (!ar && ctx.area && !(cat && cat !== ctx.cat && /kira/.test(fold(cat)))) ar = ctx.area;
+    // Ev ↔ ofis değişince kira kategorisini çevir
+    if (cat === 'Kira' && ar === 'ofis') cat = 'Ofis kirası';
+    if (cat === 'Ofis kirası' && ar === 'ev') cat = 'Kira';
+    var intent = it && it !== 'spend' ? it : (cat ? 'spend' : (it || ctx.intent || 'net'));
+    return [explicitPeriod ? p.phrase : (ctx.phrase || 'bu ay'), ar || '', cat ? (cat === 'kiraikisi' ? 'kiraikisi' : fold(cat)) : '', INTENT_WORDS[intent] || '']
+      .join(' ').replace(/\s+/g, ' ').trim();
+  }
+
+  /**
+   * opts.context: önceki finans cevabının ctx'i (5 dk geçerli). Dönüşe ctx eklenir; follow=true ise takip sorusuydu.
+   */
+  function answer(text, opts) {
+    opts = opts || {};
+    var now = opts.now || new Date();
+    var ctx = opts.context && (Date.now() - (opts.context.at || 0) < 5 * 60000) ? opts.context : null;
+    var t = fold(text), follow = false;
+    if (isFollow(t, ctx)) { t = synth(t, ctx); follow = true; }
+    else {
+      if (!FIN.test(t) || NOT_FIN.test(t)) return null;
+      // Telefon komutları ve genel sorular finans sayılmasın
+      if (/\b(ara|aramak|whatsapp|mesaj at|cal|rota)\b/.test(t) && !/\bharca|gider|gelir|odeme\b/.test(t)) return null;
+    }
+    var slots = {};
+    var r = core(t, opts, slots);
+    if (!r) return null;
+    r.follow = follow;
+    r.ctx = { at: Date.now(), phrase: slots.phrase, area: slots.area, cat: slots.cat, intent: slots.intent, pending: slots.pending || null };
+    return r;
   }
 
   function topCats(list) {

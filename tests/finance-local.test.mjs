@@ -53,7 +53,10 @@ test('geçmiş dönem fatura sorusu geçmiş giderleri verir, yaklaşanları de�
 test('kategori ve Türkçe ekler', () => {
   assert.match(ask('Bu ay elektriğe ne kadar ödedim').text, /elektrik: ₺1\.450/);
   assert.match(ask('Bu ay suya ne ödedim').text, /su: ₺400/);
-  assert.match(ask('Kirayı ne kadar ödedim').text, /kira: ₺22\.000/);
+  // Hem ev kirası hem ofis kirası kaydı var → önce tek soru sorulur
+  const k = ask('Kirayı ne kadar ödedim');
+  assert.equal(k.ask, true); assert.equal(k.text, 'Ev kirası mı, ofis kirası mı?');
+  assert.match(F.answer('ev', { now, context: k.ctx }).text, /kira: ₺22\.000/);
   assert.match(ask('Ofis kirası ne kadar').text, /ofis kirası: ₺30\.000/);
   assert.match(ask('Geçen ay elektrik').text, /Ekim 2026 elektrik: ₺1\.300/);
 });
@@ -69,4 +72,29 @@ test('özet, gelir ve yaklaşan ödemeler', () => {
 test('kayıt yazma isteği finans ekranına yönlendirilir', () => {
   const r = ask('Market 500 lira harcadım');
   assert.equal(r.needsFinanceApp, true);
+});
+
+test('takip soruları yerel bağlamı kullanır, konu değişince bağlam bitmez ama tahmin de etmez', () => {
+  let r = ask('Bu ay elektrik ne kadar');
+  assert.match(r.text, /elektrik: ₺1\.450/);
+  r = F.answer('Peki geçen ay?', { now, context: r.ctx });
+  assert.equal(r.follow, true); assert.match(r.text, /^Ekim 2026 elektrik: ₺1\.300/);
+  r = F.answer('Ofisin?', { now, context: r.ctx });
+  assert.equal(r.follow, true); assert.match(r.text, /Ekim 2026 için ofis elektrik kaydı yok/);
+  assert.equal(F.answer('Bugün hava nasıl', { now, context: r.ctx }), null);
+  // bağlam yokken tek kelime takip sayılmaz
+  assert.equal(F.answer('Ofisin?', { now }), null);
+});
+
+test('kira belirsizliği: "ikisi de" iki kirayı toplar', () => {
+  const k = ask('Kira ne kadar');
+  assert.equal(k.ask, true);
+  const both = F.answer('İkisi de', { now, context: k.ctx });
+  assert.match(both.text, /kira \(ev \+ ofis\): ₺52\.000/);
+});
+
+test('bağlam 5 dakika sonra geçersiz', () => {
+  const r = ask('Bu ay elektrik ne kadar');
+  const old = Object.assign({}, r.ctx, { at: Date.now() - 6 * 60000 });
+  assert.equal(F.answer('Peki geçen ay?', { now, context: old }), null);
 });

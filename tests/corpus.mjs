@@ -17,6 +17,12 @@ export const ROUTES = [
   ['Eskişehir Garına rota ayarla', 'phone'], ['Anadolu Üniversitesine yol tarifi', 'phone'], ['YouTube Müzikte Tarkan çal', 'phone'],
   ['Sezen Aksu çal', 'phone'], ['Hey Aşil, Mehmet abiyi ara', 'phone'], ['sahibinden uygulamasını aç', 'phone'], ['haritayı aç', 'phone'],
   ['eve nasıl giderim', 'phone'], ['babamı telefonla ara', 'phone'],
+  // --- kotasız yerel cevaplar (saat, tarih, hesap, birim)
+  ['Bugün ayın kaçı', 'quick'], ['bugün günlerden ne', 'quick'], ['Haftaya cuma ayın kaçı', 'quick'], ['500 çarpı 12', 'quick'],
+  ['beş yüz kere on iki', 'quick'], ['1250 artı 300 kaç eder', 'quick'], ['3000in yüzde 18i', 'quick'], ['4500 lira yüzde 20 indirimle', 'quick'],
+  ['5 dönüm kaç metrekare', 'quick'], ['10 km kaç mil', 'quick'], ['2 hektar kaç dönüm', 'quick'],
+  // --- ses tanıma düzeltmesi
+  ["vatsaptan Ahmet'e geliyorum yaz", 'phone'],
   // --- rehber
   ["Ahmet'in numarası ne", 'contacts'], ['annemin telefonu', 'contacts'], ["Mehmet'in telefon numarası", 'contacts'], ['Ali numarasını ver', 'contacts'],
   // --- nezaket / yardım (yerel, kotasız)
@@ -35,7 +41,7 @@ export const ROUTES = [
   ['Trafik durumu ne', 'cloud'], ['Bir fıkra anlat', 'cloud'], ['Emlak piyasası 2027de nasıl olur', 'cloud'], ['Kira artış oranı yasal sınır ne', 'cloud'],
   ['Nasılsın', 'cloud'], ['Bugün kendimi yorgun hissediyorum', 'cloud'], ['Ne kadar uzakta', 'cloud'], ['Ay dünyaya ne kadar uzak', 'cloud'],
   ['Satış sözleşmesinde nelere dikkat etmeliyim', 'cloud'], ['Eskişehirde gezilecek yerler', 'cloud'], ['Bana bir isim öner', 'cloud'],
-  ['Maç kaç kaç bitti', 'cloud'], ['Saat kaç', 'cloud'], ['Sevgilime ne hediye alsam', 'cloud'], ['Yapay zeka nedir', 'cloud'],
+  ['Maç kaç kaç bitti', 'cloud'], ['Saat kaç', 'quick'], ['Sevgilime ne hediye alsam', 'cloud'], ['Yapay zeka nedir', 'cloud'],
   ['Tapu harcı nasıl hesaplanır', 'cloud'], ['Yarın toplantı için ne giysem', 'cloud'], ['Python öğrenmek zor mu', 'cloud'],
   ['Bu akşam ne yemek yapsam', 'cloud'], ['Bir şiir yaz', 'cloud'], ['Neden gökyüzü mavi', 'cloud'],
   ['Deprem olursa ne yapmalıyım', 'cloud'], ['Kedim neden çok uyuyor', 'cloud']

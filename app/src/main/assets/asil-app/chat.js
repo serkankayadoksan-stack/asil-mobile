@@ -12,7 +12,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var CAT = '/assets/asil/';
 
-  var state = { chats: [], cur: null, busy: false, voice: false, locked: false, quotaUntil: 0 };
+  var state = { chats: [], cur: null, busy: false, voice: false, locked: false, quotaUntil: 0, finCtx: null };
 
   // ------------------------------------------------------------ yardımcılar
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -86,6 +86,7 @@
   })();
 
   function newChat() {
+    state.finCtx = null;
     state.cur = { id: uid(), title: 'Yeni sohbet', created: Date.now(), updated: Date.now(), messages: [] };
     renderThread(); renderList(); closeDrawer();
     $('input').focus({ preventScroll: true });
@@ -252,7 +253,8 @@
 
   async function route(text, skipPhone) {
     var locked = isLocked();
-    var k = window.AsilRouter.classify(text, { skipPhone: skipPhone || !native });
+    var k = window.AsilRouter.classify(text, { skipPhone: skipPhone || !native, finCtx: state.finCtx });
+    if (k.kind !== 'finance') state.finCtx = null;   // konu değişti → finans bağlamı biter
     switch (k.kind) {
       case 'phone': {
         var plan = P.prepare && P.prepare(k.cmd);
@@ -271,10 +273,13 @@
       }
       case 'finance': {
         if (locked) return lockReply('Finans');
-        var fa = F.answer(text);
+        var fa = F.answer(k.text || text, { context: state.finCtx });
+        if (!fa) return cloud(text);
+        state.finCtx = fa.ctx || null;   // takip soruları için (yalnız bu telefonda, 5 dk)
         if (fa.card && fa.card.type === 'action' && fa.card.action === 'openFinance') fa.card.actions = [{ label: fa.card.button, act: 'openFinance' }];
         return { text: fa.text, card: fa.card, src: 'finance' };
       }
+      case 'quick': { var qa = window.AsilQuick.answer(k.text || text); if (qa) return { text: qa.text, src: 'local' }; return cloud(text); }
       case 'thanks': return { text: 'Rica ederim{ A}.', src: 'local' };
       case 'hello': return { text: 'Merhaba{ A}! Ne yapalım?', src: 'local' };
       case 'help':
@@ -358,8 +363,32 @@
   var turnEndAt = 0;      // son konuşma etkinliği (cümle sonu) — gecikme ölçümü için
   var speaking = null;    // { stop } aktif konuşma
 
+  // Ses tercihi: 'm1' (Eon Finans'taki erkek ses, varsayılan) | 'android' (telefonun TTS sesi)
+  function voicePref() { try { return localStorage.getItem('asil.chat.voice') || 'm1'; } catch (e) { return 'm1'; } }
+  var m1Failed = false;
   function speak(text) {
     var t = plain(text).slice(0, 600);
+    if (voicePref() !== 'm1' || m1Failed || !window.AsilM1) return speakAndroid(t);
+    return (async function () {
+      var startedAt = turnEndAt; turnEndAt = 0;
+      setCat('speak'); if (native) N.pauseWake();
+      speaking = { stop: function () { window.AsilM1.stop(); } };
+      var r = await window.AsilM1.speak(t, {
+        onStart: function () { if (startedAt && window.AsilMetrics) AsilMetrics.latency(Date.now() - startedAt); },
+        onLoading: function () { if (state.voice) $('vstate').textContent = 'Ses hazırlanıyor…'; }
+      });
+      speaking = null; setCat('idle');
+      if (r === 'unavailable') { m1Failed = true; turnEndAt = startedAt; return speakAndroid(t); }   // M1 kurulu değil
+      if (r === 'failed') {          // M1 yüklenemedi → Android sesine en fazla BİR kez geç
+        m1Failed = true;
+        if (window.AsilMetrics) AsilMetrics.error('m1_failed');
+        toast('M1 sesi açılamadı; telefonun sesi kullanılıyor');
+        turnEndAt = startedAt;
+        return speakAndroid(t);
+      }
+    })();
+  }
+  function speakAndroid(t) {
     return new Promise(function (res) {
       var finished = false;
       var done = function () {
@@ -482,6 +511,7 @@
   function endVoice() {
     state.voice = false; stopListening(); if (speaking) speaking.stop(); else stopSpeaking();
     $('voice').hidden = true; setCat('idle');
+    if (window.AsilM1) window.AsilM1.close();   // büyük modeli bellekten bırak
     if (native) N.resumeWake();
   }
   // Araya girme (ilk aşama): Aşil konuşurken ona dokununca susar ve hemen dinlemeye döner
@@ -508,6 +538,7 @@
       if (v) { dropConsent(v); handle(v); }
       return;
     }
+    if (k === 'say') return handle(v);
     if (k === 'app' && native) return N.openApp(v);
     if (k === 'route' && native) return N.route(v);
     if (k === 'music' && native) return N.music(v);
@@ -568,8 +599,10 @@
     h += '<div class="sgroup">Ses</div>';
     h += '<div class="srow"><div class="l">Sadece cihazda ses tanı<small>' + (asr.onDeviceAvailable ? 'Bu telefonda cihaz içi tanıma var' : 'Cihaz içi tanıma bulunamadı; açarsan sesli giriş kapanır, yazarak sorarsın') + '</small></div>' +
       '<button class="sw' + (asr.strict ? ' on' : '') + '" data-set="asrStrict" aria-label="Sadece cihazda ses tanı"></button></div>';
-    h += '<div class="srow"><div class="l">Aşil\'in sesi<small>Telefonun Türkçe sesleri</small></div><select data-set="voice">' +
-      (voices.length ? voices.map(function (v) { return '<option value="' + esc(v.name) + '"' + (v.selected ? ' selected' : '') + '>' + esc(v.name.replace(/^tr-tr-x-/, '').replace(/-(local|network)$/, '')) + (v.network ? ' (internet)' : '') + '</option>'; }).join('') : '<option>Varsayılan</option>') +
+    var vp = voicePref();
+    h += '<div class="srow"><div class="l">Aşil\'in sesi<small>M1: Eon Finans\'taki erkek ses (önce Aşil Talk\'ta kurulmalı)</small></div><select data-set="voice">' +
+      '<option value="m1"' + (vp === 'm1' ? ' selected' : '') + '>M1 · Eon Finans sesi</option>' +
+      voices.map(function (v) { return '<option value="' + esc(v.name) + '"' + (vp !== 'm1' && v.selected ? ' selected' : '') + '>Telefon · ' + esc(v.name.replace(/^tr-tr-x-/, '').replace(/-(local|network)$/, '')) + (v.network ? ' (internet)' : '') + '</option>'; }).join('') +
       '</select></div>';
     h += '<div class="sgroup">Gizlilik</div>';
     h += '<div class="srow"><div class="l">Bulut yapay zekâ<small>Sadece genel sohbet Groq\'a gider; telefon ve finans bilgisi gitmez</small></div><button class="sw' + (cloudAllowed() ? ' on' : '') + '" data-set="cloud" aria-label="Bulut yapay zekâ"></button></div>';
@@ -642,7 +675,14 @@
   $('openSettings').addEventListener('click', openSettings);
   $('sheetClose').addEventListener('click', function () { $('sheet').hidden = true; });
   $('sheet').addEventListener('click', function (e) { if (e.target.id === 'sheet') $('sheet').hidden = true; var s = e.target.closest('[data-set]'); if (s && s.tagName !== 'SELECT') onSetting(s); });
-  $('sheet').addEventListener('change', function (e) { if (e.target.dataset.set === 'voice' && native) { N.setVoice(e.target.value); speak('Sesim böyle olsun mu?'); } });
+  $('sheet').addEventListener('change', function (e) {
+    if (e.target.dataset.set !== 'voice') return;
+    var v = e.target.value;
+    try { localStorage.setItem('asil.chat.voice', v === 'm1' ? 'm1' : 'android'); } catch (x) {}
+    if (v !== 'm1' && native) N.setVoice(v);
+    m1Failed = false;
+    speak('Sesim böyle olsun mu?');
+  });
   $('unlockBtn').addEventListener('click', function () { doAct('unlock'); });
   $('voiceClose').addEventListener('click', endVoice);
   $('voiceStop').addEventListener('click', endVoice);
@@ -673,7 +713,10 @@
   P.on('asil:wake', function () { ready.then(function () { applyLock(); voiceMode(); }); });
   P.on('asil:assist', function () { ready.then(function () { applyLock(); voiceMode(); }); });
   P.on('asil:unlocked', function () { applyLock(); toast('Kilit açıldı'); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) applyLock(); });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) applyLock();
+    else if (!state.voice && window.AsilM1) window.AsilM1.close();
+  });
 
   // ------------------------------------------------------------ başlat
   var ready = DB.all().then(function (all) {
