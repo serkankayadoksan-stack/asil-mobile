@@ -60,6 +60,13 @@
     }
     var who = contactQuery(raw);
     if (who) return { kind: 'contacts', who: who };
+    // Eon Finans'a kayıt ekleme / son kaydı silme / düzeltme (onaylı; finance-write.js)
+    var FW = deps.financeWrite || root.AsilFinanceWrite;
+    if (FW) {
+      if (FW.isDelete(raw)) return { kind: 'fin-delete' };
+      if (FW.isEdit(raw)) return { kind: 'fin-edit' };
+      if (FW.isAdd(raw)) return { kind: 'fin-add' };
+    }
     if (DEMO_HIDE.test(t)) return { kind: 'demo-hide', ask: YESNO.test(t) };
     if (DEMO_SHOW.test(t)) return { kind: 'demo-show', ask: YESNO.test(t) };
     if (FIN_CONTROL.test(t)) return { kind: 'fin-control', ask: YESNO.test(t) };

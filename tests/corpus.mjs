@@ -8,7 +8,7 @@ export const ROUTES = [
   ['Geçen ay faturalarım', 'finance'], ['Ofis giderleri bu ay', 'finance'], ['kiraya ne kadar verdim', 'finance'],
   ['markete ne harcadım', 'finance'], ['Bu hafta benzine ne gitti', 'finance'], ['Komisyon gelirim ne kadar', 'finance'],
   ['Bu yıl toplam gider', 'finance'], ['Doğalgaz faturası ne zaman', 'finance'], ['Borcum var mı', 'finance'],
-  ['Market 500 lira harcadım', 'finance'], ['Elektrik faturasını ekle', 'finance'], ['Kasım ayında net kâr ne', 'finance'],
+  ['Market 500 lira harcadım', 'fin-add'], ['Elektrik faturasını ekle', 'finance'], ['Kasım ayında net kâr ne', 'finance'],
   ['Son 10 kayıt', 'finance'], ['bu ay suya ne ödedim', 'finance'], ['aidatı ödedim mi', 'finance'],
   ['Geçen hafta ne kadar para harcadım', 'finance'], ['taksitlerim ne durumda', 'finance'], ['bütçem nasıl gidiyor', 'finance'],
   // --- telefon komutları
@@ -31,6 +31,11 @@ export const ROUTES = [
   ['örnek verileri tekrar göster', 'demo-show'],
   ['finans programına müdahale edebiliyorsun değil mi', 'fin-control'], ['Eon Finansı yönetebilir misin', 'fin-control'],
   ['finansa kayıt ekleyebilir misin', 'fin-control'],
+  // Eon Finans'a kayıt (onaylı)
+  ['Eve 500 lira market harcadım', 'fin-add'], ['ofise 1200 lira elektrik ekle', 'fin-add'], ['15 bin komisyon tahsil ettim', 'fin-add'],
+  ['dün 750 TL benzin aldım', 'fin-add'], ['gider ekle', 'fin-add'], ['market 300 lira ekler misin', 'fin-add'],
+  ['son kaydı sil', 'fin-delete'], ['az önceki kaydı siler misin', 'fin-delete'], ['son kaydın tutarını 600 lira yap', 'fin-edit'],
+  ['100 kelimelik bir yazı yaz', 'cloud'], ['bu ay ne kadar harcadım', 'finance'],
   // --- nezaket / yardım (yerel, kotasız)
   ['konuşmayı bitir', 'bye'], ['Sohbeti kapat', 'bye'], ['bitir', 'bye'], ['kapat', 'bye'], ['görüşürüz', 'bye'], ['şimdilik bu kadar', 'bye'],
   ['tamam bitirelim', 'bye'], ['sesli modu kapat', 'bye'], ['hoşça kal Aşil', 'bye'],

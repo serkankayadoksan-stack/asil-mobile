@@ -10,7 +10,7 @@ const root = new URL('..', import.meta.url).pathname;
 const ctx = { console, Intl, Date, JSON, Math, String, Number, RegExp, Array, Object, Set, Map, TextEncoder, parseFloat, localStorage: { getItem: () => null } };
 ctx.window = ctx; ctx.globalThis = ctx; ctx.addEventListener = () => {}; ctx.document = { addEventListener() {} };
 for (const f of ['eon-finans/public/assets/asil/privacy.js', 'eon-finans/public/assets/asil/voice-flow.js',
-  'app/src/main/assets/www/asil-bridge.js', 'app/src/main/assets/asil-app/finance-local.js', 'app/src/main/assets/asil-app/tr-words.js', 'app/src/main/assets/asil-app/quick.js', 'app/src/main/assets/asil-app/router.js']) {
+  'app/src/main/assets/www/asil-bridge.js', 'app/src/main/assets/asil-app/finance-local.js', 'app/src/main/assets/asil-app/tr-words.js', 'app/src/main/assets/asil-app/quick.js', 'eon-finans/public/assets/asil/finance-backup.js', 'app/src/main/assets/asil-app/finance-write.js', 'app/src/main/assets/asil-app/router.js']) {
   vm.runInNewContext(fs.readFileSync(root + f, 'utf8'), ctx, { filename: f });
 }
 const R = ctx.AsilRouter, VF = ctx.ASILVoiceFlow;
