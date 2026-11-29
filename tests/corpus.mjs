@@ -26,6 +26,9 @@ export const ROUTES = [
   // --- rehber
   ["Ahmet'in numarası ne", 'contacts'], ['annemin telefonu', 'contacts'], ["Mehmet'in telefon numarası", 'contacts'], ['Ali numarasını ver', 'contacts'],
   // --- nezaket / yardım (yerel, kotasız)
+  ['konuşmayı bitir', 'bye'], ['Sohbeti kapat', 'bye'], ['bitir', 'bye'], ['kapat', 'bye'], ['görüşürüz', 'bye'], ['şimdilik bu kadar', 'bye'],
+  ['tamam bitirelim', 'bye'], ['sesli modu kapat', 'bye'], ['hoşça kal Aşil', 'bye'],
+  ['tamam', 'cloud'],
   ['teşekkürler', 'thanks'], ['Sağ ol', 'thanks'], ['çok sağol', 'thanks'], ['eyvallah', 'thanks'],
   ['merhaba', 'hello'], ['Selam', 'hello'], ['günaydın', 'hello'], ['Hey Aşil', 'hello'],
   ['neler yapabilirsin', 'help'], ['Sen ne işe yarıyorsun', 'help'], ['öncelikle telefonumda yüklüsün artık beraberiz nelere ulaşıyorsun nelere ulaşamıyorsun', 'help'], ['Nelere erişebiliyorsun', 'help'], ['yeteneklerin neler', 'help'],

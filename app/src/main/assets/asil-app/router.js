@@ -25,6 +25,8 @@
     return m ? m[1].trim() : null;
   }
 
+  // Sesli modu kapatan açık ifadeler ("tamam", "teşekkürler" KAPATMAZ — konuşma içinde onay olarak çok kullanılır)
+  var BYE = /^(?:(?:hadi|tamam|peki|şimdilik)\s+)?(?:(?:konuşmayı|sohbeti|sesli modu|sesli konuşmayı|görüşmeyi)\s+)?(?:bitir|bitirelim|kapat|kapatalım|sonlandır|bitti)(?:\s+(?:aşil|lütfen))?[.!]?$|^(?:görüşürüz|hoşça kal|bay bay|iyi geceler|bu kadar(?: yeter)?|şimdilik bu kadar)(?:\s+aşil)?[.!]?$/;
   var THANKS = /^(teşekkür(ler| ederim)?|sağ ?ol(un)?|eyvallah|çok sağ ?ol)[.! ]*$/;
   var HELLO = /^(merhaba|selam|selamün aleyküm|günaydın|iyi akşamlar|hey aşil|aşil)[.!, ]*$/;
   // "Nelere ulaşıyorsun / erişebiliyorsun / yeteneklerin ne" → Aşil kendi yeteneklerini anlatır (bulut bilmez, yanlış cevap verir)
@@ -58,6 +60,7 @@
     // Hesap/birim/saat kalıpları sıkı tanımlı; "4500 lira yüzde 20 indirimle" finans değil hesap
     if (Q && Q.answer(raw, { now: deps.now })) return { kind: 'quick', text: raw };
     if (fa) return { kind: 'finance', text: raw };
+    if (BYE.test(t)) return { kind: 'bye' };
     if (THANKS.test(t)) return { kind: 'thanks' };
     if (HELLO.test(t)) return { kind: 'hello' };
     if (HELP.test(t)) return { kind: 'help' };
@@ -69,5 +72,5 @@
     return { kind: 'cloud' };
   }
 
-  root.AsilRouter = { classify: classify, fragment: fragment, contactQuery: contactQuery };
+  root.AsilRouter = { classify: classify, fragment: fragment, contactQuery: contactQuery, isBye: function (t) { return BYE.test(String(t || '').toLocaleLowerCase('tr-TR').trim()); } };
 })(typeof window !== 'undefined' ? window : globalThis);

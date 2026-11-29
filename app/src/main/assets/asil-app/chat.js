@@ -280,6 +280,7 @@
         return { text: fa.text, card: fa.card, src: 'finance' };
       }
       case 'quick': { var qa = window.AsilQuick.answer(k.text || text); if (qa) return { text: qa.text, src: 'local' }; return cloud(text); }
+      case 'bye': return { text: 'Görüşürüz{ A}.', src: 'local' };
       case 'thanks': return { text: 'Rica ederim{ A}.', src: 'local' };
       case 'hello': return { text: 'Merhaba{ A}! Ne yapalım?', src: 'local' };
       case 'help':
@@ -512,7 +513,7 @@
         continue;
       }
       $('vtext').textContent = r.text; $('vstate').textContent = 'Düşünüyor…'; setCat('think');
-      var bye = /^(tamam|teşekkürler|sağ ?ol|görüşürüz|kapat|bitir|bu kadar)\.?$/i.test(r.text.trim());
+      var bye = window.AsilRouter.isBye(r.text);   // "konuşmayı bitir", "kapat", "görüşürüz", "bu kadar" …
       $('vstate').textContent = 'Konuşuyor… (kesmek için Aşil\'e dokun)';
       await handle(r.text, true);
       quietSince = Date.now();
