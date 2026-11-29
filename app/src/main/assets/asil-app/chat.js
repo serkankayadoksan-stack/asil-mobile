@@ -316,11 +316,14 @@
     (state.cur ? state.cur.messages : []).forEach(function (m) {
       if (m.role === 'asil' && m.src === 'cloud' && m.q && m.text) pairs.push([m.q.slice(0, 300), m.text.slice(0, 900)]);
     });
+    // Kota için: en fazla son 2 tam çift ve ~1.200 bayt (en eski çift önce düşer)
     var out = [];
-    pairs.slice(-5).forEach(function (p) {
+    pairs.slice(-2).forEach(function (p) {
       if (window.ASILPrivacy && (ASILPrivacy.isPrivate(p[0]) || ASILPrivacy.isPrivate(p[1]))) return;
       out.push({ role: 'user', content: p[0] }, { role: 'assistant', content: p[1] });
     });
+    var bytes = function (x) { return new TextEncoder().encode(JSON.stringify(x)).length; };
+    while (out.length && bytes(out) > 1200) out.splice(0, 2);
     return out;
   }
 
@@ -346,8 +349,14 @@
         var q = {}; try { q = await r.json(); } catch (e) {}
         var secs = Math.max(5, +q.retryAfterSeconds || 60);
         state.quotaUntil = Date.now() + secs * 1000;
-        return { text: 'Yapay zekâ kullanım sınırına ulaştık{ A}. Yaklaşık ' + secs + ' saniye sonra tekrar deneyebiliriz. Telefon ve finans işleri çalışmaya devam ediyor.', src: 'local' };
+        var daily = /^daily/.test(q.reason || '');
+        var who = q.source === 'groq' ? 'Groq\'un kendi kullanım sınırı' : daily ? 'Günlük yapay zekâ sınırı' : 'Dakikalık yapay zekâ sınırı';
+        var wait = daily ? (secs > 3600 ? 'yarın yenilenecek' : Math.ceil(secs / 60) + ' dakika sonra yenilenecek')
+                         : 'yaklaşık ' + secs + ' saniye sonra yenilenecek';
+        return { text: who + ' doldu{ A}; ' + wait + '. Telefon ve finans işleri çalışmaya devam ediyor.', src: 'local' };
       }
+      if (r.status === 413) return { text: 'Bu mesaj sunucu için fazla uzun{ A}. Daha kısa yazar mısın?', src: 'local' };
+      if (r.status === 502) return { text: 'Yapay zekâ boş ya da hatalı cevap verdi{ A}. Bir daha dener misin?', src: 'local' };
       if (r.status === 401) return { text: 'Yapay zekâ girişi yapılamadı{ A}. Ayarlar\'dan Aşil parolasını yeniden girebilirsin.', src: 'local' };
       if (r.status === 400) return { text: 'Bu mesajı dış yapay zekâya göndermedim; özel bilgi içeriyor olabilir{ A}.', src: 'local' };
       if (r.status === 403) return { text: 'Yapay zekâ sunucusu bu uygulamayı tanımadı. Uygulamadaki sunucu adresi Vercel\'deki adresle aynı olmalı.', src: 'local' };
@@ -462,10 +471,27 @@
     if (k === 'copy') return copy(v);
     if (k === 'openFinance') { if (native && N.openFinance) N.openFinance(); else location.href = '/'; return; }
     if (k === 'unlock') { if (native && N.unlock) N.unlock(); return; }
-    if (k === 'allowCloud') { try { localStorage.setItem('asil.chat.cloud', '1'); } catch (e) {} toast('İzin verildi'); if (v) handle(v); return; }
+    if (k === 'allowCloud') {
+      try { localStorage.setItem('asil.chat.cloud', '1'); } catch (e) {}
+      toast('İzin verildi');
+      if (v) { dropConsent(v); handle(v); }
+      return;
+    }
     if (k === 'app' && native) return N.openApp(v);
     if (k === 'route' && native) return N.route(v);
     if (k === 'music' && native) return N.music(v);
+  }
+  /** İzin kartını ve onu tetikleyen kullanıcı mesajını kaldırır; mesaj izinle yeniden gönderilir (çift balon olmaz). */
+  function dropConsent(text) {
+    var ms = state.cur ? state.cur.messages : [];
+    for (var i = ms.length - 1; i > 0; i--) {
+      var m = ms[i];
+      if (m.card && m.card.action === 'allowCloud' && m.card.retry === text && ms[i - 1].role === 'user') {
+        [ms[i - 1].id, m.id].forEach(function (id) { var el = thread.querySelector('.msg[data-id="' + id + '"]'); if (el) el.remove(); });
+        ms.splice(i - 1, 2);
+        break;
+      }
+    }
   }
   function copy(t) {
     var ok = function () { toast('Kopyalandı'); };
@@ -599,13 +625,13 @@
     }
   });
 
-  P.on('asil:wake', function () { applyLock(); voiceMode(); });
-  P.on('asil:assist', function () { applyLock(); voiceMode(); });
+  P.on('asil:wake', function () { ready.then(function () { applyLock(); voiceMode(); }); });
+  P.on('asil:assist', function () { ready.then(function () { applyLock(); voiceMode(); }); });
   P.on('asil:unlocked', function () { applyLock(); toast('Kilit açıldı'); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) applyLock(); });
 
   // ------------------------------------------------------------ başlat
-  DB.all().then(function (all) {
+  var ready = DB.all().then(function (all) {
     state.chats = (all || []).filter(function (c) { return c && c.messages && c.messages.length; });
     state.locked = isLocked();
     $('lockbar').hidden = !state.locked;

@@ -128,7 +128,7 @@ class WakeWordService : Service(), RecognitionListener {
             val now = System.currentTimeMillis()
             if (now - lastWake < 2500) return
             lastWake = now
-            Log.i(TAG, "Uyandırma: $t")
+            Log.i(TAG, "wake") // tanınan metin kaydedilmez
             onWake()
         }
     }

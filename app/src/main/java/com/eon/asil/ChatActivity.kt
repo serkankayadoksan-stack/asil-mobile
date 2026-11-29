@@ -8,41 +8,47 @@ import android.view.WindowManager
 /**
  * Ana ekran simgesi "Aşil": ChatGPT benzeri sohbet ekranı.
  * Dijital asistan olarak seçildiğinde güç tuşuna uzun basınca (ACTION_ASSIST) açılır, kilit ekranının üstünde de çalışır.
- * Kilitliyken finans, rehber ve geçmiş sohbetler sayfa tarafında gizlenir.
+ * Kilitliyken finans, rehber ve geçmiş sohbetler gizlenir (sayfa + yerel köprü).
+ *
+ * Sesli açılış her zaman sayfaya olay olarak gönderilir ("asil:assist" / "asil:wake").
+ * İşlendiği savedInstanceState'e yazılır: Android uygulamayı yeniden oluşturursa
+ * (süreç kapanmış olsa bile) yeni bir açılış atlanmaz, son kullanılanlardan dönüşte de tekrar tetiklenmez.
  */
 class ChatActivity : AsilWebActivity() {
 
-    private var voiceOnStart = false
+    companion object { private const val KEY_HANDLED = "asil_voice_handled" }
+
+    private var voiceHandled = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        voiceOnStart = isVoiceLaunch(intent)
+        voiceHandled = savedInstanceState?.getBoolean(KEY_HANDLED, false) ?: false
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
         else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         super.onCreate(savedInstanceState)
     }
 
-    override fun startUrl(): String = chatUrl + if (voiceOnStart) "?voice=1" else ""
+    override fun startUrl(): String = chatUrl
 
-    private fun isVoiceLaunch(i: Intent?): Boolean = i != null && (
-        i.action == Intent.ACTION_ASSIST || i.action == Intent.ACTION_VOICE_COMMAND ||
-        i.action == "android.intent.action.SEARCH_LONG_PRESS" || i.getBooleanExtra(AsilWebActivity.EXTRA_WAKE, false))
+    private fun isAssist(i: Intent): Boolean =
+        i.action == Intent.ACTION_ASSIST || i.action == Intent.ACTION_VOICE_COMMAND || i.action == "android.intent.action.SEARCH_LONG_PRESS"
 
     override fun handleIntent(intent: Intent?) {
         if (intent == null) return
-        if (intent.getBooleanExtra(AsilWebActivity.EXTRA_WAKE, false)) {
-            intent.removeExtra(AsilWebActivity.EXTRA_WAKE)
-            if (!voiceOnStart) onWakeWord()
-            voiceOnStart = false
-            return
-        }
-        if (isVoiceLaunch(intent)) {
-            if (!voiceOnStart) emitWhenReady("asil:assist")
-            voiceOnStart = false
-        }
+        val wake = intent.getBooleanExtra(AsilWebActivity.EXTRA_WAKE, false)
+        if (wake) intent.removeExtra(AsilWebActivity.EXTRA_WAKE)
+        if (!wake && !isAssist(intent)) return
+        if (!voiceHandled) emitWhenReady(if (wake) "asil:wake" else "asil:assist")
+        voiceHandled = true
     }
 
     override fun onNewIntent(intent: Intent) {
-        voiceOnStart = false
+        voiceHandled = false   // yeni bir güç tuşu / "Hey Aşil" çağrısı
+        setIntent(intent)
         super.onNewIntent(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_HANDLED, voiceHandled)
     }
 }

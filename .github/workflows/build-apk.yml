@@ -34,6 +34,7 @@ jobs:
           node scripts/prepare-cat-assets.mjs
           node scripts/materialize-m1.mjs
           node --test
+          node --test ../tests/finance-local.test.mjs
           rm -rf ../app/src/main/assets/eon && mkdir -p ../app/src/main/assets/eon
           cp -r public/. ../app/src/main/assets/eon/
 

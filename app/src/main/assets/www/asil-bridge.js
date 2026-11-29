@@ -156,7 +156,7 @@
   /** İsim ekli gelebilir: "Ahmet'i", "annemi", "Aliyi" → rehberde dener. */
   function tryNames(fn, name) {
     var first = stripSuffix(name), r = parse(fn(first));
-    if (!r.ok && !/['’]/.test(name)) {
+    if (!r.ok && !r.locked && !/['’]/.test(name)) {
       var alt = softStrip(first);
       if (alt && alt !== first && alt.length >= 2) { var r2 = parse(fn(alt)); if (r2.ok) return r2; }
     }
@@ -195,17 +195,22 @@
     return r;
   }
 
+  var LOCKED = { say: 'Baba, rehbere bakabilmem için önce telefonun kilidini açman gerekiyor.',
+    card: { type: 'action', title: 'Telefon kilitli', button: 'Kilidi aç', action: 'unlock' } };
+
   /** Komutu kontrol eder; Aşil'in söyleyeceği cevabı ve (varsa) sonra yapılacak eylemi döner. */
   function prepare(c) {
     var r;
     switch (c.action) {
       case 'call':
         r = tryNames(function (n) { return N.findContact(n); }, c.who);
+        if (r.locked) return LOCKED;
         if (!r.ok) return { say: 'Baba, rehberde ' + stripSuffix(c.who) + ' diye birini bulamadım.' };
         return { say: 'Tamam baba, ' + r.name + ' aranıyor.', run: function () { N.call(r.number); },
                  card: { type: 'phone', name: r.name, sub: 'Aranıyor · ' + r.number, actions: [{ label: 'Tekrar ara', act: 'call:' + r.number }, { label: 'WhatsApp', act: 'wa:' + r.number }] } };
       case 'whatsapp':
         r = tryNames(function (n) { return N.findContact(n); }, c.who);
+        if (r.locked) return LOCKED;
         if (!r.ok) return { say: 'Baba, rehberde ' + stripSuffix(c.who) + ' diye birini bulamadım.' };
         return { say: 'Tamam baba, ' + r.name + ' için WhatsApp mesajını hazırlıyorum. Göndermek için sen bas.',
                  run: function () { N.whatsapp(r.number, c.text); },
@@ -298,30 +303,21 @@
     return origFetch.apply(this, arguments);
   };
 
-  function authed(input, init, header) {
-    var opt = Object.assign({}, init || {});
-    var h = new Headers(opt.headers || (typeof input !== 'string' && input.headers) || {});
-    h.set('Authorization', header);
-    opt.headers = h;
-    return origFetch(input, opt);
-  }
-  function waitAuth() {
-    return new Promise(function (res) {
-      var done = function (e) { window.removeEventListener('asil:auth', done); res(!!(e && e.detail)); };
+  /** 401 → parola JS'e hiç gelmeden yerel kod oturumu yeniler (asil_session çerezi), istek başlıksız tekrarlanır. */
+  var renewing = null;
+  function renewSession() {
+    if (renewing) return renewing;
+    renewing = new Promise(function (res) {
+      var done = function (e) { window.removeEventListener('asil:auth', done); renewing = null; res(!!(e && e.detail)); };
       window.addEventListener('asil:auth', done);
-      N.askAuth();
+      N.renewSession();
     });
+    return renewing;
   }
   function withAuth(input, init) {
     return origFetch(input, init).then(function (r) {
       if (r.status !== 401) return r;
-      var hd = N.authHeader();
-      var retry = hd ? authed(input, init, hd) : Promise.resolve(r);
-      return retry.then(function (r2) {
-        if (r2.status !== 401) return r2;
-        if (hd) N.forgetAuth();
-        return waitAuth().then(function (ok) { return ok ? authed(input, init, N.authHeader()) : r2; });
-      });
+      return renewSession().then(function (ok) { return ok ? origFetch(input, init) : r; });
     });
   }
 

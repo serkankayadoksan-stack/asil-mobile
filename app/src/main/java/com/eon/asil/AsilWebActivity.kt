@@ -55,6 +55,15 @@ abstract class AsilWebActivity : AppCompatActivity() {
     private val eonHost: String? get() = Uri.parse(BuildConfig.EON_URL).host
     protected var site: EmbeddedSite? = null
 
+    // ---- Tek origin kuralı: https + Eon host + varsayılan port (443) ----
+    /** Eon adresi mi? Gömülü içerik, gezinme ve kimlik doğrulama bu tek kontrolü kullanır. */
+    fun isEonOrigin(uri: Uri?): Boolean = uri != null && EmbeddedSite.sameOrigin(uri, eonHost)
+    fun isEonHost(host: String?): Boolean = host != null && eonHost != null && host.equals(eonHost, ignoreCase = true)
+    /** "https://host" (sonda / yok) ya da Eon adresi tanımlı değilse null */
+    fun eonOrigin(): String? = eonHost?.let { "https://$it" }
+    private fun isLocalOrigin(uri: Uri?): Boolean =
+        uri != null && uri.scheme == "https" && uri.host == "appassets.androidplatform.net" && (uri.port == -1 || uri.port == 443)
+
     /** Bu ekranın açılış adresi. */
     abstract fun startUrl(): String
 
@@ -119,12 +128,11 @@ abstract class AsilWebActivity : AppCompatActivity() {
                 site?.intercept(request.url, request.method) ?: loader.shouldInterceptRequest(request.url)
 
             override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String) {
-                AuthStore.handle(this@AsilWebActivity, handler)
+                AuthStore.handle(this@AsilWebActivity, handler, host)
             }
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                val host = request.url.host
-                if (host == "appassets.androidplatform.net" || (host != null && host == eonHost)) return false
+                if (isLocalOrigin(request.url) || isEonOrigin(request.url)) return false
                 // Dış bağlantılar (wa.me, haritalar, tel: ...) sistemde açılsın
                 return try { startActivity(Intent(Intent.ACTION_VIEW, request.url)); true } catch (e: Exception) { true }
             }

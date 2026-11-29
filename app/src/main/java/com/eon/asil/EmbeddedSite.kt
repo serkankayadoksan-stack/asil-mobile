@@ -16,6 +16,10 @@ import java.io.FileNotFoundException
 class EmbeddedSite(private val ctx: Context, val host: String) {
 
     companion object {
+        /** Aynı origin: şema https, host eşit, port yok ya da 443. */
+        fun sameOrigin(url: Uri, host: String?): Boolean =
+            host != null && url.scheme == "https" && url.host.equals(host, ignoreCase = true) && (url.port == -1 || url.port == 443)
+
         fun available(ctx: Context) = try { ctx.assets.open("eon/index.html").close(); true } catch (e: Exception) { false }
 
         private val MIME = mapOf(
@@ -32,7 +36,7 @@ class EmbeddedSite(private val ctx: Context, val host: String) {
     } catch (e: Exception) { 0L }
 
     fun intercept(url: Uri, method: String = "GET"): WebResourceResponse? {
-        if (url.host != host || url.scheme != "https" || !method.equals("GET", true)) return null
+        if (!sameOrigin(url, host) || !method.equals("GET", true)) return null
         val path = url.path ?: "/"
         if (path.startsWith("/api/") || path.startsWith("/asil-m1-engine/")) return null
 

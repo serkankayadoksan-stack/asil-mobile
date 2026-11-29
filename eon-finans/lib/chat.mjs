@@ -32,15 +32,23 @@ export function cleanReply(v){
 }
 const quota=(source,reason,retryAfterSeconds)=>({status:429,body:{error:'quota',source,reason,...(Number.isFinite(retryAfterSeconds)?{retryAfterSeconds}:{})}});
 function providerRetryAfter(headers,now){const value=headers?.get('retry-after')?.trim();if(!value)return undefined;if(/^\d+$/.test(value)){const n=Number(value);return Number.isSafeInteger(n)?Math.max(1,n):undefined;}const date=Date.parse(value);return Number.isFinite(date)?Math.max(1,Math.ceil((date-now)/1000)):undefined;}
+// v23.9: Kota birimi gerçek token kullanımına yakın tahmin edilir. Türkçe UTF-8'de 1 token ≈ 3–4 bayt;
+// eski formül (bayt + rezerv) kullanımı ~3 kat fazla sayıyordu ve sistem mesajı tek başına dakikalık sınırın üçte birini tüketiyordu.
+export const BYTES_PER_UNIT=3;
+export function estimateUnits(messages,max){return Math.ceil(Buffer.byteLength(JSON.stringify(messages),'utf8')/BYTES_PER_UNIT)+max;}
+// Ölçüm logu: yalnızca sayılar. Mesaj içeriği, kullanıcı bilgisi veya başlıklar asla yazılmaz.
+const num=v=>Number.isFinite(Number(v))&&v!==null&&v!==''?Number(v):null;
+export function usageLog(fields){try{console.log('asil_usage',JSON.stringify(Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,typeof v==='string'&&/^[a-z_]{1,32}$/.test(v)?v:num(v)]))));}catch{}}
 export function createChat({env=process.env,fetcher=fetch,clock=Date.now}={}){
  const enabled=()=>env.ASIL_FREE_PLAN_CONFIRMED==='yes'&&typeof env.GROQ_API_KEY==='string'&&env.GROQ_API_KEY.length>10&&!!redisConfig(env)&&typeof env.ASIL_APP_PASSWORD==='string'&&env.ASIL_APP_PASSWORD.length>=16&&/^https:\/\/[^/]+$/.test(env.ASIL_PUBLIC_ORIGIN||'');
  async function reserve(messages,max){
-  const now=clock(),units=Buffer.byteLength(JSON.stringify(messages),'utf8')+max;
+  const now=clock(),units=estimateUnits(messages,max);
   try{
    const result=await redisCommand(['EVAL',QUOTA_LUA,4,...quotaKeys(now),units],{env,fetcher});
-   if(result===1)return {allowed:true};
+   if(result===1)return {allowed:true,units};
    if(!Object.hasOwn(QUOTA_REASONS,result)||typeof result!=='number')return null;
    const reset=quotaReset(result,now);
+   usageLog({event:'quota',source:'redis',reason:QUOTA_REASONS[result],units,max});
    return {allowed:false,reason:QUOTA_REASONS[result],retryAfterSeconds:reset===undefined?undefined:Math.max(1,Math.ceil((reset-clock())/1000))};
   }catch{return null;}
  }
@@ -48,6 +56,7 @@ export function createChat({env=process.env,fetcher=fetch,clock=Date.now}={}){
  if(!enabled())return {status:503,body:{error:'disabled'}};const messages=validate(body);if(!messages)return {status:400,body:{error:'private_or_invalid'}};
  const effort=mode(body.text),max=effort==='medium'?1024:640;
  const reserved=await reserve(messages,max);if(reserved===null)return {status:503,body:{error:'quota_unavailable'}};if(!reserved.allowed)return quota('redis',reserved.reason,reserved.retryAfterSeconds);
- try{const r=await fetcher('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+env.GROQ_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,messages,max_completion_tokens:max,reasoning_effort:effort,include_reasoning:false,temperature:0.6,stream:false}),signal:AbortSignal.timeout(14000)});if(r.status===429)return quota('groq','provider_rate_limit',providerRetryAfter(r.headers,clock()));if(!r.ok)return {status:502,body:{error:'upstream'}};const data=await r.json(),reply=cleanReply(data.choices?.[0]?.message?.content);if(!reply)return {status:502,body:{error:'empty'}};return {status:200,body:{reply}};}catch{return {status:503,body:{error:'unavailable'}};}
+ try{const r=await fetcher('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+env.GROQ_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,messages,max_completion_tokens:max,reasoning_effort:effort,include_reasoning:false,temperature:0.6,stream:false}),signal:AbortSignal.timeout(14000)});if(r.status===429){usageLog({event:'quota',source:'groq',reason:'provider_rate_limit',units:reserved.units,max,remaining_tokens:r.headers?.get?.('x-ratelimit-remaining-tokens'),remaining_requests:r.headers?.get?.('x-ratelimit-remaining-requests')});return quota('groq','provider_rate_limit',providerRetryAfter(r.headers,clock()));}if(!r.ok)return {status:502,body:{error:'upstream'}};const data=await r.json(),reply=cleanReply(data.choices?.[0]?.message?.content);
+usageLog({event:'ok',units:reserved.units,max,prompt_tokens:data.usage?.prompt_tokens,completion_tokens:data.usage?.completion_tokens,finish:typeof data.choices?.[0]?.finish_reason==='string'?data.choices[0].finish_reason:null,remaining_tokens:r.headers?.get?.('x-ratelimit-remaining-tokens'),remaining_requests:r.headers?.get?.('x-ratelimit-remaining-requests')});if(!reply)return {status:502,body:{error:'empty'}};return {status:200,body:{reply}};}catch{return {status:503,body:{error:'unavailable'}};}
  }};
 }

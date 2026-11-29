@@ -50,10 +50,18 @@ class AsilBridge(private val act: AsilWebActivity) {
     }
 
     // --- Telefon eylemleri (hepsi JSON string döner) ---
-    @JavascriptInterface fun findContact(target: String?): String = phone.findContact(target ?: "")
+    /** Kilitliyken rehber OKUNMAZ (JS atlansa bile); numarayla doğrudan arama serbest. */
+    private fun lockedByName(target: String?): String? {
+        val t = target ?: ""
+        val isNumber = t.replace(Regex("[\\s+\\-()]"), "").let { it.length >= 3 && it.all(Char::isDigit) }
+        return if (!isNumber && isLocked()) JSONObject().put("ok", false).put("locked", true).put("error", "Telefon kilitli").toString() else null
+    }
+
+    @JavascriptInterface fun findContact(target: String?): String = lockedByName(target) ?: phone.findContact(target ?: "")
     @JavascriptInterface fun findApp(name: String?): String = phone.findApp(name ?: "")
-    @JavascriptInterface fun call(target: String?): String = phone.call(target ?: "")
-    @JavascriptInterface fun whatsapp(target: String?, text: String?): String = phone.whatsapp(target ?: "", text ?: "")
+    @JavascriptInterface fun call(target: String?): String = lockedByName(target) ?: phone.call(target ?: "")
+    @JavascriptInterface fun whatsapp(target: String?, text: String?): String =
+        (if (target.isNullOrBlank()) null else lockedByName(target)) ?: phone.whatsapp(target ?: "", text ?: "")
     @JavascriptInterface fun openApp(name: String?): String = phone.openApp(name ?: "")
     @JavascriptInterface fun route(destination: String?): String = phone.route(destination ?: "")
     @JavascriptInterface fun music(query: String?): String = phone.music(query ?: "")
@@ -72,12 +80,9 @@ class AsilBridge(private val act: AsilWebActivity) {
         Notifier.show(act, title ?: "Eon Finans", body ?: "", tag ?: "eon")
     }
 
-    // --- Aşil sohbet girişi ---
-    @JavascriptInterface fun authHeader(): String = AuthStore.header(act)
-    @JavascriptInterface fun askAuth() {
-        AuthStore.ask(act,
-            { _, _ -> act.emit("asil:auth", "true") },
-            { act.emit("asil:auth", "false") })
+    // --- Aşil sohbet girişi (parola JS'e verilmez; oturumu yerel kod yeniler) ---
+    @JavascriptInterface fun renewSession() {
+        AuthStore.renew(act) { ok -> act.emit("asil:auth", if (ok) "true" else "false") }
     }
     @JavascriptInterface fun forgetAuth() { AuthStore.clear(act) }
 

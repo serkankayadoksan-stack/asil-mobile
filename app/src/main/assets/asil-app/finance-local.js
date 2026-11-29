@@ -12,6 +12,8 @@
     'Doğalgaz', 'İnternet', 'Telefon', 'Ulaşım', 'Sağlık', 'Eğitim', 'Eğlence', 'Ofis kirası', 'Personel', 'Danışman payı',
     'İlan paketi', 'Reklam', 'Muhasebe', 'Faturalar', 'Kırtasiye', 'Komisyon', 'Danışman', 'Eon Software', 'Diğer gelirler'];
 
+  var BILL_CATS = ['Elektrik', 'Su', 'Doğalgaz', 'İnternet', 'Telefon', 'Faturalar'];
+
   function fold(s) {
     return String(s || '').toLocaleLowerCase('tr-TR').replace(/̇/g, '')
       .replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u')
@@ -70,7 +72,11 @@
     CATS.forEach(function (c) {
       var words = fold(c).replace(/&/g, ' ').split(' ').filter(Boolean);
       // Türkçe ünsüz yumuşaması: elektrik → elektriğe, market → markete
-      var ok = words.every(function (w) { var stem = w.length <= 4 ? w : w.slice(0, -1); return new RegExp('\\b' + stem).test(t); });
+      // Kısa kelimeler (su, kira…) tam kelime + Türkçe ek ile eşleşir: "su" → "suya" evet, "sürer" hayır
+      var ok = words.every(function (w) {
+        return w.length <= 4 ? new RegExp('\\b' + w + '(y?[iuae]|n[iu]n|l[ae]ri?|y[ae]|d[ae]|t[ae])?\\b').test(t)
+                             : new RegExp('\\b' + w.slice(0, -1)).test(t);
+      });
       var score = words.length * 100 + words.join('').length;
       if (ok && score > bestScore) { best = c; bestScore = score; }
     });
@@ -119,13 +125,15 @@
   }
 
   // ---------- Ana giriş ----------
-  var FIN = /harca|gider|masraf|odedim|odedik|odeme|fatura|gelir|kazan|tahsil|komisyon|net|kar\b|zarar|bakiye|durum|ozet|butce|finans|kira|aidat|elektrik|dogalgaz|market|benzin|vade|borc|taksit|para|lira|kac tl|ne kadar|kasa|hesap/;
+  var FIN = /harca|gider|masraf|odedim|odedik|odeme|fatura|gelir|kazan|tahsil|komisyon|\bnet\b|\bkar\b|zarar|bakiye|\bdurum|ozet|butce|finans|\bkira|aidat|elektri|dogalgaz|market|benzin|\bvade|borc|taksit|\bpara\b|\blira\b|kac tl|kasa|son \d* ?(islem|kayit)/;
+  // Finans gibi görünen ama olmayan konular (hava durumu, kar yağışı, trafik, maç…)
+  var NOT_FIN = /hava|sicaklik|yagmur|kar yag|kar yagi|karli|trafik|\bmac\b|skor|yol durumu|saat kac|deprem/;
 
   function answer(text, opts) {
     opts = opts || {};
     var now = opts.now || new Date();
     var t = fold(text);
-    if (!FIN.test(t)) return null;
+    if (!FIN.test(t) || NOT_FIN.test(t)) return null;
     // Telefon komutları ve genel sorular finans sayılmasın
     if (/\b(ara|aramak|whatsapp|mesaj at|cal|rota)\b/.test(t) && !/\bharca|gider|gelir|odeme\b/.test(t)) return null;
 
@@ -142,9 +150,21 @@
     var aWord = a && !(c && fold(c).indexOf(a) === 0) ? areaLabel(a).toLocaleLowerCase('tr-TR') + ' ' : '';
     var match = function (x) { return (!a || x.area === a) && (!c || x.cat === c); };
 
+    var past = !p.isDefault && p.to < today;
+    // Geçmiş dönemde fatura sorusu → o dönemin fatura giderleri ("Geçen ay faturalarım")
+    if (past && /fatura/.test(t) && (!c || c === 'Faturalar')) {
+      var bt = d.tx.filter(function (x) { return x && x.date && x.type === 'gider' && inRange(x, p) && (!a || x.area === a) && BILL_CATS.indexOf(x.cat) >= 0; });
+      var bs = bt.reduce(function (s, x) { return s + (+x.amount || 0); }, 0);
+      if (!bt.length) return { text: p.label + ' için fatura gideri kaydı yok.' };
+      return { text: p.label + ' faturalar: ' + money(bs) + ' (' + bt.length + ' kayıt).',
+        card: { type: 'stats', title: 'Faturalar · ' + p.label + ' · ' + areaLabel(a),
+          stats: [{ label: 'Toplam', value: money(bs), tone: 'out' }, { label: 'Kayıt', value: String(bt.length) }],
+          rows: topCats(bt).slice(0, 6).map(function (r) { return { left: r[0], right: money(r[1]) }; }), rowsTitle: 'Kalemler' } };
+    }
+
     // Yaklaşan / geciken ödemeler
-    if (/yaklasan|vadesi|vade|ne odeyecegim|odemelerim|odenecek|gecik|borcum|bekleyen|hatirlat/.test(t) ||
-        (/fatura/.test(t) && !/harca|ne kadar/.test(t))) {
+    if (!past && (/yaklasan|vadesi|\bvade|ne odeyecegim|odemelerim|odenecek|gecik|borcum|bekleyen|hatirlat/.test(t) ||
+        (/fatura/.test(t) && !/harca|ne kadar/.test(t)))) {
       var to = iso(addDays(now, /bu hafta/.test(t) ? 7 : 14));
       var ev = events(d, today, to, now).filter(function (e) { return !e.done && (!a || e.area === a); });
       if (!ev.length) return { text: 'Önümüzdeki iki haftada bekleyen ödeme ya da tahsilat görünmüyor. 👍' };
