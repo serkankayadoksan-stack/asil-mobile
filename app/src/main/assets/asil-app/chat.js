@@ -235,9 +235,10 @@
     if (idx >= 0) state.cur.messages[idx] = msg;
     pending.replaceWith(msgEl(msg)); scrollDown();
     state.busy = false; setSub(); save();
+    if (window.AsilMetrics) AsilMetrics.turn(r.src === 'cloud' ? 'cloud' : (r.src || 'local'), !!fromVoice);
     if (r.run) {
-      if (fromVoice || state.voice) speak(r.text).then(r.run);
-      else setTimeout(r.run, 900);
+      if (fromVoice || state.voice) return speak(r.text).then(r.run);   // önce söyle, sonra yap; mikrofon bu sırada kapalı
+      setTimeout(r.run, 900);
     } else if (fromVoice || state.voice) {
       return speak(r.text);
     }
@@ -249,67 +250,41 @@
       card: { type: 'action', title: 'Kilit', button: 'Kilidi aç', action: 'unlock' } };
   }
 
-  function contactQuery(text) {
-    var t = text.toLocaleLowerCase('tr-TR');
-    var m = t.match(/^(.+?)['’]?(?:n[ıiuü]n|[ıiuü]n|y[ıiuü]n)\s+(?:telefon\s+)?(?:numaras[ıi]|telefonu|numaras[ıi] ne|telefon numaras[ıi])\b/) ||
-            t.match(/^(.+?)\s+numaras[ıi]n[ıi]\s+(?:ver|söyle|bul|göster)/);
-    return m ? m[1].trim() : null;
-  }
-
-  async function route(text) {
+  async function route(text, skipPhone) {
     var locked = isLocked();
-    var t = text.toLocaleLowerCase('tr-TR');
-
-    // 1) Telefon komutu (arama, WhatsApp, uygulama, rota, müzik)
-    if (native && P.parseCommand) {
-      var cmd = P.parseCommand(text);
-      var plan = cmd && P.prepare && P.prepare(cmd);
-      if (plan) return { text: plan.say, src: 'phone', run: plan.run, card: plan.card };
+    var k = window.AsilRouter.classify(text, { skipPhone: skipPhone || !native });
+    switch (k.kind) {
+      case 'phone': {
+        var plan = P.prepare && P.prepare(k.cmd);
+        if (plan) return { text: plan.say, src: 'phone', run: plan.run, card: plan.card };
+        return route(text, true); // ör. böyle bir uygulama yok → normal akış
+      }
+      case 'contacts': {
+        if (!native) return { text: 'Rehber sadece telefon uygulamasında açılır.', src: 'local' };
+        if (locked) return lockReply('Rehber');
+        var c = P.findContact ? P.findContact(k.who) : parse(N.findContact(k.who));
+        if (c.locked) return lockReply('Rehber');
+        if (!c.ok) return { text: 'Rehberde ' + k.who + ' diye birini bulamadım{ A}.', src: 'contacts' };
+        return { text: c.name + ': ' + c.number, src: 'contacts',
+          card: { type: 'person', name: c.name, number: c.number,
+            actions: [{ label: 'Ara', act: 'call:' + c.number }, { label: 'WhatsApp', act: 'wa:' + c.number }, { label: 'Kopyala', act: 'copy:' + c.number }] } };
+      }
+      case 'finance': {
+        if (locked) return lockReply('Finans');
+        var fa = F.answer(text);
+        if (fa.card && fa.card.type === 'action' && fa.card.action === 'openFinance') fa.card.actions = [{ label: fa.card.button, act: 'openFinance' }];
+        return { text: fa.text, card: fa.card, src: 'finance' };
+      }
+      case 'thanks': return { text: 'Rica ederim{ A}.', src: 'local' };
+      case 'hello': return { text: 'Merhaba{ A}! Ne yapalım?', src: 'local' };
+      case 'help':
+        return { src: 'local', text: 'Şunları yapabilirim{ A}:\n- Finans: "Bu ay ne harcadım?", "Yaklaşan ödemeler", "Geçen ay elektrik"\n' +
+          '- Telefon: "Annemi ara", "WhatsApp\'tan Ahmet\'e geliyorum yaz", "Instagram\'ı aç"\n- Yol ve müzik: "Gara rota ayarla", "Tarkan çal"\n' +
+          '- Rehber: "Ahmet\'in numarası ne?"\n- Genel sohbet ve sorular (yapay zekâ ile)\nTelefon ve finans bilgilerin telefonda kalır.' };
+      default: return cloud(text, k.kind);
     }
-
-    // 2) Rehberden numara
-    var who = contactQuery(text);
-    if (who) {
-      if (!native) return { text: 'Rehber sadece telefon uygulamasında açılır.', src: 'local' };
-      if (locked) return lockReply('Rehber');
-      var c = P.findContact ? P.findContact(who) : parse(N.findContact(who));
-      if (!c.ok) return { text: 'Rehberde ' + who + ' diye birini bulamadım{ A}.', src: 'contacts' };
-      return { text: c.name + ': ' + c.number, src: 'contacts',
-        card: { type: 'person', name: c.name, number: c.number,
-          actions: [{ label: 'Ara', act: 'call:' + c.number }, { label: 'WhatsApp', act: 'wa:' + c.number }, { label: 'Kopyala', act: 'copy:' + c.number }] } };
-    }
-
-    // 3) Finans (telefondaki kayıtlardan)
-    var fa = F && F.answer(text);
-    if (fa) {
-      if (locked) return lockReply('Finans');
-      if (fa.card && fa.card.type === 'action' && fa.card.action === 'openFinance') fa.card.actions = [{ label: fa.card.button, act: 'openFinance' }];
-      return { text: fa.text, card: fa.card, src: 'finance' };
-    }
-
-    // 4) Kısa nezaket cümleleri (kotayı harcamasın)
-    if (/^(teşekkür(ler| ederim)?|sağ ?ol(un)?|eyvallah|çok sağ ?ol)[.! ]*$/.test(t)) return { text: 'Rica ederim{ A}.', src: 'local' };
-    if (/^(merhaba|selam|selamün aleyküm|günaydın|iyi akşamlar|hey aşil|aşil)[.!, ]*$/.test(t)) return { text: 'Merhaba{ A}! Ne yapalım?', src: 'local' };
-
-    // 4b) Yerel yardım
-    if (/neler yapabilirsin|ne yapabilirsin|ne işe yarıyorsun|nasıl kullan/.test(t)) {
-      return { src: 'local', text: 'Şunları yapabilirim{ A}:\n- Finans: "Bu ay ne harcadım?", "Yaklaşan ödemeler", "Geçen ay elektrik"\n' +
-        '- Telefon: "Annemi ara", "WhatsApp\'tan Ahmet\'e geliyorum yaz", "Instagram\'ı aç"\n- Yol ve müzik: "Gara rota ayarla", "Tarkan çal"\n' +
-        '- Rehber: "Ahmet\'in numarası ne?"\n- Genel sohbet ve sorular (yapay zekâ ile)\nTelefon ve finans bilgilerin telefonda kalır.' };
-    }
-
-    // 5) Bulut yapay zekâ (yalnızca genel sohbet)
-    return cloud(text);
   }
 
-  // Ses tanımanın kopardığı parçalar kotayı harcamasın (Eon Finans v23.8 ile aynı kural)
-  var FRAG_START = ['için', 'ile', 'gibi', 'kadar', 'diye', 'olarak', 've', 'veya', 'ki'];
-  var FRAG_END = ['için', 've', 'ile', 'veya', 'diye', 'gibi', 'kadar', 'olarak', 'ama', 'fakat'];
-  function fragment(text) {
-    var w = String(text).toLocaleLowerCase('tr-TR').replace(/[^a-zçğıöşü0-9\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
-    if (w.length < 2 || w.length > 4) return false;
-    return FRAG_START.indexOf(w[0]) >= 0 || FRAG_END.indexOf(w[w.length - 1]) >= 0;
-  }
   function cloudAllowed() { try { return localStorage.getItem('asil.chat.cloud') === '1'; } catch (e) { return false; } }
   function cloudHistory() {
     var pairs = [];
@@ -327,11 +302,12 @@
     return out;
   }
 
-  async function cloud(text) {
-    if (text.length > 300) return { text: 'Bu mesaj yapay zekâ için çok uzun{ A}. Biraz kısaltır mısın?', src: 'local' };
-    if (window.ASILPrivacy && ASILPrivacy.isPrivate(text))
+  async function cloud(text, gate) {
+    gate = gate || window.AsilRouter.classify(text, { skipPhone: true }).kind;
+    if (gate === 'toolong') return { text: 'Bu mesaj yapay zekâ için çok uzun{ A}. Biraz kısaltır mısın?', src: 'local' };
+    if (gate === 'private')
       return { text: 'Bu mesaj özel ya da finansal bilgi içeriyor olabilir; dış yapay zekâya göndermiyorum{ A}. Finans sorularını "bu ay ne harcadım" gibi sorarsan telefondaki kayıtlardan cevaplarım.', src: 'local' };
-    if (fragment(text)) return { text: 'Cümlen yarım kaldı galiba{ A}. Tekrar söyler misin?', src: 'local' };
+    if (gate === 'fragment') return { text: 'Cümlen yarım kaldı galiba{ A}. Tekrar söyler misin?', src: 'local' };
     if (!cloudAllowed())
       return { text: 'Genel sorular için bulut yapay zekâyı (Groq) kullanıyorum. Telefon, rehber ve finans bilgilerin gönderilmez; sadece bu soruyu ve önceki genel sohbeti gönderirim. İzin verir misin?',
         src: 'local', card: { type: 'action', title: 'Bulut sohbet izni', button: 'İzin ver ve gönder', action: 'allowCloud', retry: text } };
@@ -349,6 +325,7 @@
         var q = {}; try { q = await r.json(); } catch (e) {}
         var secs = Math.max(5, +q.retryAfterSeconds || 60);
         state.quotaUntil = Date.now() + secs * 1000;
+        if (window.AsilMetrics) AsilMetrics.quota(q.source, q.reason);
         var daily = /^daily/.test(q.reason || '');
         var who = q.source === 'groq' ? 'Groq\'un kendi kullanım sınırı' : daily ? 'Günlük yapay zekâ sınırı' : 'Dakikalık yapay zekâ sınırı';
         var wait = daily ? (secs > 3600 ? 'yarın yenilenecek' : Math.ceil(secs / 60) + ' dakika sonra yenilenecek')
@@ -375,41 +352,74 @@
   }
 
   // ------------------------------------------------------------ ses
+  // Cümle sonu kuralı Eon Finans Aşil Talk ile ORTAK: ASILVoiceFlow.silenceFor (voice-flow.js)
+  var VF = window.ASILVoiceFlow;
+  function gateFor(text) { return VF && VF.silenceFor ? VF.silenceFor(text) : 1600; }
+  var turnEndAt = 0;      // son konuşma etkinliği (cümle sonu) — gecikme ölçümü için
+  var speaking = null;    // { stop } aktif konuşma
+
   function speak(text) {
     var t = plain(text).slice(0, 600);
     return new Promise(function (res) {
-      var done = function () { window.removeEventListener('asil:tts-end', onEnd); clearTimeout(guard); setCat('idle'); res(); };
+      var finished = false;
+      var done = function () {
+        if (finished) return; finished = true;
+        window.removeEventListener('asil:tts-end', onEnd); window.removeEventListener('asil:tts-start', onStart);
+        clearTimeout(guard); speaking = null; setCat('idle'); res();
+      };
       var onEnd = function () { done(); };
+      var onStart = function () { if (turnEndAt && window.AsilMetrics) AsilMetrics.latency(Date.now() - turnEndAt); turnEndAt = 0; };
       var guard = setTimeout(done, Math.min(30000, 2500 + t.length * 90));
+      speaking = { stop: function () { stopSpeaking(); done(); } };
       setCat('speak');
-      if (native) { window.addEventListener('asil:tts-end', onEnd); N.speak(t, 1, 0.95); }
+      if (native) { window.addEventListener('asil:tts-end', onEnd); window.addEventListener('asil:tts-start', onStart); N.speak(t, 1, 0.95); }
       else if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
-        var u = new SpeechSynthesisUtterance(t); u.lang = 'tr-TR'; u.onend = done; u.onerror = done; speechSynthesis.speak(u);
+        var u = new SpeechSynthesisUtterance(t); u.lang = 'tr-TR'; u.onstart = onStart; u.onend = done; u.onerror = done; speechSynthesis.speak(u);
       } else done();
     });
   }
   function stopSpeaking() { try { if (native) N.stopSpeaking(); else if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
 
-  function listenOnce(onPartial) {
+  /**
+   * Bir konuşma turu dinler (sürekli tanıma). Son etkinlikten sonra uyarlanabilir süre (silenceFor) dolunca
+   * tur kapanır. Aynı anda tek oturum; eski oturumdan gelen olaylar nesil (gen) numarasıyla yok sayılır.
+   */
+  var turnGen = 0, currentRec = null;
+  function listenTurn(onPartial) {
     return new Promise(function (res) {
       var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) { res({ error: 'unsupported' }); return; }
-      var r = new SR(), final = '', err = null;
-      r.lang = 'tr-TR'; r.interimResults = true; r.continuous = false;
-      r.onresult = function (e) {
-        var part = '';
-        for (var i = e.resultIndex; i < e.results.length; i++) {
-          if (e.results[i].isFinal) final += e.results[i][0].transcript; else part += e.results[i][0].transcript;
-        }
-        if (onPartial) onPartial((final + ' ' + part).trim());
+      stopListening();
+      var gen = ++turnGen, r = new SR(), finals = '', partial = '', last = Date.now(), heard = false, err = null, closing = false, timer = null;
+      r.lang = 'tr-TR'; r.interimResults = true; r.continuous = true;
+      var text = function () { return (finals + ' ' + partial).replace(/\s+/g, ' ').trim(); };
+      var close = function () { if (closing) return; closing = true; clearTimeout(timer); clearTimeout(idle); turnEndAt = last; try { r.abort(); } catch (e) {} };
+      var arm = function () {
+        clearTimeout(timer);
+        var t = text(); if (!t) return;
+        timer = setTimeout(close, Math.max(0, gateFor(t) - (Date.now() - last)));
       };
-      r.onerror = function (e) { err = e.error; };
-      r.onend = function () { listenOnce.cur = null; res({ text: final.trim(), error: err }); };
-      listenOnce.cur = r;
-      try { r.start(); } catch (e) { res({ error: 'start' }); }
+      r.onresult = function (e) {
+        if (gen !== turnGen || closing) return;
+        var f = '', p = '';
+        for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) f += ' ' + e.results[i][0].transcript; else p += ' ' + e.results[i][0].transcript; }
+        finals = f.trim(); partial = p.trim(); last = Date.now(); heard = true;
+        if (onPartial) onPartial(text());
+        arm();
+      };
+      r.onspeechstart = function () { if (gen === turnGen) { last = Date.now(); clearTimeout(timer); } };
+      r.onerror = function (e) { if (gen === turnGen) err = e.error; };
+      r.onend = function () {
+        clearTimeout(timer); clearTimeout(idle);
+        if (currentRec === r) currentRec = null;
+        res({ text: gen === turnGen ? text() : '', error: heard ? null : err, stale: gen !== turnGen });
+      };
+      var idle = setTimeout(function () { if (!heard) close(); }, 9000);
+      currentRec = r;
+      try { r.start(); } catch (e) { currentRec = null; res({ error: 'start' }); }
     });
   }
-  function stopListening() { try { listenOnce.cur && listenOnce.cur.abort(); } catch (e) {} }
+  function stopListening() { turnGen++; try { currentRec && currentRec.abort(); } catch (e) {} currentRec = null; }
 
   // Yazdırma (mikrofon tuşu): konuşulanı kutuya yazar
   async function dictate() {
@@ -417,11 +427,28 @@
     if (btn.classList.contains('on')) { stopListening(); return; }
     btn.classList.add('on');
     var before = $('input').value.trim();
-    var r = await listenOnce(function (p) { $('input').value = (before ? before + ' ' : '') + p; grow(); });
+    var r = await listenTurn(function (p) { $('input').value = (before ? before + ' ' : '') + p; grow(); });
     btn.classList.remove('on');
     if (r.text) { $('input').value = (before ? before + ' ' : '') + r.text; grow(); }
-    else if (r.error === 'not-allowed') toast('Mikrofon izni gerekli');
+    else asrError(r.error);
   }
+
+  function asrError(code) {
+    if (!code) return;
+    if (window.AsilMetrics) AsilMetrics.error(code);
+    if (code === 'not-allowed') toast('Mikrofon izni gerekli');
+    else if (code === 'offline-unavailable' || code === 'language-unavailable') toast('Bu telefonda cihaz içi Türkçe ses tanıma yok; yazarak sorabilirsin');
+  }
+
+  // Ses tanımanın nerede yapıldığı (gizlilik göstergesi)
+  var asrMode = 'none';
+  function paintAsr() {
+    var el = $('vasr'); if (!el) return;
+    if (asrMode === 'device') { el.textContent = 'Ses tanıma: telefonda'; el.classList.remove('warn'); }
+    else if (asrMode === 'system') { el.textContent = 'Ses tanıma: sistem sağlayıcısı (internet kullanabilir)'; el.classList.add('warn'); }
+    else el.textContent = '';
+  }
+  P.on('asil:speech-mode', function (m) { asrMode = m || 'none'; paintAsr(); if (window.AsilMetrics) AsilMetrics.asr(asrMode); });
 
   // Sesli mod (ChatGPT'deki ses modu gibi)
   function setCat(pose) {
@@ -431,35 +458,39 @@
   async function voiceMode() {
     if (state.voice) return;
     if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) { toast('Bu cihazda ses tanıma yok'); return; }
-    state.voice = true; $('voice').hidden = false;
+    state.voice = true; $('voice').hidden = false; paintAsr();
     var misses = 0;
     while (state.voice) {
       $('vstate').textContent = 'Dinliyorum…'; $('vtext').textContent = ''; $('vring').classList.add('listen'); setCat('idle');
-      var r = await listenOnce(function (p) { $('vtext').textContent = p; });
+      var r = await listenTurn(function (p) { $('vtext').textContent = p; });
       $('vring').classList.remove('listen');
-      if (!state.voice) break;
+      if (!state.voice || r.stale) break;
       if (!r.text) {
-        if (r.error === 'not-allowed') { toast('Mikrofon izni gerekli'); break; }
+        if (r.error === 'not-allowed' || r.error === 'offline-unavailable' || r.error === 'language-unavailable') { asrError(r.error); break; }
         if (++misses >= 2) break;
         continue;
       }
       misses = 0;
       $('vtext').textContent = r.text; $('vstate').textContent = 'Düşünüyor…'; setCat('think');
-      if (/^(tamam|teşekkürler|sağ ?ol|görüşürüz|kapat|bitir)\.?$/i.test(r.text.trim())) { await handle(r.text, true); break; }
-      $('vstate').textContent = 'Konuşuyor…';
+      var bye = /^(tamam|teşekkürler|sağ ?ol|görüşürüz|kapat|bitir)\.?$/i.test(r.text.trim());
+      $('vstate').textContent = 'Konuşuyor… (kesmek için Aşil\'e dokun)';
       await handle(r.text, true);
+      if (bye) break;
     }
     endVoice();
   }
   function endVoice() {
-    state.voice = false; stopListening(); stopSpeaking();
+    state.voice = false; stopListening(); if (speaking) speaking.stop(); else stopSpeaking();
     $('voice').hidden = true; setCat('idle');
     if (native) N.resumeWake();
   }
+  // Araya girme (ilk aşama): Aşil konuşurken ona dokununca susar ve hemen dinlemeye döner
+  $('vring').addEventListener('click', function () { if (speaking) speaking.stop(); });
+  $('voiceCut').addEventListener('click', function () { if (window.AsilMetrics) AsilMetrics.cut(); toast('Not edildi: erken kesme'); });
   P.on('asil:rms', function (db) {
     if (!state.voice) return;
-    var s = 1 + Math.max(0, Math.min(10, +db || 0)) / 28;
-    $('vring').style.transform = 'scale(' + s.toFixed(3) + ')';
+    var sc = 1 + Math.max(0, Math.min(10, +db || 0)) / 28;
+    $('vring').style.transform = 'scale(' + sc.toFixed(3) + ')';
   });
 
   // ------------------------------------------------------------ kart eylemleri
@@ -533,7 +564,10 @@
     h += '<div class="srow"><div class="l">“Hey Aşil”<small>Arka planda dinler, telefon içinde çalışır</small></div><button class="sw' + (wake ? ' on' : '') + '" data-set="wake" aria-label="Hey Aşil"></button></div>';
     h += '<div class="srow"><div class="l">Arka plandan açılma<small>' + (overlay ? 'İzin verildi' : '"Hey Aşil" deyince ekranı açabilmesi için') + '</small></div>' +
       (overlay ? '' : '<button class="sbtn" data-set="overlay">İzin ver</button>') + '</div>';
+    var asr = native && N.asrInfo ? parse(N.asrInfo()) : {};
     h += '<div class="sgroup">Ses</div>';
+    h += '<div class="srow"><div class="l">Sadece cihazda ses tanı<small>' + (asr.onDeviceAvailable ? 'Bu telefonda cihaz içi tanıma var' : 'Cihaz içi tanıma bulunamadı; açarsan sesli giriş kapanır, yazarak sorarsın') + '</small></div>' +
+      '<button class="sw' + (asr.strict ? ' on' : '') + '" data-set="asrStrict" aria-label="Sadece cihazda ses tanı"></button></div>';
     h += '<div class="srow"><div class="l">Aşil\'in sesi<small>Telefonun Türkçe sesleri</small></div><select data-set="voice">' +
       (voices.length ? voices.map(function (v) { return '<option value="' + esc(v.name) + '"' + (v.selected ? ' selected' : '') + '>' + esc(v.name.replace(/^tr-tr-x-/, '').replace(/-(local|network)$/, '')) + (v.network ? ' (internet)' : '') + '</option>'; }).join('') : '<option>Varsayılan</option>') +
       '</select></div>';
@@ -541,6 +575,14 @@
     h += '<div class="srow"><div class="l">Bulut yapay zekâ<small>Sadece genel sohbet Groq\'a gider; telefon ve finans bilgisi gitmez</small></div><button class="sw' + (cloudAllowed() ? ' on' : '') + '" data-set="cloud" aria-label="Bulut yapay zekâ"></button></div>';
     if (native) h += '<div class="srow"><div class="l">Aşil parolası<small>Telefonda kayıtlı; değiştiyse sil, bir sonraki sohbette sorar</small></div><button class="sbtn" data-set="forget">Sil</button></div>';
     h += '<div class="srow"><div class="l">Sohbet geçmişi<small>' + state.chats.length + ' sohbet bu telefonda kayıtlı</small></div><button class="sbtn danger" data-set="wipe">Hepsini sil</button></div>';
+    if (window.AsilMetrics) {
+      var ms = AsilMetrics.summary();
+      h += '<div class="sgroup">Ölçüm (cihaz testi)</div>';
+      h += '<div class="mgrid"><div><small>Tur</small><b>' + ms.turns + '</b></div><div><small>Yerel çözülme</small><b>' + (ms.localRate == null ? '–' : '%' + ms.localRate) + '</b></div>' +
+        '<div><small>Cümle sonu → ses p50 / p95</small><b>' + (ms.p50 == null ? '–' : (ms.p50 / 1000).toFixed(1) + ' / ' + (ms.p95 / 1000).toFixed(1) + ' sn') + '</b></div>' +
+        '<div><small>Erken kesme</small><b>' + ms.cuts + (ms.cutRate == null ? '' : ' (%' + ms.cutRate + ')') + '</b></div></div>';
+      h += '<div class="srow"><div class="l">Raporu kopyala<small>Yalnızca sayılar; konuşma metni yok</small></div><button class="sbtn" data-set="mcopy">Kopyala</button><button class="sbtn" data-set="mreset">Sıfırla</button></div>';
+    }
     h += '<p class="hint" style="margin-top:14px">Eon Aşil ' + (native ? esc(N.version()) : 'web') + '</p>';
     $('sheetBody').innerHTML = h; $('sheet').hidden = false;
   }
@@ -551,6 +593,9 @@
     if (k === 'wake') { var on = !el.classList.contains('on'); el.classList.toggle('on', on); if (native) N.setWakeEnabled(on); return; }
     if (k === 'overlay') { if (native) N.requestOpenFromBackground(); return; }
     if (k === 'cloud') { var c = !el.classList.contains('on'); el.classList.toggle('on', c); try { localStorage.setItem('asil.chat.cloud', c ? '1' : '0'); } catch (e) {} return; }
+    if (k === 'asrStrict') { var st = !el.classList.contains('on'); el.classList.toggle('on', st); if (native && N.setAsrStrict) N.setAsrStrict(st); return; }
+    if (k === 'mcopy') { var info = native && N.asrInfo ? parse(N.asrInfo()) : {}; copy(AsilMetrics.report({ apk: native ? N.version() : 'web', asr: (info.onDeviceAvailable ? 'cihaz içi var' : 'cihaz içi yok') + (info.strict ? ', sadece cihazda' : '') })); return; }
+    if (k === 'mreset') { AsilMetrics.reset(); openSettings(); toast('Ölçüm sıfırlandı'); return; }
     if (k === 'forget') { if (native) N.forgetAuth(); toast('Parola silindi'); return; }
     if (k === 'wipe') {
       if (el.dataset.armed) { DB.clear(); state.chats = []; newChat(); $('sheet').hidden = true; toast('Sohbetler silindi'); }

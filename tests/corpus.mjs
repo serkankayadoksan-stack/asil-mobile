@@ -1,0 +1,52 @@
+// Aşil yönlendirme ve cümle sonu test seti (etiketli Türkçe örnekler).
+// kind: phone | contacts | finance | thanks | hello | help | private | fragment | toolong | cloud
+export const ROUTES = [
+  // --- finans (telefonda cevaplanır, buluta gitmez)
+  ['Bu ay ne kadar harcadım?', 'finance'], ['bu ay ne harcadım', 'finance'], ['Geçen ay elektriğe ne ödedim', 'finance'],
+  ['Ekimde evin giderleri ne kadar', 'finance'], ['Bu ay durum ne', 'finance'], ['Bu ay ne kazandım', 'finance'],
+  ['Yaklaşan ödemeler', 'finance'], ['yaklaşan ödemelerim neler', 'finance'], ['Son 5 işlem', 'finance'], ['son harcamalar', 'finance'],
+  ['Geçen ay faturalarım', 'finance'], ['Ofis giderleri bu ay', 'finance'], ['kiraya ne kadar verdim', 'finance'],
+  ['markete ne harcadım', 'finance'], ['Bu hafta benzine ne gitti', 'finance'], ['Komisyon gelirim ne kadar', 'finance'],
+  ['Bu yıl toplam gider', 'finance'], ['Doğalgaz faturası ne zaman', 'finance'], ['Borcum var mı', 'finance'],
+  ['Market 500 lira harcadım', 'finance'], ['Elektrik faturasını ekle', 'finance'], ['Kasım ayında net kâr ne', 'finance'],
+  ['Son 10 kayıt', 'finance'], ['bu ay suya ne ödedim', 'finance'], ['aidatı ödedim mi', 'finance'],
+  ['Geçen hafta ne kadar para harcadım', 'finance'], ['taksitlerim ne durumda', 'finance'], ['bütçem nasıl gidiyor', 'finance'],
+  // --- telefon komutları
+  ["Ahmet'i ara", 'phone'], ['annemi ara', 'phone'], ['Annemi arar mısın', 'phone'], ["WhatsApp'tan Ahmet'e yarın geliyorum yaz", 'phone'],
+  ["Ahmet'e WhatsApp'tan akşam görüşelim diye mesaj at", 'phone'], ["Instagram'ı aç", 'phone'], ['kamerayı aç', 'phone'],
+  ['Eskişehir Garına rota ayarla', 'phone'], ['Anadolu Üniversitesine yol tarifi', 'phone'], ['YouTube Müzikte Tarkan çal', 'phone'],
+  ['Sezen Aksu çal', 'phone'], ['Hey Aşil, Mehmet abiyi ara', 'phone'], ['sahibinden uygulamasını aç', 'phone'], ['haritayı aç', 'phone'],
+  ['eve nasıl giderim', 'phone'], ['babamı telefonla ara', 'phone'],
+  // --- rehber
+  ["Ahmet'in numarası ne", 'contacts'], ['annemin telefonu', 'contacts'], ["Mehmet'in telefon numarası", 'contacts'], ['Ali numarasını ver', 'contacts'],
+  // --- nezaket / yardım (yerel, kotasız)
+  ['teşekkürler', 'thanks'], ['Sağ ol', 'thanks'], ['çok sağol', 'thanks'], ['eyvallah', 'thanks'],
+  ['merhaba', 'hello'], ['Selam', 'hello'], ['günaydın', 'hello'], ['Hey Aşil', 'hello'],
+  ['neler yapabilirsin', 'help'], ['Sen ne işe yarıyorsun', 'help'],
+  // --- yarım cümle (buluta gitmez)
+  ['için bir gider', 'fragment'], ['ve yarın', 'fragment'], ['ile beraber', 'fragment'], ['gibi bir şey', 'fragment'],
+  ['olarak düşün', 'fragment'], ['yarın sabah ve', 'fragment'], ['bunu yapmak için', 'fragment'], ['ki bence', 'fragment'],
+  // --- özel bilgi (buluta gitmez)
+  ['IBAN numaram TR12 0006 1005 1978 6457 8413 26', 'private'], ['şifrem 123456', 'private'], ['kredi kartı numaram 4111 1111 1111 1111', 'private'],
+  ['TC kimlik numaram 12345678901', 'private'],
+  // --- genel sohbet (bulut)
+  ['Bugün hava durumu nasıl', 'cloud'], ['Yarın kar yağacak mı', 'cloud'], ['Bu iş ne kadar sürer?', 'cloud'], ['İstanbul nerede', 'cloud'],
+  ['Bana kısa bir motivasyon cümlesi söyle', 'cloud'], ['Fransız İhtilali ne zaman oldu', 'cloud'], ['Kahve mi çay mı daha sağlıklı', 'cloud'],
+  ['Trafik durumu ne', 'cloud'], ['Bir fıkra anlat', 'cloud'], ['Emlak piyasası 2027de nasıl olur', 'cloud'], ['Kira artış oranı yasal sınır ne', 'cloud'],
+  ['Nasılsın', 'cloud'], ['Bugün kendimi yorgun hissediyorum', 'cloud'], ['Ne kadar uzakta', 'cloud'], ['Ay dünyaya ne kadar uzak', 'cloud'],
+  ['Satış sözleşmesinde nelere dikkat etmeliyim', 'cloud'], ['Eskişehirde gezilecek yerler', 'cloud'], ['Bana bir isim öner', 'cloud'],
+  ['Maç kaç kaç bitti', 'cloud'], ['Saat kaç', 'cloud'], ['Sevgilime ne hediye alsam', 'cloud'], ['Yapay zeka nedir', 'cloud'],
+  ['Tapu harcı nasıl hesaplanır', 'cloud'], ['Yarın toplantı için ne giysem', 'cloud'], ['Python öğrenmek zor mu', 'cloud'],
+  ['Bu akşam ne yemek yapsam', 'cloud'], ['Bir şiir yaz', 'cloud'], ['Neden gökyüzü mavi', 'cloud'],
+  ['Deprem olursa ne yapmalıyım', 'cloud'], ['Kedim neden çok uyuyor', 'cloud']
+];
+
+// Cümle sonu: kısa = soru/komut/bitmiş fiil (≤1,2 sn), uzun = devamı gelir (≥2,2 sn)
+export const TURN_END = [
+  ['bu ay elektriğe ne kadar ödedim', 'short'], ['annemi ara', 'short'], ['yarın hava nasıl', 'short'], ['evet', 'short'],
+  ['geliyor musun', 'short'], ['bugün markete gittim', 'short'], ['instagramı aç', 'short'], ['tamam', 'short'],
+  ['bunu kaydet', 'short'], ['ne yapabilirsin', 'short'], ['Tarkan çal', 'short'], ['saat kaç', 'short'],
+  ['markete gittim ve', 'long'], ['bunu yapmak için', 'long'], ['toplam iki bin', 'long'], ['beş yüz', 'long'],
+  ['şey', 'long'], ['yarın sabah önce', 'long'], ['ahmetle konuştum ama', 'long'], ['bin iki yüz', 'long'],
+  ['kira ödemesi gibi', 'long'], ['eee', 'long']
+];

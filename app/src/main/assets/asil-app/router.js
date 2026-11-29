@@ -1,0 +1,65 @@
+/*!
+ * Aşil yönlendirici — bir cümlenin nereye gideceğine karar verir (saf fonksiyon, test edilebilir).
+ * Sıra: telefon komutu → rehber → finans (telefonda) → nezaket / yardım → [bulut kontrolleri] → bulut.
+ * Bulut kontrolleri: çok uzun, özel bilgi (ASILPrivacy), yarım cümle → buluta GİTMEZ.
+ */
+(function (root) {
+  'use strict';
+
+  var FRAG_START = ['için', 'ile', 'gibi', 'kadar', 'diye', 'olarak', 've', 'veya', 'ki'];
+  var FRAG_END = ['için', 've', 'ile', 'veya', 'diye', 'gibi', 'kadar', 'olarak', 'ama', 'fakat'];
+
+  function fragment(text) {
+    var w = String(text).toLocaleLowerCase('tr-TR').replace(/[^a-zçğıöşü0-9\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
+    if (w.length < 2 || w.length > 4) return false;
+    // "ne kadar", "bu kadar" soru/ifade sonudur, yarım cümle değil
+    if (w[w.length - 1] === 'kadar' && /^(ne|bu|şu|o)$/.test(w[w.length - 2])) return false;
+    return FRAG_START.indexOf(w[0]) >= 0 || FRAG_END.indexOf(w[w.length - 1]) >= 0;
+  }
+
+  function contactQuery(text) {
+    var t = String(text).toLocaleLowerCase('tr-TR');
+    // Not: JS'de \b Türkçe harflerde (ı, ü…) çalışmaz; kelime sonu için boşluk/noktalama/son kullanılır
+    var m = t.match(/^(.+?)['’]?(?:n[ıiuü]n|[ıiuü]n|y[ıiuü]n)\s+(?:telefon\s+)?(?:numaras[ıi]|telefonu|telefon numaras[ıi])(?=$|[\s?.!,])/) ||
+            t.match(/^(.+?)\s+numaras[ıi]n[ıi]\s+(?:ver|söyle|bul|göster)/);
+    return m ? m[1].trim() : null;
+  }
+
+  var THANKS = /^(teşekkür(ler| ederim)?|sağ ?ol(un)?|eyvallah|çok sağ ?ol)[.! ]*$/;
+  var HELLO = /^(merhaba|selam|selamün aleyküm|günaydın|iyi akşamlar|hey aşil|aşil)[.!, ]*$/;
+  var HELP = /neler yapabilirsin|ne yapabilirsin|ne işe yarıyorsun|nasıl kullan/;
+
+  /**
+   * @param {string} text
+   * @param {{phone?:object, finance?:object, privacy?:object, skipPhone?:boolean}} deps
+   * @returns {{kind:string, cmd?:object, who?:string}}
+   */
+  function classify(text, deps) {
+    deps = deps || {};
+    var P = deps.phone || root.AsilPhone, F = deps.finance || root.AsilFinanceLocal, PV = deps.privacy || root.ASILPrivacy;
+    var raw = String(text || '').trim();
+    var t = raw.toLocaleLowerCase('tr-TR');
+    if (!raw) return { kind: 'empty' };
+
+    if (!deps.skipPhone && P && P.parseCommand) {
+      var cmd = P.parseCommand(raw);
+      if (cmd) return { kind: 'phone', cmd: cmd };
+    }
+    var who = contactQuery(raw);
+    if (who) return { kind: 'contacts', who: who };
+    // Yarım cümle finans kelimesi içerse bile ("için bir gider") cevaplanmaz, tekrar sorulur
+    if (fragment(raw)) return { kind: 'fragment' };
+    if (F && F.answer(raw, { storage: deps.storage }) !== null) return { kind: 'finance' };
+    if (THANKS.test(t)) return { kind: 'thanks' };
+    if (HELLO.test(t)) return { kind: 'hello' };
+    if (HELP.test(t)) return { kind: 'help' };
+
+    // ---- bulut kapısı ----
+    if (raw.length > 300) return { kind: 'toolong' };
+    if (PV && PV.isPrivate && PV.isPrivate(raw)) return { kind: 'private' };
+    if (fragment(raw)) return { kind: 'fragment' };
+    return { kind: 'cloud' };
+  }
+
+  root.AsilRouter = { classify: classify, fragment: fragment, contactQuery: contactQuery };
+})(typeof window !== 'undefined' ? window : globalThis);

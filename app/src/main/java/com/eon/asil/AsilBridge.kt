@@ -26,6 +26,9 @@ class AsilBridge(private val act: AsilWebActivity) {
     @JavascriptInterface fun listen(lang: String?) { act.speech.listen(lang ?: "tr-TR") }
     @JavascriptInterface fun stopListening() { act.speech.stopListening() }
     @JavascriptInterface fun abortListening() { act.speech.abortListening() }
+    /** {onDeviceAvailable, mode: device|system|none, strict} — ses tanımanın nerede yapıldığı */
+    @JavascriptInterface fun asrInfo(): String = act.speech.asrInfo()
+    @JavascriptInterface fun setAsrStrict(on: Boolean) { Prefs.setAsrStrict(act, on) }
 
     // --- Ses: telefonun kendi TTS'i (Eon'un M1 sesi kullanılmıyorsa) ---
     @JavascriptInterface fun speak(text: String?, rate: Double, pitch: Double): String =

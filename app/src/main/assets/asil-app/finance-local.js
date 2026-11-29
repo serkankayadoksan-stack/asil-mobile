@@ -127,7 +127,7 @@
   // ---------- Ana giriş ----------
   var FIN = /harca|gider|masraf|odedim|odedik|odeme|fatura|gelir|kazan|tahsil|komisyon|\bnet\b|\bkar\b|zarar|bakiye|\bdurum|ozet|butce|finans|\bkira|aidat|elektri|dogalgaz|market|benzin|\bvade|borc|taksit|\bpara\b|\blira\b|kac tl|kasa|son \d* ?(islem|kayit)/;
   // Finans gibi görünen ama olmayan konular (hava durumu, kar yağışı, trafik, maç…)
-  var NOT_FIN = /hava|sicaklik|yagmur|kar yag|kar yagi|karli|trafik|\bmac\b|skor|yol durumu|saat kac|deprem/;
+  var NOT_FIN = /hava|sicaklik|yagmur|kar yag|kar yagi|karli|trafik|\bmac\b|skor|yol durumu|saat kac|deprem|oran[i]?\b|yasal|kanun|mevzuat|nasil hesaplan|ne demek|\bnedir\b|tavsiye|\boner/;
 
   function answer(text, opts) {
     opts = opts || {};

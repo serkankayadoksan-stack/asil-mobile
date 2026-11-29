@@ -61,8 +61,12 @@
     <div class="vring" id="vring"><img id="vcat" src="/assets/asil/idle.webp" alt="" onerror="this.style.display='none'"></div>
     <p class="vstate" id="vstate">Dinliyorum…</p>
     <p class="vtext" id="vtext"></p>
+    <p class="vasr" id="vasr"></p>
   </div>
-  <button class="vstop" id="voiceStop">Bitir</button>
+  <div class="vbtns">
+    <button class="vstop ghost" id="voiceCut" title="Aşil cümlemi bitirmeden cevap verdi">Erken kesti</button>
+    <button class="vstop" id="voiceStop">Bitir</button>
+  </div>
 </section>
 
 <section id="sheet" hidden>
@@ -75,6 +79,9 @@
 <div id="toast" hidden></div>
 
 <script src="/assets/asil/privacy.js"></script>
+<script src="/assets/asil/voice-flow.js"></script>
+<script src="router.js"></script>
+<script src="metrics.js"></script>
 <script src="finance-local.js"></script>
 <script src="chat.js"></script>
 </body>

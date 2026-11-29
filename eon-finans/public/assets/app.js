@@ -2709,7 +2709,7 @@ function voiceForm(){
     function armVoiceEnd(){
       clearTimeout(turnTimer);turnTimer=null;
       if(!flow.canListen()||voiceSpeaking||!(voiceBuffer||voiceFinal||voicePartial))return;
-      const delay=Math.max(0,VOICE_SILENCE_MS-(Date.now()-voiceLastActivity));
+      const gate=typeof ASILVoiceFlow.silenceFor==='function'?ASILVoiceFlow.silenceFor(joinVoice(joinVoice(voiceBuffer,voiceFinal),voicePartial)):VOICE_SILENCE_MS;const delay=Math.max(0,gate-(Date.now()-voiceLastActivity));
       turnTimer=setTimeout(()=>{turnTimer=null;deliverVoiceTurn();},delay);
     }
     function listen(){
@@ -2859,7 +2859,7 @@ function asilQuotaNotice(payload){
 }
 // v23.8: Ses tanıma cümleyi böldüğünde kalan parça ("için bir gider", "ve yarın") Groq kotasını harcamasın.
 const ASIL_FRAG_START=new Set(['için','ile','gibi','kadar','diye','olarak','ve','veya','ki']),ASIL_FRAG_END=new Set(['için','ve','ile','veya','diye','gibi','kadar','olarak','ama','fakat']);
-function asilVoiceFragment(text){const w=String(text||'').toLocaleLowerCase('tr-TR').replace(/[^a-zçğıöşü0-9\s]/g,' ').trim().split(/\s+/).filter(Boolean);if(w.length<2||w.length>4)return false;return ASIL_FRAG_START.has(w[0])||ASIL_FRAG_END.has(w[w.length-1]);}
+function asilVoiceFragment(text){const w=String(text||'').toLocaleLowerCase('tr-TR').replace(/[^a-zçğıöşü0-9\s]/g,' ').trim().split(/\s+/).filter(Boolean);if(w.length<2||w.length>4)return false;if(w[w.length-1]==='kadar'&&/^(ne|bu|şu|o)$/.test(w[w.length-2]))return false;return ASIL_FRAG_START.has(w[0])||ASIL_FRAG_END.has(w[w.length-1]);}
 async function asilNaturalChat(text,fallback){
   const local=fallback||'Baba, şu an doğal sohbet bağlantısı kapalı. Finans işlemlerine devam edebiliriz.';
   if(!canRespond())return;

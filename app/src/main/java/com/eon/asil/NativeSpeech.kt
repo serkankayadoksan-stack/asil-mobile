@@ -1,6 +1,7 @@
 package com.eon.asil
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -93,25 +94,52 @@ class NativeSpeech(private val act: AsilWebActivity) : TextToSpeech.OnInitListen
 
     // ---------- Sesten metne (komut dinleme) ----------
 
+    // Gizlilik: önce cihaz içi tanıma (Android 12+). Yoksa sistem tanıyıcısı "çevrimdışı tercih" ile;
+    // bu modda sağlayıcı (çoğunlukla Google) sesi internete gönderebilir — arayüz bunu gösterir.
+    // "Sadece cihazda" ayarı açıksa cihaz içi tanıma yokken dinleme başlamaz, yazılı giriş önerilir.
+    private var useOnDevice = true
+    private var lastLang = "tr-TR"
+    var mode = "none"
+        private set
+
+    fun onDeviceAvailable(): Boolean = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(act)
+
     fun listen(lang: String) = act.runOnUiThread {
+        lastLang = lang.ifBlank { "tr-TR" }
         WakeWordService.instance?.pause()
         if (ttsReady) tts.stop()
-        if (!SpeechRecognizer.isRecognitionAvailable(act)) {
+        val onDev = useOnDevice && onDeviceAvailable()
+        if (!onDev && Prefs.asrStrict(act)) {
+            act.emit("asil:speech-error", JSONObject().put("code", -2).put("error", "offline-unavailable").toString())
+            listening = true; end(); return@runOnUiThread
+        }
+        if (!onDev && !SpeechRecognizer.isRecognitionAvailable(act)) {
             act.emit("asil:speech-error", JSONObject().put("code", -1).put("error", "not-available").toString())
-            end(); return@runOnUiThread
+            listening = true; end(); return@runOnUiThread
         }
         recognizer?.destroy()
-        recognizer = SpeechRecognizer.createSpeechRecognizer(act).apply {
+        recognizer = (if (onDev && Build.VERSION.SDK_INT >= 31) SpeechRecognizer.createOnDeviceSpeechRecognizer(act)
+                      else SpeechRecognizer.createSpeechRecognizer(act)).apply {
             setRecognitionListener(listener)
             startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang.ifBlank { "tr-TR" })
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, lastLang)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             })
         }
+        mode = if (onDev) "device" else "system"
         listening = true
+        act.emit("asil:speech-mode", JSONObject.quote(mode))
     }
+
+    fun asrInfo(): String = JSONObject()
+        .put("onDeviceAvailable", onDeviceAvailable())
+        .put("mode", mode)
+        .put("strict", Prefs.asrStrict(act))
+        .put("sdk", Build.VERSION.SDK_INT)
+        .toString()
 
     fun stopListening() = act.runOnUiThread { recognizer?.stopListening() }
     fun abortListening() = act.runOnUiThread { recognizer?.cancel(); end() }
@@ -152,6 +180,12 @@ class NativeSpeech(private val act: AsilWebActivity) : TextToSpeech.OnInitListen
         }
 
         override fun onError(error: Int) {
+            if (mode == "device" && (error == 12 || error == 13) && !Prefs.asrStrict(act)) {
+                // Cihaz içi motorda Türkçe yok → bu oturumda sistem tanıyıcısına geç (arayüz "internet olabilir" gösterir)
+                useOnDevice = false
+                act.webView.post { listen(lastLang) }
+                return
+            }
             act.emit("asil:speech-error", JSONObject().put("code", error).put("error", errorName(error)).toString())
             end()
         }
@@ -163,6 +197,7 @@ class NativeSpeech(private val act: AsilWebActivity) : TextToSpeech.OnInitListen
         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "not-allowed"
         SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "network"
         SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "busy"
+        12, 13 -> "language-unavailable"
         else -> "aborted"
     }
 
