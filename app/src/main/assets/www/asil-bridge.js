@@ -42,6 +42,7 @@
       this.onstart = this.onresult = this.onerror = this.onend = this.onspeechstart =
         this.onspeechend = this.onaudiostart = this.onaudioend = null;
       this._l = {}; this._final = []; this._stopping = false; this._started = false; this._soft = false;
+      this._partial = ''; this._promoteTimer = null;
     }
     var P = NativeRecognition.prototype;
     P.addEventListener = function (t, f) { (this._l[t] = this._l[t] || []).push(f); };
@@ -53,14 +54,32 @@
     };
     P.start = function () {
       if (active && active !== this) active.abort();
-      active = this; this._final = []; this._stopping = false; this._started = false;
+      active = this; this._final = []; this._stopping = false; this._started = false; this._partial = ''; clearTimeout(this._promoteTimer);
       nativeListen(this);
     };
     P.stop = function () {
       if (active !== this) return;
       this._stopping = true;
-      if (nativeBusy) N.stopListening(); else finish(this);
+      if (!nativeBusy) { promote(this); finish(this); return; }
+      N.stopListening();
+      // Android, durdurma sonrası kesin sonucu geç verir ya da hiç vermez (yalnız ara sonuç kalır).
+      // 600 ms içinde gelmezse son ara sonucu kesin sonuç olarak teslim et ve oturumu kapat.
+      var self = this;
+      clearTimeout(this._promoteTimer);
+      this._promoteTimer = setTimeout(function () {
+        if (active !== self) return;
+        if (promote(self)) N.abortListening();
+      }, 600);
     };
+    /** Son ara sonucu kesin sonuca çevirir. Çevirdiyse true. */
+    function promote(r) {
+      var text = (r._partial || '').trim();
+      if (!text) return false;
+      r._partial = '';
+      r._final.push(item(text, true));
+      r._fire('result', { resultIndex: r._final.length - 1, results: list(r._final.slice()) });
+      return true;
+    }
     P.abort = function () {
       if (active !== this) return;
       this._stopping = true;
@@ -76,16 +95,21 @@
       var r = active; if (!r || !d) return;
       var text = String(d.text || '');
       if (d.final) {
-        if (!text.trim()) return;
+        if (!text.trim()) text = r._partial;      // boş kesin sonuç → son ara sonucu kullan
+        r._partial = ''; clearTimeout(r._promoteTimer);
+        if (!String(text || '').trim()) return;
         r._final.push(item(text, true));
         r._fire('result', { resultIndex: r._final.length - 1, results: list(r._final.slice()) });
-      } else if (r.interimResults && text) {
+      } else if (text) {
+        r._partial = text;
+        if (!r.interimResults) return;
         r._fire('result', { resultIndex: r._final.length, results: list(r._final.concat([item(text, false)])) });
       }
     });
     on('asil:speech-error', function (d) {
       var r = active; if (!r) return;
       var err = (d && d.error) || 'aborted';
+      if (r._partial && (r._stopping || err === 'no-speech')) { promote(r); return; }   // ara sonuç kaybolmasın
       // continuous oturumda sessizlik/meşgul hataları sessizce yeniden başlatılır
       if (r.continuous && !r._stopping && (err === 'no-speech' || err === 'busy')) { r._soft = err === 'busy'; return; }
       r._stopping = true;
@@ -95,12 +119,15 @@
       nativeBusy = false;
       var r = active; if (!r) return;
       if (r.continuous && !r._stopping) {
+        promote(r);   // oturum kesin sonuç vermeden bittiyse ara sonuç kaybolmasın
         var delay = r._soft ? 400 : 120; r._soft = false;
         setTimeout(function () {
           if (active !== r) return;
           if (r._stopping) finish(r); else nativeListen(r);
         }, delay);
       } else {
+        clearTimeout(r._promoteTimer);
+        promote(r);
         r._fire('speechend'); finish(r);
       }
     });
