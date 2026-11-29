@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bağlantı yok</title>
+<style>
+ body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+      background:#0E1A2B;color:#E9E4DA;font-family:system-ui,Roboto,sans-serif;text-align:center;padding:24px}
+ .o{width:84px;height:84px;border-radius:50%;border:5px solid #B5793B;display:flex;align-items:center;justify-content:center}
+ .o i{width:30px;height:30px;border-radius:50%;background:#E9E4DA}
+ p{color:#8D97A6;max-width:300px;line-height:1.45;margin:0}
+ button{border:0;border-radius:12px;padding:14px 22px;font-size:15px;font-weight:600;background:#B5793B;color:#fff;min-width:200px}
+ button.g{background:transparent;border:1px solid rgba(233,228,218,.2);color:#E9E4DA;font-weight:500}
+</style></head>
+<body>
+ <div class="o"><i></i></div>
+ <h2 style="margin:4px 0 0;font-weight:600">İnternete bağlanılamadı</h2>
+ <p>Eon Finans ilk açılışta internet ister. Bir kez açıldıktan sonra kayıtların telefonda kalır.</p>
+ <button onclick="AsilNative.openHome()">Tekrar dene</button>
+ <button class="g" onclick="AsilNative.openTest()">Telefon testi</button>
+</body></html>

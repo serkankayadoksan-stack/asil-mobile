@@ -1,0 +1,326 @@
+[
+  {
+    "path": "KURULUM.md",
+    "sha256": "95227471053b13208ac1673a448c84b72befaab252c06f84d0a160868968e849"
+  },
+  {
+    "path": "PERFORMANS.md",
+    "sha256": "85434659a51606b0158c8a89865a2334b9bb088f78791da770abbd31fe824fc9"
+  },
+  {
+    "path": "YEDEKLEME.md",
+    "sha256": "948f1d10938d0dc4aeef9054d4d90ee52d855e48e035104583c4a010398ffcdd"
+  },
+  {
+    "path": "api/asil-chat.js",
+    "sha256": "8af972a26e80ef6ff8b144c9269e00188027f72e0a0479e499fbc452d15b3d05"
+  },
+  {
+    "path": "api/asil-chat/status.js",
+    "sha256": "16189d7f25a913496682b2fa4ba1f5c3040a899d05c0892b3932ceef16d7a418"
+  },
+  {
+    "path": "lib/architecture.test.mjs",
+    "sha256": "0a8c8af0fc9c25826094887819b1e4546b2f435e48dd279f913f2128b2589b93"
+  },
+  {
+    "path": "lib/backup.test.mjs",
+    "sha256": "54b8e11d96b2b3924f5ccebd8c2e240ec080b629ba178abccd8e36a370aa9f19"
+  },
+  {
+    "path": "lib/chat.mjs",
+    "sha256": "b54d07d118f0116f1b06e0da561271a247c4225c78e615620052dadc857bc55d"
+  },
+  {
+    "path": "lib/chat.test.mjs",
+    "sha256": "f791b92c9ed7e053ccf9464168d368036fe3f29c1e15283b696d23668d6d7766"
+  },
+  {
+    "path": "lib/consent.js",
+    "sha256": "99086533ea8c03ecc1a7b574715befae968f0ee393bd267ef90dfc6fbb468362"
+  },
+  {
+    "path": "lib/consent.test.mjs",
+    "sha256": "6800539ef094031e41e81cd47ce2dbec97b952f5e5947c663e8a7e36a84bbe09"
+  },
+  {
+    "path": "lib/http.mjs",
+    "sha256": "d227e4c7fbb7397a4398ccb65b64cbe3a8e138e158ea46198a096bf0ef006c05"
+  },
+  {
+    "path": "lib/m1-loader.test.mjs",
+    "sha256": "85f878362b5dca7b6d33968fb57d42b7db944865f31183600da7841f8e3cf67f"
+  },
+  {
+    "path": "lib/m1-package/0.bin",
+    "sha256": "c5a489c534970bae7c179f28461fe9b8159d90a4dc8b4dcc79a3a653384f60dd"
+  },
+  {
+    "path": "lib/m1-package/1.bin",
+    "sha256": "f9dc327db41e79aff39e096feb7f12b9bb4fa74d9161329a245dba9000d5597e"
+  },
+  {
+    "path": "lib/m1-package/2.bin",
+    "sha256": "7bb348ec0e83a316d381791d04d83c73c921b8b250d29b2c6d4c55ba149ebd37"
+  },
+  {
+    "path": "lib/m1-package/3.bin",
+    "sha256": "14f264070f09275eba3fdf4b9d69862d10aa1673e5438de5bc062d0c1ec57d47"
+  },
+  {
+    "path": "lib/m1-package/4.bin",
+    "sha256": "3ee81050fc1315326c61e57dfe6ee6526cb2cf470771a9b2fe73157dbb439ed1"
+  },
+  {
+    "path": "lib/m1-package/5.bin",
+    "sha256": "d7b81d8c213e0a430373dea9e30ee81b04165ab75d971ea87ea02b5f6491169c"
+  },
+  {
+    "path": "lib/m1-package/6.bin",
+    "sha256": "c83ea8978a953d9b52a2c3f16b67e37759edfc3be09c867678b7cec267d7afe2"
+  },
+  {
+    "path": "lib/m1-package/7.bin",
+    "sha256": "a0a3e7af3d74218eacd5066a8dd219b5386616349c1f35a8f66f139b261dedbc"
+  },
+  {
+    "path": "lib/origin.mjs",
+    "sha256": "f1c04aa3a6a66b957f4c96d8e9f65e9ed432176b52505e5fb9977ab9865ceecd"
+  },
+  {
+    "path": "lib/origin.test.mjs",
+    "sha256": "1e0028421c46b2a2a3be9d7b22857fa9424b33086037b64372767d3fe787df42"
+  },
+  {
+    "path": "lib/performance.test.mjs",
+    "sha256": "036a8bcf19eef51c2cec0d606d67da03f76ded875d875a43098d1f6f56240f43"
+  },
+  {
+    "path": "lib/privacy.js",
+    "sha256": "565e60295add177299ff2fe8522317fd8596d52c830f08221ae4676ae2d5288b"
+  },
+  {
+    "path": "lib/privacy.test.mjs",
+    "sha256": "c5fe78d56fa3006dfb656e8b3b07a6f40103a8c13674934da0b646846ec1783d"
+  },
+  {
+    "path": "lib/quota-policy.mjs",
+    "sha256": "68bbd7b07030eb2be1ed24de17216edfb86cf2cd91d84ab845c5aa2f55365ec0"
+  },
+  {
+    "path": "lib/redis-rest.test.mjs",
+    "sha256": "d3fae1e89f4b63b43ba2bb04e561400241ed5c51dbb9dd53de9b7176e606c15e"
+  },
+  {
+    "path": "lib/redis.mjs",
+    "sha256": "f9e385f328af2b748766babdb5252ea405aab415ef92d1ed048f010f334568a2"
+  },
+  {
+    "path": "lib/upgrade.test.mjs",
+    "sha256": "fedf167fc501ef01cbaabdcfada7898c46595f875523c2f620c780c315ac88de"
+  },
+  {
+    "path": "lib/voice-flow.test.mjs",
+    "sha256": "3f86cd5ee7b32db3661abb74466af8a0f13aa13b0481e8f6a4fdb118057ccd35"
+  },
+  {
+    "path": "public/assets/asil/consent.js",
+    "sha256": "99086533ea8c03ecc1a7b574715befae968f0ee393bd267ef90dfc6fbb468362"
+  },
+  {
+    "path": "public/assets/asil/privacy.js",
+    "sha256": "565e60295add177299ff2fe8522317fd8596d52c830f08221ae4676ae2d5288b"
+  },
+  {
+    "path": "public/assets/asil/approveMotion.webp",
+    "sha256": "85d536ec8a92a7a66b9bae162efc1e7f4c3a00168edc3beca7e03c8405f2f945"
+  },
+  {
+    "path": "public/assets/asil/byeMotion.webp",
+    "sha256": "730d9fda246c9ee58db99f22ef87c928c2598253bf21d0eba6ad0c323488c193"
+  },
+  {
+    "path": "public/assets/asil/character.css",
+    "sha256": "279853668e32488b6d636c2617bf80bbe52563d30b2baa5800356e37eaf74a8a"
+  },
+  {
+    "path": "public/assets/asil/character.js",
+    "sha256": "ee9f6f87b3e6bd0adbcdaf2300fd9a7211788d0635d525673a1ee51908909b39"
+  },
+  {
+    "path": "public/assets/asil/consent.css",
+    "sha256": "63465e1836ca7497671971c7f81faa2d8d2d797212cab0d5429ae7527123e5e8"
+  },
+  {
+    "path": "public/assets/asil/directMotion.webp",
+    "sha256": "e55dbf156c3cf2da28478e456e9a7cb6dfd0ac91ad8c587f038b4a55a7268aaa"
+  },
+  {
+    "path": "public/assets/asil/finance-backup.js",
+    "sha256": "1de210cc2440f8e76f93285a7a65f2cea6dba02280cd1b25f6b9eedc39dd2136"
+  },
+  {
+    "path": "public/assets/asil/greetMotion.webp",
+    "sha256": "d7560207720e952af27420199b16b31e9986013f9c749ae98df63d4e33a34ee0"
+  },
+  {
+    "path": "public/assets/asil/idle.webp",
+    "sha256": "f65eb671f69a0b44167504d4e687f36141387151e0650f3ee18e48e523be70d1"
+  },
+  {
+    "path": "public/assets/asil/speakClosed-v16.webp",
+    "sha256": "f65eb671f69a0b44167504d4e687f36141387151e0650f3ee18e48e523be70d1"
+  },
+  {
+    "path": "public/assets/asil/speakClosed.webp",
+    "sha256": "f65eb671f69a0b44167504d4e687f36141387151e0650f3ee18e48e523be70d1"
+  },
+  {
+    "path": "public/assets/asil/stand.webp",
+    "sha256": "f65eb671f69a0b44167504d4e687f36141387151e0650f3ee18e48e523be70d1"
+  },
+  {
+    "path": "public/assets/asil/m1-cache.js",
+    "sha256": "9b46f98556e7d55ec1f322479f04716c5ee7bbdcb34c349aa98b3e0319368a36"
+  },
+  {
+    "path": "public/assets/asil/panel-controls.css",
+    "sha256": "5e37846eedb56374107f9d94b3aeb337ebc29caef31c27d4ddb87707920c6333"
+  },
+  {
+    "path": "public/assets/asil/present.webp",
+    "sha256": "1b3ce5f28418b57e212fcc7c436948907e3b26bc5c79b86ac3d34d7a6dc94257"
+  },
+  {
+    "path": "public/assets/asil/settings.css",
+    "sha256": "be3e04a5f25bb7f04fbf959dbd2d84167800457485769f3449593f1811e52dd8"
+  },
+  {
+    "path": "public/assets/asil/sleep.webp",
+    "sha256": "fdefbe07a463b47e9f7de30c843d9e503abdb2059f59b42155ee476ebea84d95"
+  },
+  {
+    "path": "public/assets/asil/speak.webp",
+    "sha256": "90321d1a12b86e7118dd58ac7445ffeda6a58bcca71c6b7d6756c5c15953c0ea"
+  },
+  {
+    "path": "public/assets/asil/think.webp",
+    "sha256": "ab92f858a081969686dd7bafa0ba78a1d1ecc30f88729ec715e14d878db28637"
+  },
+  {
+    "path": "public/assets/asil/turn.webp",
+    "sha256": "7e0319c8f7e2e58f9fa0d8f53c2f1760ac952fe984c900579082dc8b593076b9"
+  },
+  {
+    "path": "public/assets/asil/voice-flow.js",
+    "sha256": "41b5d7d7c2e442bf3af5ab1c7613f26ddfc03cec8a89b5ddb5f7da45dd0e39cc"
+  },
+  {
+    "path": "public/assets/asil/walkMotion.webp",
+    "sha256": "7c01a8231e509ffdaadd7be1730e66fab6c4940ee8e7c5196a64a067d072e430"
+  },
+  {
+    "path": "public/assets/asil/writeMotion.webp",
+    "sha256": "ab7a1aeb0a361ceeabf61731d49219093a6be91ce6969bd1fd0acf1f7b09f28d"
+  },
+  {
+    "path": "public/assets/app.css",
+    "sha256": "e1b877232f0efcdb9c9a45ac22b2ffdadb071df79948f5580b659e3ade51af7d"
+  },
+  {
+    "path": "public/assets/app.js",
+    "sha256": "ce4349d25d598694f49ad37e370fa414055f06457649ec8adb3f05497480a49d"
+  },
+  {
+    "path": "public/assets/icon-192.png",
+    "sha256": "f581bdf8c6143b16d2d010f3c7cbf4cfcc1a677f67bbdf19c71cc31139f76a17"
+  },
+  {
+    "path": "public/assets/icon-512.png",
+    "sha256": "d689d836e474e685c3322c0f0908e5555b88e6c6d4c9d0ea8260f58c91784c4b"
+  },
+  {
+    "path": "public/index.html",
+    "sha256": "d67ee9a71208ecf30bc25c9efcae8f23c010dc4cc47c76c792f2cb6590164e45"
+  },
+  {
+    "path": "public/install.js",
+    "sha256": "9a037d42ace1a460ee932877f81aa23616d419e353906b971866459bcff0e230"
+  },
+  {
+    "path": "public/manifest.webmanifest",
+    "sha256": "fa737ef44c07efc9b782a67f5b47b4011b070a8ea7d90100cee72925b8795096"
+  },
+  {
+    "path": "public/sw.js",
+    "sha256": "fe436da8857b0f334c07de3fd700258e897cff325faf160b4e2262da8bde1165"
+  },
+  {
+    "path": "package.json",
+    "sha256": "e49d2b10abff69addd2406e811a2d81ec8703975a334a269560cd3a758446ed2"
+  },
+  {
+    "path": "scripts/adjust-voice-regression.mjs",
+    "sha256": "eff502348b2e46af5b568949b9473611607e823b856a33da326033f023a37aba"
+  },
+  {
+    "path": "scripts/materialize-m1.mjs",
+    "sha256": "5bb96cae5b1f2b652a47927efa1d11f7979f6c8b6331c4eacdbe5ca2e0bdb174"
+  },
+  {
+    "path": "scripts/prepare-cat-assets.mjs",
+    "sha256": "85c5e0b566cd5f2fe9d41642b10bbc7d74ce69509b2924acb2530c0d1c5cc357"
+  },
+  {
+    "path": "scripts/regression-backup.mjs",
+    "sha256": "4ca7f16cc176318196aee8471f6baaa4afdfdf81fa2b57df2d8754dca3199c32"
+  },
+  {
+    "path": "scripts/regression-cache.mjs",
+    "sha256": "f7eae1f3c0d751331d38fe65df0e4f9d9e2144060d11143a336dcb2b29f1167b"
+  },
+  {
+    "path": "scripts/regression-consent.mjs",
+    "sha256": "cb2edab5add1eaf4e5055313f32dba418ecae8674e74b81808f6e65a2a301dbc"
+  },
+  {
+    "path": "scripts/regression-finance.mjs",
+    "sha256": "f04d3fcc0c7503dd98f00b67df780f93687ca942b69d7c92ba5668b368fdc2fe"
+  },
+  {
+    "path": "scripts/regression-m1.mjs",
+    "sha256": "b2c6c4e15393b2d7c720ab2aeb9e7b3f27fc8ec0fec5192059cc8f6efb0c19b1"
+  },
+  {
+    "path": "scripts/regression-offline.mjs",
+    "sha256": "d6139f9c40fb3169b2edb3dbd9961daae3623821a5306ee4f4b524027f936705"
+  },
+  {
+    "path": "scripts/regression-voice.mjs",
+    "sha256": "f9c0f3b2175aa89a617d62b869f53c001d80d4657dec3e94046ad0d377b905a3"
+  },
+  {
+    "path": "scripts/verify-migration.mjs",
+    "sha256": "75c68fd0a659bc7626a4d9f9523f5e0a42f56905d6c037eda2040c0b80617481"
+  },
+  {
+    "path": "scripts/voice-intent-fix.mjs",
+    "sha256": "b2ecc582d10c8eecf6a30e4807e20626010e3a391b428f25960bce67694b0c09"
+  },
+  {
+    "path": "scripts/voice-validation-fix.mjs",
+    "sha256": "1e3a4824f6e314f105e6acf94fb0b7954563097bdf8a010ea86dc01114e95ce6"
+  },
+  {
+    "path": "tests/migration-baseline.json",
+    "sha256": "4d879ed378706cd3c76c91f02137cc13dcb4c241223cf3fb6bc77ac3ab0cf1bc"
+  },
+  {
+    "path": "tests/migration-deltas.json",
+    "sha256": "c0fbb06518f6cc41b4e713d601bbe9b56e8c950bebe567a1cb978310df5e987b"
+  },
+  {
+    "path": "vercel.json",
+    "sha256": "aa1acc9176e0db418b6ce0da8ed38d075175b0afa247496ae5190b054c0ecb1e"
+  }
+]

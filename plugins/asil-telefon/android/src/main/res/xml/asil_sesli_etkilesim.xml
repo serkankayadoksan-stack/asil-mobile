@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Aşil tam asistan servisi tanımı. Ekran içeriği istenmez (supportsAssist yalnızca asistan tuşu içindir). -->
-<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:sessionService="com.eon.asil.telefon.AsilOturumServisi"
-    android:recognitionService="com.eon.asil.telefon.AsilTanimaServisi"
-    android:supportsAssist="true"
-    android:supportsLaunchVoiceAssistFromKeyguard="false"
-    android:supportsLocalInteraction="false" />

@@ -1,0 +1,173 @@
+package com.eon.asil
+
+import android.content.Intent
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Locale
+
+/**
+ * Android WebView, tarayıcıdaki Web Speech API'yi (webkitSpeechRecognition / speechSynthesis)
+ * desteklemez. Bu sınıf ikisinin yerini telefonun kendi ses tanıma ve TTS motoruyla doldurur.
+ * asil-bridge.js bu sınıfı tarayıcı API'si gibi gösterir, Aşil kodu değişmeden çalışır.
+ */
+class NativeSpeech(private val act: MainActivity) : TextToSpeech.OnInitListener {
+
+    private val tr = Locale("tr", "TR")
+    private var recognizer: SpeechRecognizer? = null
+    private var listening = false
+    private var speaking = false
+    private var lastRms = 0L
+
+    private val tts = TextToSpeech(act, this)
+    private var ttsReady = false
+
+    // ---------- Metinden sese (Aşil'in sesi) ----------
+
+    override fun onInit(status: Int) {
+        if (status != TextToSpeech.SUCCESS) return
+        ttsReady = true
+        tts.language = tr
+        Prefs.voice(act)?.let { applyVoice(it) }
+        tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(id: String?) {
+                speaking = true
+                WakeWordService.instance?.pause() // kendi sesini "Aşil" diye duymasın
+                act.emit("asil:tts-start", JSONObject.quote(id ?: ""))
+            }
+            override fun onDone(id: String?) { finishSpeaking(id) }
+            @Deprecated("Deprecated in Java")
+            override fun onError(id: String?) { finishSpeaking(id) }
+            override fun onStop(id: String?, interrupted: Boolean) { finishSpeaking(id) }
+        })
+        act.emit("asil:tts-ready")
+    }
+
+    private fun finishSpeaking(id: String?) {
+        speaking = false
+        act.emit("asil:tts-end", JSONObject.quote(id ?: ""))
+        if (!listening) WakeWordService.instance?.resume()
+    }
+
+    fun speak(text: String, rate: Float, pitch: Float): String {
+        if (!ttsReady) return ""
+        val id = "asil-" + System.currentTimeMillis()
+        tts.setSpeechRate(rate)
+        tts.setPitch(pitch)
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
+        return id
+    }
+
+    fun stopSpeaking() { if (ttsReady) tts.stop() }
+    fun isSpeaking() = speaking
+
+    /** Telefondaki Türkçe sesler. Google TTS'te genelde birden fazla (kadın/erkek) ses vardır. */
+    fun voicesJson(): String {
+        val arr = JSONArray()
+        if (!ttsReady) return arr.toString()
+        tts.voices?.filter { it.locale.language == "tr" }?.sortedBy { it.name }?.forEach { v ->
+            arr.put(JSONObject()
+                .put("name", v.name)
+                .put("quality", v.quality)
+                .put("network", v.isNetworkConnectionRequired)
+                .put("selected", tts.voice?.name == v.name))
+        }
+        return arr.toString()
+    }
+
+    fun setVoice(name: String): Boolean {
+        val ok = applyVoice(name)
+        if (ok) Prefs.setVoice(act, name)
+        return ok
+    }
+
+    private fun applyVoice(name: String): Boolean {
+        val v = tts.voices?.firstOrNull { it.name == name } ?: return false
+        return tts.setVoice(v) == TextToSpeech.SUCCESS
+    }
+
+    // ---------- Sesten metne (komut dinleme) ----------
+
+    fun listen(lang: String) = act.runOnUiThread {
+        WakeWordService.instance?.pause()
+        if (ttsReady) tts.stop()
+        if (!SpeechRecognizer.isRecognitionAvailable(act)) {
+            act.emit("asil:speech-error", JSONObject().put("code", -1).put("error", "not-available").toString())
+            end(); return@runOnUiThread
+        }
+        recognizer?.destroy()
+        recognizer = SpeechRecognizer.createSpeechRecognizer(act).apply {
+            setRecognitionListener(listener)
+            startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang.ifBlank { "tr-TR" })
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            })
+        }
+        listening = true
+    }
+
+    fun stopListening() = act.runOnUiThread { recognizer?.stopListening() }
+    fun abortListening() = act.runOnUiThread { recognizer?.cancel(); end() }
+
+    private fun end() {
+        if (!listening) return
+        listening = false
+        act.emit("asil:speech-end")
+        // Aşil cevap verecekse TTS başlayınca zaten tekrar duraklar; vermezse uyandırmaya dön
+        act.webView.postDelayed({ if (!listening && !speaking) WakeWordService.instance?.resume() }, 1500)
+    }
+
+    private val listener = object : RecognitionListener {
+        override fun onReadyForSpeech(params: Bundle?) { act.emit("asil:speech-start") }
+        override fun onBeginningOfSpeech() { act.emit("asil:speech-begin") }
+        override fun onRmsChanged(rmsdB: Float) {
+            // Aşil animasyonu için ses seviyesi (saniyede ~12 kez)
+            val now = System.currentTimeMillis()
+            if (now - lastRms > 80) { lastRms = now; act.emit("asil:rms", rmsdB.toString()) }
+        }
+        override fun onBufferReceived(buffer: ByteArray?) {}
+        override fun onEndOfSpeech() {}
+        override fun onEvent(eventType: Int, params: Bundle?) {}
+
+        override fun onPartialResults(partial: Bundle?) {
+            val list = partial?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: return
+            val text = list.firstOrNull() ?: return
+            act.emit("asil:speech", JSONObject().put("text", text).put("final", false).toString())
+        }
+
+        override fun onResults(results: Bundle?) {
+            val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf()
+            act.emit("asil:speech", JSONObject()
+                .put("text", list.firstOrNull() ?: "")
+                .put("final", true)
+                .put("alternatives", JSONArray(list)).toString())
+            end()
+        }
+
+        override fun onError(error: Int) {
+            act.emit("asil:speech-error", JSONObject().put("code", error).put("error", errorName(error)).toString())
+            end()
+        }
+    }
+
+    private fun errorName(code: Int) = when (code) {
+        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "no-speech"
+        SpeechRecognizer.ERROR_AUDIO -> "audio-capture"
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "not-allowed"
+        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "network"
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "busy"
+        else -> "aborted"
+    }
+
+    fun release() {
+        recognizer?.destroy(); recognizer = null
+        tts.stop(); tts.shutdown()
+    }
+}

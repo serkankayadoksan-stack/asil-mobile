@@ -1,0 +1,139 @@
+{
+  "sourceDeployment": "dpl_95vbhkpBkHJcm9S9vA8c6ep7zkr2",
+  "htmlSha256": "2efc876da93c4a0fe5246a3fa9f3d6cd5f2cf3fad28e53c56030d7ede47c1237",
+  "transforms": [
+    {
+      "tag": "<link rel=\"stylesheet\" href=\"./assets/app.css?v=23.4\">",
+      "open": "<style>",
+      "close": "</style>",
+      "path": "public/assets/app.css"
+    },
+    {
+      "tag": "<link rel=\"stylesheet\" id=\"asil-style\" href=\"./assets/asil/character.css?v=23.4\">",
+      "open": "<style id=\"asil-style\">",
+      "close": "</style>",
+      "path": "public/assets/asil/character.css"
+    },
+    {
+      "tag": "<link rel=\"stylesheet\" href=\"./assets/asil/consent.css?v=23.4\">",
+      "open": "<style>",
+      "close": "</style>",
+      "path": "public/assets/asil/consent.css"
+    },
+    {
+      "tag": "<link rel=\"stylesheet\" href=\"./assets/asil/panel-controls.css?v=23.4\">",
+      "open": "<style>",
+      "close": "</style>",
+      "path": "public/assets/asil/panel-controls.css"
+    },
+    {
+      "tag": "<link rel=\"stylesheet\" href=\"./assets/asil/settings.css?v=23.4\">",
+      "open": "<style>",
+      "close": "</style>",
+      "path": "public/assets/asil/settings.css"
+    },
+    {
+      "tag": "<script src=\"./assets/app.js?v=23.4\"></script>",
+      "open": "<script>",
+      "close": "</script>",
+      "path": "public/assets/app.js"
+    }
+  ],
+  "unchanged": [
+    {
+      "path": "public/assets/asil/character.js",
+      "sha256": "ee9f6f87b3e6bd0adbcdaf2300fd9a7211788d0635d525673a1ee51908909b39",
+      "size": 8995
+    },
+    {
+      "path": "public/assets/asil/speakClosed-v16.webp",
+      "sha256": "d183df360985942136a6d765f663aed57f33e770765aadb7062d2c6e6aace0be",
+      "size": 253114
+    },
+    {
+      "path": "public/assets/asil/privacy.js",
+      "sha256": "45715ac7c4168d73169e773253e26eb5d94b50f2e1eac13fa42b39f8366dbd67",
+      "size": 6354
+    },
+    {
+      "path": "public/assets/asil/consent.js",
+      "sha256": "99086533ea8c03ecc1a7b574715befae968f0ee393bd267ef90dfc6fbb468362",
+      "size": 1211
+    },
+    {
+      "path": "lib/chat.mjs",
+      "sha256": "b54d07d118f0116f1b06e0da561271a247c4225c78e615620052dadc857bc55d",
+      "size": 7570
+    },
+    {
+      "path": "lib/http.mjs",
+      "sha256": "d227e4c7fbb7397a4398ccb65b64cbe3a8e138e158ea46198a096bf0ef006c05",
+      "size": 1550
+    },
+    {
+      "path": "api/asil-chat.js",
+      "sha256": "8af972a26e80ef6ff8b144c9269e00188027f72e0a0479e499fbc452d15b3d05",
+      "size": 790
+    },
+    {
+      "path": "api/asil-chat/status.js",
+      "sha256": "16189d7f25a913496682b2fa4ba1f5c3040a899d05c0892b3932ceef16d7a418",
+      "size": 996
+    },
+    {
+      "path": "lib/chat.test.mjs",
+      "sha256": "f791b92c9ed7e053ccf9464168d368036fe3f29c1e15283b696d23668d6d7766",
+      "size": 1395
+    },
+    {
+      "path": "lib/upgrade.test.mjs",
+      "sha256": "fedf167fc501ef01cbaabdcfada7898c46595f875523c2f620c780c315ac88de",
+      "size": 2774
+    },
+    {
+      "path": "lib/redis-rest.test.mjs",
+      "sha256": "d3fae1e89f4b63b43ba2bb04e561400241ed5c51dbb9dd53de9b7176e606c15e",
+      "size": 4708
+    },
+    {
+      "path": "lib/origin.test.mjs",
+      "sha256": "1e0028421c46b2a2a3be9d7b22857fa9424b33086037b64372767d3fe787df42",
+      "size": 796
+    },
+    {
+      "path": "lib/privacy.test.mjs",
+      "sha256": "0ea531648ff38afffe10927d30da9a56bec2ec08e9f846d57da976f20cd007f3",
+      "size": 3461
+    },
+    {
+      "path": "lib/consent.test.mjs",
+      "sha256": "6800539ef094031e41e81cd47ce2dbec97b952f5e5947c663e8a7e36a84bbe09",
+      "size": 1781
+    },
+    {
+      "path": "lib/redis.mjs",
+      "sha256": "f9e385f328af2b748766babdb5252ea405aab415ef92d1ed048f010f334568a2",
+      "size": 1702
+    },
+    {
+      "path": "lib/origin.mjs",
+      "sha256": "f1c04aa3a6a66b957f4c96d8e9f65e9ed432176b52505e5fb9977ab9865ceecd",
+      "size": 400
+    },
+    {
+      "path": "lib/quota-policy.mjs",
+      "sha256": "68bbd7b07030eb2be1ed24de17216edfb86cf2cd91d84ab845c5aa2f55365ec0",
+      "size": 1510
+    },
+    {
+      "path": "lib/privacy.js",
+      "sha256": "45715ac7c4168d73169e773253e26eb5d94b50f2e1eac13fa42b39f8366dbd67",
+      "size": 6354
+    },
+    {
+      "path": "lib/consent.js",
+      "sha256": "99086533ea8c03ecc1a7b574715befae968f0ee393bd267ef90dfc6fbb468362",
+      "size": 1211
+    }
+  ]
+}

@@ -1,0 +1,381 @@
+/*!
+ * asil-bridge.js — Eon Finans / Aşil ↔ Android köprüsü (APK her sayfaya kendisi ekler)
+ *
+ * 1) Android WebView'de olmayan SpeechRecognition'ı (continuous dahil) telefonun motoruyla doldurur
+ *    → Aşil Talk kodu DEĞİŞMEDEN çalışır.
+ * 2) Telefon komutları: Aşil'in bulut sohbetine (/api/asil-chat) gidecek cümle bir telefon komutuysa
+ *    ("Ahmet'i ara", "WhatsApp'tan ... yaz", "Instagram'ı aç", "... rota", "... çal")
+ *    istek Groq'a GİTMEZ; telefonda yapılır ve Aşil cevabı kendi sesiyle söyler.
+ * 3) "Hey Aşil" → Aşil Talk açılır ve dinlemeye başlar.
+ * 4) Yedek dışa aktarma → İndirilenler/Eon; ödeme hatırlatmaları → Android bildirimi.
+ * Tarayıcıda (APK dışında) hiçbir şeyi değiştirmez.
+ */
+(function () {
+  'use strict';
+  if (window.AsilPhone) return;
+  var N = window.AsilNative;
+  var native = !!(N && N.isNative && N.isNative());
+
+  function parse(s) { try { return JSON.parse(s); } catch (e) { return { ok: false, error: String(s) }; } }
+  function on(name, fn) { window.addEventListener(name, function (e) { fn(e.detail); }); }
+
+  // ==================================================================
+  // 1) SpeechRecognition (tek seferlik ve continuous)
+  // ==================================================================
+  if (native) {
+    var active = null, nativeBusy = false;
+
+    function nativeListen(r) { nativeBusy = true; N.listen(r.lang || 'tr-TR'); }
+    function finish(r) {
+      if (active === r) active = null;
+      setTimeout(function () { r._fire('audioend'); r._fire('end'); }, 0);
+    }
+    function item(text, final) {
+      var res = [{ transcript: text, confidence: 0.9 }];
+      res.isFinal = final; res.item = function (i) { return res[i]; };
+      return res;
+    }
+    function list(arr) { arr.item = function (i) { return arr[i]; }; return arr; }
+
+    function NativeRecognition() {
+      this.lang = 'tr-TR'; this.continuous = false; this.interimResults = false; this.maxAlternatives = 1;
+      this.onstart = this.onresult = this.onerror = this.onend = this.onspeechstart =
+        this.onspeechend = this.onaudiostart = this.onaudioend = null;
+      this._l = {}; this._final = []; this._stopping = false; this._started = false; this._soft = false;
+    }
+    var P = NativeRecognition.prototype;
+    P.addEventListener = function (t, f) { (this._l[t] = this._l[t] || []).push(f); };
+    P.removeEventListener = function (t, f) { this._l[t] = (this._l[t] || []).filter(function (x) { return x !== f; }); };
+    P._fire = function (t, ev) {
+      ev = ev || {}; ev.type = t; ev.target = this;
+      try { if (typeof this['on' + t] === 'function') this['on' + t](ev); } catch (e) { console.error(e); }
+      (this._l[t] || []).forEach(function (f) { try { f(ev); } catch (e) { console.error(e); } });
+    };
+    P.start = function () {
+      if (active && active !== this) active.abort();
+      active = this; this._final = []; this._stopping = false; this._started = false;
+      nativeListen(this);
+    };
+    P.stop = function () {
+      if (active !== this) return;
+      this._stopping = true;
+      if (nativeBusy) N.stopListening(); else finish(this);
+    };
+    P.abort = function () {
+      if (active !== this) return;
+      this._stopping = true;
+      if (nativeBusy) N.abortListening(); else finish(this);
+    };
+
+    on('asil:speech-start', function () {
+      var r = active; if (!r || r._started) return;
+      r._started = true; r._fire('start'); r._fire('audiostart');
+    });
+    on('asil:speech-begin', function () { if (active) active._fire('speechstart'); });
+    on('asil:speech', function (d) {
+      var r = active; if (!r || !d) return;
+      var text = String(d.text || '');
+      if (d.final) {
+        if (!text.trim()) return;
+        r._final.push(item(text, true));
+        r._fire('result', { resultIndex: r._final.length - 1, results: list(r._final.slice()) });
+      } else if (r.interimResults && text) {
+        r._fire('result', { resultIndex: r._final.length, results: list(r._final.concat([item(text, false)])) });
+      }
+    });
+    on('asil:speech-error', function (d) {
+      var r = active; if (!r) return;
+      var err = (d && d.error) || 'aborted';
+      // continuous oturumda sessizlik/meşgul hataları sessizce yeniden başlatılır
+      if (r.continuous && !r._stopping && (err === 'no-speech' || err === 'busy')) { r._soft = err === 'busy'; return; }
+      r._stopping = true;
+      r._fire('error', { error: err, message: '' });
+    });
+    on('asil:speech-end', function () {
+      nativeBusy = false;
+      var r = active; if (!r) return;
+      if (r.continuous && !r._stopping) {
+        var delay = r._soft ? 400 : 120; r._soft = false;
+        setTimeout(function () {
+          if (active !== r) return;
+          if (r._stopping) finish(r); else nativeListen(r);
+        }, delay);
+      } else {
+        r._fire('speechend'); finish(r);
+      }
+    });
+
+    window.SpeechRecognition = NativeRecognition;
+    window.webkitSpeechRecognition = NativeRecognition;
+  }
+
+  // ==================================================================
+  // 1b) speechSynthesis (yalnızca tarayıcıda yoksa; Eon'un M1 sesi bunu kullanmaz)
+  // ==================================================================
+  if (native && !window.speechSynthesis) {
+    var current = null, voicesCache = [];
+    function loadVoices() {
+      voicesCache = parse(N.voices() || '[]').map(function (v) {
+        return { name: v.name, lang: 'tr-TR', localService: !v.network, default: !!v.selected, voiceURI: v.name };
+      });
+      return voicesCache;
+    }
+    if (typeof window.SpeechSynthesisUtterance !== 'function') {
+      window.SpeechSynthesisUtterance = function (text) {
+        this.text = text || ''; this.lang = 'tr-TR'; this.rate = 1; this.pitch = 1; this.volume = 1; this.voice = null;
+        this.onstart = this.onend = this.onerror = null;
+      };
+    }
+    var synth = {
+      speaking: false, pending: false, paused: false, onvoiceschanged: null,
+      getVoices: function () { return voicesCache.length ? voicesCache : loadVoices(); },
+      speak: function (u) {
+        if (u.voice && u.voice.name) N.setVoice(u.voice.name);
+        current = u; synth.speaking = true;
+        N.speak(String(u.text || ''), Number(u.rate) || 1, Number(u.pitch) || 1);
+      },
+      cancel: function () { N.stopSpeaking(); }, pause: function () {}, resume: function () {},
+      addEventListener: function (t, f) { if (t === 'voiceschanged') synth.onvoiceschanged = f; }
+    };
+    on('asil:tts-ready', function () { loadVoices(); if (typeof synth.onvoiceschanged === 'function') synth.onvoiceschanged(); });
+    on('asil:tts-start', function () { if (current && typeof current.onstart === 'function') current.onstart({ utterance: current }); });
+    on('asil:tts-end', function () {
+      synth.speaking = false; var u = current; current = null;
+      if (u && typeof u.onend === 'function') u.onend({ utterance: u });
+    });
+    try { Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true }); } catch (e) { window.speechSynthesis = synth; }
+  }
+
+  // ==================================================================
+  // 2) Telefon komutları
+  // ==================================================================
+  function need() { if (!native) return { ok: false, error: 'Bu özellik sadece telefon uygulamasında çalışır' }; }
+  function stripSuffix(w) { return String(w || '').trim().replace(/['’][a-zçğıöşü]+$/i, ''); }
+  function softStrip(w) { return w.replace(/(y?[ıiuü]|y?[ae])$/i, ''); }
+
+  /** İsim ekli gelebilir: "Ahmet'i", "annemi", "Aliyi" → rehberde dener. */
+  function tryNames(fn, name) {
+    var first = stripSuffix(name), r = parse(fn(first));
+    if (!r.ok && !/['’]/.test(name)) {
+      var alt = softStrip(first);
+      if (alt && alt !== first && alt.length >= 2) { var r2 = parse(fn(alt)); if (r2.ok) return r2; }
+    }
+    return r;
+  }
+
+  /** Cümleyi çözer ama hiçbir şey yapmaz. null = telefon komutu değil. */
+  function parseCommand(text) {
+    var t = String(text || '').toLocaleLowerCase('tr-TR')
+      .replace(/^\s*(hey\s+)?a[sş][iı]l[,!.\s]*/, '')
+      .replace(/^\s*baba[,\s]+/, '')
+      .replace(/[.!?]+$/, '').replace(/\s+lütfen$/, '').replace(/\s+/g, ' ').trim();
+    var m;
+    if (/whats ?app|vatsap|watsap/.test(t)) {
+      var w = t.replace(/(whats ?app|vatsap|watsap)(['’]?(tan|dan|ta|da))?/g, ' ').replace(/\s+/g, ' ').trim();
+      m = w.match(/^(.+?)['’]?(?:y?[ae])\s+(.+?)\s+(?:diye\s+)?(?:yaz|gönder|mesaj at|mesaj gönder|at)$/);
+      if (m) return { action: 'whatsapp', who: m[1], text: m[2] };
+      m = w.match(/^(.+?)['’]?(?:y?[ae])\s+(?:mesaj\s+)?(?:yaz|at|gönder)$/);
+      if (m) return { action: 'whatsapp', who: m[1], text: '' };
+    }
+    m = t.match(/^(.+?)\s+(?:ara|arar mısın|arayabilir misin|telefon et|telefonla ara)$/);
+    if (m) return { action: 'call', who: m[1] };
+    m = t.match(/^(.+?)\s+(?:rota|yol tarifi|navigasyon)(?:\s+(?:ayarla|oluştur|başlat|aç|ver|çiz))?$/) ||
+        t.match(/^(.+?)\s+(?:nasıl giderim|götür beni|beni götür)$/);
+    if (m) return { action: 'route', destination: m[1].replace(/['’]?(y?[ae]|n[ae])$/, '') };
+    m = t.match(/^(?:youtube m[üu]zik(?:['’]?(?:te|ten|de|den))?\s+)?(.+?)\s+(?:çal|oynat|dinlet)$/);
+    if (m) return { action: 'music', query: m[1] };
+    m = t.match(/^(.+?)\s+(?:uygulamasını\s+)?(?:aç|açar mısın|başlat)$/);
+    if (m) return { action: 'openApp', app: m[1] };
+    return null;
+  }
+
+  function findApp(raw) {
+    var app = stripSuffix(raw), r = parse(N.findApp(app));
+    if (!r.ok && !/['’]/.test(raw)) { var alt = softStrip(app); if (alt !== app) { var r2 = parse(N.findApp(alt)); if (r2.ok) return r2; } }
+    return r;
+  }
+
+  /** Komutu kontrol eder; Aşil'in söyleyeceği cevabı ve (varsa) sonra yapılacak eylemi döner. */
+  function prepare(c) {
+    var r;
+    switch (c.action) {
+      case 'call':
+        r = tryNames(function (n) { return N.findContact(n); }, c.who);
+        if (!r.ok) return { say: 'Baba, rehberde ' + stripSuffix(c.who) + ' diye birini bulamadım.' };
+        return { say: 'Tamam baba, ' + r.name + ' aranıyor.', run: function () { N.call(r.number); } };
+      case 'whatsapp':
+        r = tryNames(function (n) { return N.findContact(n); }, c.who);
+        if (!r.ok) return { say: 'Baba, rehberde ' + stripSuffix(c.who) + ' diye birini bulamadım.' };
+        return { say: 'Tamam baba, ' + r.name + ' için WhatsApp mesajını hazırlıyorum. Göndermek için sen bas.',
+                 run: function () { N.whatsapp(r.number, c.text); } };
+      case 'openApp':
+        r = findApp(c.app);
+        if (!r.ok) return null; // uygulama değilse normal sohbete devam etsin
+        return { say: r.app + ' açılıyor.', run: function () { N.openApp(r.app); } };
+      case 'route':
+        return { say: 'Rotayı hazırlıyorum: ' + c.destination + '.', run: function () { N.route(c.destination); } };
+      case 'music':
+        return { say: 'YouTube Müzik\'te açıyorum: ' + c.query + '.', run: function () { N.music(c.query); } };
+    }
+    return null;
+  }
+
+  function runCommand(c) {
+    switch (c.action) {
+      case 'call': return AsilPhone.call(c.who);
+      case 'whatsapp': return AsilPhone.whatsapp(c.who, c.text);
+      case 'openApp': return AsilPhone.openApp(c.app);
+      case 'route': return AsilPhone.route(c.destination);
+      case 'music': return AsilPhone.music(c.query);
+    }
+  }
+
+  var AsilPhone = {
+    available: native,
+    on: on,
+    parseCommand: parseCommand,
+    call: function (who) { return need() || tryNames(function (n) { return N.call(n); }, who); },
+    whatsapp: function (who, text) { return need() || tryNames(function (n) { return N.whatsapp(n, text || ''); }, who || ''); },
+    openApp: function (name) { return need() || (function () { var f = findApp(name); return f.ok ? parse(N.openApp(f.app)) : f; })(); },
+    route: function (dest) { return need() || parse(N.route(dest)); },
+    music: function (q) { return need() || parse(N.music(q)); },
+    openUrl: function (url) { return need() || parse(N.openUrl(url)); },
+    voices: function () { return native ? parse(N.voices()) : []; },
+    setVoice: function (name) { return native && N.setVoice(name); },
+    speak: function (text, rate, pitch) { if (native) N.speak(text, rate || 1, pitch || 1); },
+    openHome: function () { if (native) N.openHome(); },
+    openTest: function () { if (native) N.openTest(); },
+    wake: {
+      enabled: function () { return native && N.wakeEnabled(); },
+      running: function () { return native && N.wakeRunning(); },
+      set: function (v) { if (native) N.setWakeEnabled(!!v); },
+      pause: function () { if (native) N.pauseWake(); },
+      resume: function () { if (native) N.resumeWake(); },
+      canOpenFromBackground: function () { return native && N.canOpenFromBackground(); },
+      requestOpenFromBackground: function () { if (native) N.requestOpenFromBackground(); }
+    },
+    /** Test sayfası için: çöz + hemen uygula. */
+    tryCommand: function (text) {
+      var c = parseCommand(text); if (!c) return null;
+      c.result = runCommand(c); return c;
+    }
+  };
+  window.AsilPhone = AsilPhone;
+  if (!native) return;
+
+  // ==================================================================
+  // 2b) Aşil'in bulut sohbetine bağlantı: telefon komutları Groq'a gitmez
+  // ==================================================================
+  var origFetch = window.fetch;
+  window.fetch = function (input, init) {
+    try {
+      var url = typeof input === 'string' ? input : (input && input.url) || '';
+      var path = url.replace(/^https?:\/\/[^/]+/, '').split('?')[0];
+      if (path === '/api/asil-chat' && init && String(init.method).toUpperCase() === 'POST' && typeof init.body === 'string') {
+        var body = JSON.parse(init.body);
+        var cmd = parseCommand(body && body.text);
+        var plan = cmd && prepare(cmd);
+        if (plan) {
+          if (plan.run) {
+            // Aşil cevabını söylesin, sonra eylem (arama/WhatsApp diğer uygulamayı öne getirir)
+            var wait = Math.min(5000, 900 + plan.say.length * 65);
+            setTimeout(plan.run, wait);
+          }
+          return Promise.resolve(new Response(JSON.stringify({ reply: plan.say }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }));
+        }
+      }
+      // Aşil girişi: oturum (12 saat) bitince kayıtlı parolayla sessizce yenile; parola yoksa uygulama içinde sor
+      if (/^\/api\/asil-chat/.test(path)) return withAuth(input, init);
+    } catch (e) { console.warn('asil-bridge fetch', e); }
+    return origFetch.apply(this, arguments);
+  };
+
+  function authed(input, init, header) {
+    var opt = Object.assign({}, init || {});
+    var h = new Headers(opt.headers || (typeof input !== 'string' && input.headers) || {});
+    h.set('Authorization', header);
+    opt.headers = h;
+    return origFetch(input, opt);
+  }
+  function waitAuth() {
+    return new Promise(function (res) {
+      var done = function (e) { window.removeEventListener('asil:auth', done); res(!!(e && e.detail)); };
+      window.addEventListener('asil:auth', done);
+      N.askAuth();
+    });
+  }
+  function withAuth(input, init) {
+    return origFetch(input, init).then(function (r) {
+      if (r.status !== 401) return r;
+      var hd = N.authHeader();
+      var retry = hd ? authed(input, init, hd) : Promise.resolve(r);
+      return retry.then(function (r2) {
+        if (r2.status !== 401) return r2;
+        if (hd) N.forgetAuth();
+        return waitAuth().then(function (ok) { return ok ? authed(input, init, N.authHeader()) : r2; });
+      });
+    });
+  }
+
+  // ==================================================================
+  // 3) "Hey Aşil" → Aşil Talk'u aç, sesli konuşmayı başlat
+  // ==================================================================
+  var waking = false;
+  on('asil:wake', function () {
+    if (waking) return; waking = true;
+    var t0 = Date.now(), clicked = false;
+    (function step() {
+      var root = document.getElementById('asil-voice-root');
+      if (!root) {
+        var cat = document.getElementById('eon-asil');
+        if (cat && !clicked) { clicked = true; cat.click(); }
+      } else {
+        var btn = root.querySelector('#voice-session');
+        if (btn && !btn.disabled) {
+          if (btn.getAttribute('aria-pressed') !== 'true') btn.click();
+          waking = false; return;
+        }
+      }
+      if (Date.now() - t0 < 8000) setTimeout(step, 250);
+      else { waking = false; N.resumeWake(); }
+    })();
+  });
+
+  // ==================================================================
+  // 4) Yedek dışa aktarma (blob indirmeleri) → İndirilenler/Eon
+  // ==================================================================
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[download]');
+    if (!a) return;
+    var href = a.href || '';
+    if (!/^(blob:|data:)/.test(href)) return;
+    e.preventDefault();
+    var name = a.getAttribute('download') || 'eon-dosya';
+    origFetch(href).then(function (r) { return r.blob(); }).then(function (b) {
+      return new Promise(function (res, rej) {
+        var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(b);
+      });
+    }).then(function (dataUrl) { N.saveFile(name, dataUrl); })
+      .catch(function (err) { console.warn('asil-bridge download', err); });
+  }, true);
+
+  // ==================================================================
+  // 4b) Web bildirimleri → Android bildirimi
+  // ==================================================================
+  function NativeNotification(title, opt) {
+    opt = opt || {};
+    N.notify(String(title || ''), String(opt.body || ''), String(opt.tag || 'eon'));
+    this.title = title; this.body = opt.body; this.onclick = null; this.onclose = null;
+  }
+  NativeNotification.permission = 'granted';
+  NativeNotification.requestPermission = function (cb) { if (typeof cb === 'function') cb('granted'); return Promise.resolve('granted'); };
+  NativeNotification.prototype.close = function () {};
+  try { Object.defineProperty(window, 'Notification', { value: NativeNotification, configurable: true, writable: true }); }
+  catch (e) { window.Notification = NativeNotification; }
+  if (window.ServiceWorkerRegistration) {
+    window.ServiceWorkerRegistration.prototype.showNotification = function (title, opt) {
+      new NativeNotification(title, opt); return Promise.resolve();
+    };
+  }
+})();

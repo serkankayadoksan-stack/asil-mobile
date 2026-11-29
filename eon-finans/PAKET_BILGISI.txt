@@ -1,0 +1,4 @@
+EON Finance + ASIL v23.7.0
+Tam entegre kaynak: 27 Kasım 2026 başarılı READY önizleme yayınının bütün kaynak dosyaları, 1000 ms sessizlik eşiği ve uyarlanmış tarayıcı testi dahil. Çalıştırmak için KURULUM.md talimatları ve kendi ortam değişkenleriniz gerekir. Gerçek kullanıcı verileri, erişim tokenları ve ortam değişkeni değerleri arşive eklenmemiştir.
+Kaynak yayin: dpl_2p4wttFxUpT2YisJMYR3a4UZ3dHN
+Dosya sayisi: 81

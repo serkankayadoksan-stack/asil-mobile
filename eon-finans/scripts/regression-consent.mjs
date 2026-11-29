@@ -1,0 +1,45 @@
+import fs from 'node:fs';import path from 'node:path';import http from 'node:http';import assert from 'node:assert/strict';import puppeteer from 'puppeteer-core';import chromium from '@sparticuz/chromium';
+const root=path.resolve('public'),requests=[];let hold=false,held=null,statusRequests=0;
+const server=http.createServer(async(req,res)=>{const u=new URL(req.url,'http://127.0.0.1');if(u.pathname==='/api/asil-chat/status'){statusRequests++;res.setHeader('Content-Type','application/json');return res.end('{"enabled":true}');}if(u.pathname==='/api/asil-chat'){let s='';for await(const chunk of req)s+=chunk;requests.push(JSON.parse(s));res.setHeader('Content-Type','application/json');if(hold){held=res;return;}return res.end(JSON.stringify({reply:'Örnek bulut yanıtı.'}));}const p=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.statusCode=404;return res.end();}res.setHeader('Content-Type',{'.css':'text/css; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.webmanifest':'application/manifest+json','.json':'application/json'}[path.extname(p)]||'application/octet-stream');res.end(fs.readFileSync(p));});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
+const url='http://127.0.0.1:'+server.address().port+'/';const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+try{
+ browser=await puppeteer.launch({args:chromium.args,executablePath:await chromium.executablePath(),headless:true});
+ const page=await browser.newPage();await page.setViewport({width:390,height:844});const errors=[];let dialogs=0;page.on('pageerror',e=>errors.push(e.message));page.on('dialog',async d=>{dialogs++;await d.dismiss()});
+ await page.goto(url,{waitUntil:'networkidle0'});
+ await page.evaluate(()=>{localStorage.setItem('denge.prefs',JSON.stringify({examplesHidden:true,acc:{wk:false},customMarker:'preserved'}));});
+ await page.reload({waitUntil:'networkidle0'});
+ if(await page.$('.app-intro')){await page.evaluate(()=>document.querySelector('button[data-act="asilTalk"]')?.click());assert.equal(await page.$('#asil-voice-root'),null,'intro must prevent premature opening');}
+ const before=await page.evaluate(()=>localStorage.getItem('denge.v2'));
+ async function open(){await page.waitForSelector('.app-intro',{hidden:true,timeout:7000});await page.waitForFunction(()=>!document.querySelector('.app').inert);const sel='button[data-act="asilTalk"]';await page.waitForSelector(sel,{visible:true});await page.click(sel);await page.waitForSelector('#voice-message',{visible:true});}
+ async function close(){const sel='#asil-voice-root .wz-head [data-close]';await page.waitForSelector(sel,{visible:true});const hit=await page.$eval(sel,b=>{const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {ok:!!e&&b.contains(e),tag:e?.tagName,id:e?.id,cls:e?.getAttribute('class'),rect:[r.x,r.y,r.width,r.height],modal:!!document.querySelector('dialog[open]')};});console.log('CLOSE HIT',JSON.stringify(hit));assert.ok(hit.ok,'close button must receive pointer');await page.click(sel);try{await page.waitForSelector('#asil-voice-root',{hidden:true,timeout:5000});}catch(e){console.log('CLOSE ERRORS',JSON.stringify(errors),await page.evaluate(()=>({modal:!!document.querySelector('dialog[open]'),status:document.querySelector('#voice-state')?.textContent})));throw e;}}
+ async function send(text){await page.evaluate(t=>{const i=document.querySelector('#voice-message');i.value=t;document.querySelector('.voice-compose button').click()},text);}
+ async function ready(){try{await page.waitForFunction(()=>document.querySelector('.voice-compose button')&&!document.querySelector('.voice-compose button').disabled, {timeout:8000});}catch(e){console.log('CONSENT DEBUG',JSON.stringify(await page.evaluate(()=>({card:!!document.querySelector('#asil-consent-card'),dialogOpen:document.querySelector('#asil-consent-card')?.open,root:!!document.querySelector('#asil-voice-root'),status:document.querySelector('#voice-state')?.textContent,sendDisabled:document.querySelector('.voice-compose button')?.disabled,consent:JSON.parse(localStorage.getItem('denge.prefs')||'{}').asilCloudConsent?.choice,hidden:document.hidden}))),JSON.stringify(errors));throw e;}}
+ const consent=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('denge.prefs')||'{}').asilCloudConsent?.choice);
+ async function settings(action){
+ await page.evaluate(()=>location.hash='#veri');await page.waitForSelector('#v-veri.on #asil-consent-settings',{visible:true});
+ const sel='#v-veri.on [data-act="'+action+'"]';await page.waitForSelector(sel,{visible:true});
+ await page.$eval(sel,b=>b.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
+ await page.waitForFunction(sel=>{const b=document.querySelector(sel);if(!b||b.disabled)return false;const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!e&&b.contains(e);},{timeout:7000},sel);
+ console.log('SETTINGS POINTER PASS '+action);
+ await page.click(sel);
+ await page.waitForFunction(choice=>JSON.parse(localStorage.getItem('denge.prefs')||'{}').asilCloudConsent?.choice===choice,{timeout:5000},action==='asilCloudAllow'?'granted':'denied');
+ console.log('SETTINGS CONSENT PASS '+action);
+}
+ await open();await send('Bana 3 seçenek sun');await page.waitForSelector('#asil-consent-card',{visible:true});assert.equal(requests.length,0);assert.equal(statusRequests,0);await page.click('[data-consent="denied"]');await ready();assert.equal(await consent(),'denied');assert.equal(requests.length,0);
+ await close();await page.reload({waitUntil:'networkidle0'});await open();await send('Market nedir');await ready();assert.equal(await page.$('#asil-consent-card'),null);assert.equal(requests.length,0);
+ await send('Bu ay ne kadar harcadım');await ready();assert.equal(requests.length,0);await close();
+ await settings('asilCloudAllow');assert.equal(await consent(),'granted');await page.evaluate(()=>location.hash='#ozet');await page.waitForSelector('#v-ozet.on');await open();
+ for(const msg of ['Bana 3 seçenek sun','Market nedir','Rapor nasıl yazılır','Takvim nasıl çalışır','2 artı 2 kaç eder']){const n=requests.length;await send(msg);await ready();assert.equal(requests.length,n+1,msg);assert.equal(requests.at(-1).text,msg);}
+ const n=requests.length;for(const msg of ['0500 000 00 00','example@example.invalid','Bu ay ne kadar harcadım','market 500']){await send(msg);await ready();assert.equal(requests.length,n,msg);}assert.equal(await page.evaluate(()=>localStorage.getItem('denge.v2')),before);
+ await close();await page.reload({waitUntil:'networkidle0'});await open();await send('Bir hikâye anlat');await ready();assert.equal(requests.length,n+1);assert.equal(await page.$('#asil-consent-card'),null);
+ await close();await settings('asilCloudDeny');assert.equal(await consent(),'denied');await page.evaluate(()=>location.hash='#ozet');await page.waitForSelector('#v-ozet.on');await open();await send('Bir şiir yaz');await ready();assert.equal(requests.length,n+1);assert.equal(await page.$('#asil-consent-card'),null);
+ await close();await page.evaluate(()=>{const p=JSON.parse(localStorage.getItem('denge.prefs'));delete p.asilCloudConsent;localStorage.setItem('denge.prefs',JSON.stringify(p));});await open();await send('Yeni bir hikaye anlat');await page.waitForSelector('#asil-consent-card');await page.click('[data-consent="granted"]');await ready();assert.equal(await consent(),'granted');assert.equal(requests.length,n+2);
+ // Cross-tab-style storage notification while a live request is in flight. Same storage API used by settings.
+ hold=true;await send('Bana bir fıkra anlat');for(let i=0;i<100&&!held;i++)await sleep(50);assert.ok(held);
+ await page.evaluate(()=>{const old=localStorage.getItem('denge.prefs');ASILConsent.set(localStorage,'denied');window.dispatchEvent(new StorageEvent('storage',{key:'denge.prefs',oldValue:old,newValue:localStorage.getItem('denge.prefs')}));});
+ if(!held.destroyed)held.end(JSON.stringify({reply:'GECIKMIS CEVAP'}));await ready();assert.ok(!(await page.$eval('.voice-conversation',e=>e.textContent)).includes('GECIKMIS CEVAP'));
+ const last=requests.length;await send('Bir şiir anlat');await ready();assert.equal(requests.length,last);assert.equal(await consent(),'denied');
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('denge.prefs')).customMarker),'preserved');assert.equal(await page.evaluate(()=>localStorage.getItem('denge.v2')),before);assert.equal(dialogs,0);assert.deepEqual(errors,[]);
+ console.log('V23 STEP3 BROWSER PASS: no network before consent; deny/grant persist; settings revoke; abort and discard in-flight response; privacy regression; unrelated prefs and finance unchanged; no native confirm');
+}finally{if(held&&!held.destroyed)held.end();if(browser)await browser.close();await new Promise(r=>server.close(r));}

@@ -1,0 +1,91 @@
+package com.eon.asil
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.webkit.JavascriptInterface
+import android.widget.Toast
+import org.json.JSONObject
+
+/**
+ * JS'te window.AsilNative olarak görünür. Eon Finans / Aşil kodu buradan telefona ulaşır.
+ * Finans verisi buradan hiçbir sunucuya gönderilmez; köprü yalnızca ses, dosya, bildirim ve telefon eylemleri içindir.
+ */
+class AsilBridge(private val act: MainActivity) {
+
+    private val phone = PhoneActions(act)
+    private val files = FileSaver(act)
+
+    @JavascriptInterface fun isNative() = true
+    @JavascriptInterface fun version(): String = BuildConfig.VERSION_NAME
+
+    // --- Ses: dinleme ---
+    @JavascriptInterface fun listen(lang: String?) { act.speech.listen(lang ?: "tr-TR") }
+    @JavascriptInterface fun stopListening() { act.speech.stopListening() }
+    @JavascriptInterface fun abortListening() { act.speech.abortListening() }
+
+    // --- Ses: telefonun kendi TTS'i (Eon'un M1 sesi kullanılmıyorsa) ---
+    @JavascriptInterface fun speak(text: String?, rate: Double, pitch: Double): String =
+        act.speech.speak(text ?: "", rate.toFloat(), pitch.toFloat())
+    @JavascriptInterface fun stopSpeaking() { act.speech.stopSpeaking() }
+    @JavascriptInterface fun isSpeaking() = act.speech.isSpeaking()
+    @JavascriptInterface fun voices(): String = act.speech.voicesJson()
+    @JavascriptInterface fun setVoice(name: String?): Boolean = act.speech.setVoice(name ?: "")
+
+    // --- "Hey Aşil" ---
+    @JavascriptInterface fun wakeEnabled() = Prefs.wakeEnabled(act)
+    @JavascriptInterface fun wakeRunning() = WakeWordService.isRunning
+    @JavascriptInterface fun setWakeEnabled(on: Boolean) {
+        Prefs.setWakeEnabled(act, on)
+        act.runOnUiThread { if (on) act.maybeStartWake() else WakeWordService.stop(act) }
+    }
+    @JavascriptInterface fun pauseWake() { WakeWordService.instance?.pause() }
+    @JavascriptInterface fun resumeWake() { WakeWordService.instance?.resume() }
+    @JavascriptInterface fun canOpenFromBackground() = Settings.canDrawOverlays(act)
+    @JavascriptInterface fun requestOpenFromBackground() {
+        act.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + act.packageName)))
+    }
+
+    // --- Telefon eylemleri (hepsi JSON string döner) ---
+    @JavascriptInterface fun findContact(target: String?): String = phone.findContact(target ?: "")
+    @JavascriptInterface fun findApp(name: String?): String = phone.findApp(name ?: "")
+    @JavascriptInterface fun call(target: String?): String = phone.call(target ?: "")
+    @JavascriptInterface fun whatsapp(target: String?, text: String?): String = phone.whatsapp(target ?: "", text ?: "")
+    @JavascriptInterface fun openApp(name: String?): String = phone.openApp(name ?: "")
+    @JavascriptInterface fun route(destination: String?): String = phone.route(destination ?: "")
+    @JavascriptInterface fun music(query: String?): String = phone.music(query ?: "")
+    @JavascriptInterface fun openUrl(url: String?): String = phone.openUrl(url ?: "")
+
+    // --- Dosya (yedek dışa aktarma) ve bildirim ---
+    @JavascriptInterface fun saveFile(name: String?, dataUrl: String?): String {
+        val r = files.save(name ?: "dosya", dataUrl ?: "")
+        act.runOnUiThread {
+            val o = JSONObject(r)
+            Toast.makeText(act, if (o.optBoolean("ok")) "İndirilenler'e kaydedildi: ${o.optString("name")}" else "Kaydedilemedi", Toast.LENGTH_LONG).show()
+        }
+        return r
+    }
+    @JavascriptInterface fun notify(title: String?, body: String?, tag: String?) {
+        Notifier.show(act, title ?: "Eon Finans", body ?: "", tag ?: "eon")
+    }
+
+    // --- Aşil sohbet girişi ---
+    @JavascriptInterface fun authHeader(): String = AuthStore.header(act)
+    @JavascriptInterface fun askAuth() {
+        AuthStore.ask(act,
+            { _, _ -> act.emit("asil:auth", "true") },
+            { act.emit("asil:auth", "false") })
+    }
+    @JavascriptInterface fun forgetAuth() { AuthStore.clear(act) }
+
+    // --- Gezinme ---
+    @JavascriptInterface fun openHome() { act.loadHome() }
+    @JavascriptInterface fun openTest() { act.loadTest() }
+    @JavascriptInterface fun homeUrl(): String = act.homeUrl
+
+    @JavascriptInterface fun capabilities(): String = JSONObject()
+        .put("speech", true).put("tts", true).put("wake", true)
+        .put("call", true).put("whatsapp", true).put("openApp", true)
+        .put("route", true).put("music", true).put("files", true).put("notify", true).put("embedded", true)
+        .toString()
+}

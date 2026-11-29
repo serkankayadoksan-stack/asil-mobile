@@ -1,0 +1,56 @@
+name: APK derle
+
+on:
+  push:
+    branches: [ main, eon-asil ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Eon Finans'ı hazırla, test et ve APK'ya koy
+        run: |
+          set -e
+          mkdir -p /tmp/sharp && (cd /tmp/sharp && npm init -y >/dev/null && npm install --no-audit --no-fund sharp@0.34.5)
+          ln -sfn /tmp/sharp/node_modules eon-finans/node_modules
+          cd eon-finans
+          node scripts/prepare-cat-assets.mjs
+          node scripts/materialize-m1.mjs
+          node --test
+          rm -rf ../app/src/main/assets/eon && mkdir -p ../app/src/main/assets/eon
+          cp -r public/. ../app/src/main/assets/eon/
+
+      - name: Türkçe ses modelini indir ("Hey Aşil" için, ~35 MB, Apache 2.0)
+        run: |
+          set -e
+          mkdir -p app/src/main/assets
+          curl -fsSL -o model.zip https://alphacephei.com/vosk/models/vosk-model-small-tr-0.3.zip
+          unzip -q model.zip
+          rm -rf app/src/main/assets/model-tr
+          mv vosk-model-small-tr-0.3 app/src/main/assets/model-tr
+          echo "tr-0.3-${{ github.run_number }}" > app/src/main/assets/model-tr/uuid
+
+      - name: APK derle
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - name: APK'yı yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: EonAsil-${{ github.run_number }}
+          path: app/build/outputs/apk/release/*.apk

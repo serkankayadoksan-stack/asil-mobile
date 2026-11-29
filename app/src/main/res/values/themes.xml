@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.EonAsil" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/eon_navy</item>
+        <item name="android:statusBarColor">@color/eon_navy</item>
+        <item name="android:navigationBarColor">@color/eon_navy</item>
+    </style>
+    <color name="eon_navy">#0E1A2B</color>
+    <color name="eon_cognac">#B5793B</color>
+</resources>

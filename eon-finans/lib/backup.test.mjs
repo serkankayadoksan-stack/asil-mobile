@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import crypto from 'node:crypto';import '../public/assets/asil/finance-backup.js';
+const P=globalThis.ASILBackup,tx={id:'t',type:'gider',amount:150,date:'2026-11-26',area:'ev',cat:'Market'},raw=JSON.stringify({...P.empty(),tx:[tx]});
+test('existing raw structure and record fields preserved',()=>{assert.deepEqual(P.parse(raw).tx,[tx]);assert.deepEqual(P.parse('{"tx":[]}'),P.empty());});
+for(const x of [null,'','null','{}','{"tx":null}','{"tx":[null]}','{"tx":[{"id":"x"}]}','{"tx":[],"bills":{}}',JSON.stringify({...P.empty(),tx:[tx,tx]}),JSON.stringify({...P.empty(),tx:[{...tx,amount:'NaN'}]}),JSON.stringify({...P.empty(),tx:[{...tx,date:'2026-02-31'}]})])test('reject invalid primary '+String(x).slice(0,40),()=>assert.equal(P.parse(x),null));
+test('seven calendar days including today',()=>{const n=new Date(2026,10,26,12).getTime();assert.equal(P.dayKey(n),'2026-11-26');assert.equal(P.cutoff(n),'2026-11-20');});
+test('checksum rejects altered snapshot',async()=>{const hash=await P.digest(raw,crypto.webcrypto);const r={version:1,at:Date.now(),raw,hash};assert.equal(await P.valid(r,crypto.webcrypto),true);assert.equal(await P.valid({...r,raw:JSON.stringify(P.empty())},crypto.webcrypto),false);});

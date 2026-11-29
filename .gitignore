@@ -1,6 +1,11 @@
-node_modules/
-/android/
-plugins/asil-telefon/android/src/main/assets/model-tr/
-plugins/asil-telefon/android/build/
-*.apk
-.DS_Store
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+app/src/main/assets/model-tr/
+app/src/main/assets/eon/
+eon-finans/node_modules
+eon-finans/public/assets/asil/m1-runtime-1722.json
+eon-finans/public/assets/asil/m1-module-hashes.json

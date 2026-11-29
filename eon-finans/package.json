@@ -1,0 +1,19 @@
+{
+  "name": "eon-asil",
+  "version": "23.8.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "test": "node --test",
+    "prepare:assets": "node scripts/materialize-m1.mjs",
+    "test:browser": "node scripts/adjust-voice-regression.mjs && node scripts/regression-voice.mjs && node scripts/regression-cache.mjs && node scripts/regression-backup.mjs && node scripts/regression-consent.mjs && node scripts/regression-finance.mjs && node scripts/regression-m1.mjs && node scripts/regression-offline.mjs"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "133.0.0",
+    "puppeteer-core": "24.2.1",
+    "sharp": "0.34.5"
+  }
+}

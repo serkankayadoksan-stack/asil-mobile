@@ -1,0 +1,70 @@
+
+#eon-asil{position:fixed;top:0;left:0;width:clamp(72px,19vw,116px);height:clamp(92px,24.2vw,148px);z-index:55;padding:0;border:0;background:none!important;box-shadow:none!important;touch-action:pan-y;cursor:pointer;transform:translate3d(var(--ax,12px),var(--ay,72px),0);transition:transform var(--ad,0ms) cubic-bezier(.28,.04,.22,1);outline-offset:2px;-webkit-tap-highlight-color:transparent;isolation:isolate}
+#eon-asil[hidden]{display:none!important}
+#eon-asil img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 3px 5px #0004);transform:scaleX(var(--af,1));pointer-events:none}
+#eon-asil:focus-visible{outline:2px solid #d38942;border-radius:18px}
+#eon-asil[data-pose="idle"] img,#eon-asil[data-pose="sleep"] img{animation:asil-breathe 5.6s ease-in-out infinite;transform-origin:50% 96%}
+#eon-asil[data-serious="true"][data-pose="stand"] img{animation:none;transform:scaleX(var(--af,1)) scaleY(1.045);transform-origin:50% 96%}
+#eon-asil[data-pose="stand"] img{animation:asil-ready .55s ease-out both;transform-origin:50% 96%}
+@keyframes asil-breathe{0%,100%{transform:scaleX(var(--af,1)) scaleY(1)}50%{transform:scaleX(var(--af,1)) scaleY(1.018)}}
+@keyframes asil-ready{from{transform:scaleX(var(--af,1)) scaleY(.96)}to{transform:scaleX(var(--af,1)) scaleY(1)}}
+.qchip[data-act="voice"]{display:none!important}
+
+/* Aşil Talk — tek ses oturumu */
+.home-toolbar .home-scope{flex:0 1 56%;min-width:0}
+.home-toolbar .home-assistant{display:inline-flex;flex:0 1 36%;min-width:0;min-height:46px;padding:0 9px;gap:7px;border:1.5px solid #6790bd;border-radius:22px;background:linear-gradient(145deg,#233a59,#111d31 78%);box-shadow:0 3px 8px #14213922;color:#dfe9f4;font-size:clamp(12px,3.6vw,15px);font-weight:750;white-space:nowrap;transition:box-shadow .25s,border-color .25s,background .25s}
+.home-toolbar .home-assistant-icon{display:grid;place-items:center;width:20px;height:23px;flex:0 0 20px;background:none;box-shadow:none;color:inherit}
+.home-toolbar .home-assistant-icon svg{width:20px;height:20px}
+.home-toolbar .home-assistant[aria-pressed="true"]{border-color:#8ec6ff;background:linear-gradient(145deg,#345b8a,#182c48);box-shadow:0 0 0 2px #78baff44,0 0 12px #76adfa66;color:#fff}
+.home-toolbar .home-assistant:focus-visible{outline:2px solid #5288c2;outline-offset:3px}
+@media(max-width:350px){.home-toolbar .home-assistant{gap:4px;padding:0 5px;font-size:12px}.home-toolbar .home-assistant-icon{width:16px;flex-basis:16px}.home-toolbar .home-assistant-icon svg{width:16px;height:16px}}
+
+
+#asil-voice-root[hidden]{display:none!important}
+#asil-voice-root:not([hidden]){position:fixed;z-index:56;left:50%;transform:translateX(-50%);bottom:max(calc(env(safe-area-inset-bottom) + 10px),var(--asil-keyboard,10px));width:min(470px,calc(100% - 20px));max-height:min(570px,calc(var(--asil-vh,100dvh) - 32px));display:flex;flex-direction:column;gap:9px;overflow:auto;overscroll-behavior:contain;padding:14px;border:1px solid var(--line2);border-radius:23px;background:var(--card);box-shadow:0 12px 48px #0004}
+#asil-voice-root .wz-head{margin:0;flex-shrink:0}
+#asil-voice-root .wz-head b{font-size:14px;color:var(--ink)}
+#asil-voice-root .q{font-size:19px;margin:0}
+#asil-voice-root .voice-session-status{min-height:18px;margin:0;font-size:12px}
+#asil-voice-root .voice-conversation{flex:1 1 170px;min-height:80px;max-height:260px;overflow:auto}
+#asil-voice-root .voice-controls{margin:0}
+#asil-voice-root .voice-controls .btn{min-height:40px;font-size:13px}
+#asil-voice-root .voice-compose{flex-shrink:0;margin:0}
+#asil-voice-root .voice-compose input{font-size:16px}
+#asil-voice-root .voice-compose .btn{background:#ac7049;color:white;border-color:#ac7049}
+#asil-voice-root .voice-settings{margin:0}
+#asil-voice-root .voice-settings summary{padding:3px 0;font-size:12px}
+#asil-voice-root .voice-dictation-link{display:none}
+@media(max-height:430px){#asil-voice-root:not([hidden]){padding:10px;gap:5px}#asil-voice-root .voice-conversation{min-height:50px;max-height:120px}#asil-voice-root .q{font-size:16px}#asil-voice-root .voice-settings{display:none}}
+
+
+/* The live mascot is reparented here, not duplicated. */
+#asil-voice-root:not([hidden]){max-height:min(780px,calc(var(--asil-vh,100dvh) - 24px));}
+#asil-voice-root .asil-talk-stage{flex:0 0 auto;position:relative;display:grid;place-items:center;isolation:isolate;height:clamp(114px,calc(var(--asil-vh,100dvh) * .30),224px);min-height:0;overflow:hidden;border-radius:17px;background:radial-gradient(ellipse at 50% 30%,#e5d8cc66 0%,#d8bda329 50%,transparent 77%);}
+#asil-voice-root .asil-talk-stage #eon-asil{position:relative;inset:auto;display:block;flex:none;width:min(260px,88%);height:100%;min-height:0;transform:none!important;transition:none!important;z-index:1;pointer-events:none;cursor:default;}
+#asil-voice-root .asil-talk-stage #eon-asil img{width:100%;height:100%;object-fit:contain;object-position:50% 0;filter:drop-shadow(0 5px 6px #0003)}
+#asil-voice-root .q{font-size:16px;}
+#asil-voice-root .voice-conversation{flex:1 1 160px;min-height:64px;max-height:240px;}
+#asil-voice-root.asil-compact .asil-talk-stage{height:clamp(68px,calc(var(--asil-vh,100dvh) * .24),112px);}
+#asil-voice-root.asil-compact .voice-conversation{min-height:48px;max-height:124px;}
+#asil-voice-root.asil-compact .voice-settings{display:none;}
+#asil-voice-root.asil-compact .q{display:none;}
+#asil-voice-root .wz-head,#asil-voice-root .voice-controls,#asil-voice-root .voice-session-status{flex-shrink:0}
+
+@media(prefers-reduced-motion:reduce){#eon-asil{transition:none!important}#eon-asil img{animation:none!important}}
+
+#asil-voice-root:not([hidden]){max-height:min(800px,calc(var(--asil-vh,100dvh) - 22px));overflow-y:hidden;gap:7px}
+#asil-voice-root .asil-talk-stage{height:clamp(132px,calc(var(--asil-vh,100dvh) * .29),235px);flex-shrink:0;margin:0 2px;overflow:hidden;position:relative;background:radial-gradient(ellipse at 50% 43%,#d8b49340,transparent 75%);}
+#asil-voice-root .asil-talk-stage #eon-asil{width:min(270px,100%);height:100%;top:auto;left:auto;align-self:center;}
+#asil-voice-root .asil-talk-stage #eon-asil img{object-fit:contain;object-position:center center}
+#asil-voice-root .voice-conversation{min-height:54px;flex:1 1 190px;max-height:none;overflow-y:auto;overscroll-behavior:contain}
+#asil-voice-root .voice-settings{max-height:100px;overflow:auto;flex-shrink:0}
+#asil-voice-root.asil-compact .asil-talk-stage{height:clamp(64px,calc(var(--asil-vh,100dvh) * .21),104px);}
+#asil-voice-root.asil-compact .voice-conversation{min-height:42px;flex-basis:68px;}
+#asil-voice-root.asil-compact .voice-session-status{min-height:0}
+#eon-asil[data-phase="listening"] img{animation:asil-attentive 2.6s ease-in-out infinite;transform-origin:50% 88%}
+#eon-asil[data-phase="thinking"] img{animation:asil-reflect 3.2s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes asil-attentive{0%,100%{transform:scaleX(var(--af,1)) rotate(0deg)}40%{transform:scaleX(var(--af,1)) rotate(-1.8deg) scaleY(.99)}}
+@keyframes asil-reflect{0%,100%{transform:scaleX(var(--af,1)) translateY(0)}50%{transform:scaleX(var(--af,1)) translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){#eon-asil img{animation:none!important}}
+
