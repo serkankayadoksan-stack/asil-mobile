@@ -135,12 +135,12 @@ class WakeWordService : Service(), RecognitionListener {
 
     private fun onWake() {
         pause() // mikrofonu komut dinleme için bırak
-        val act = MainActivity.current
-        val open = Intent(this, MainActivity::class.java)
+        val act = AsilWebActivity.current
+        val open = Intent(this, ChatActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-            .putExtra(MainActivity.EXTRA_WAKE, true)
+            .putExtra(AsilWebActivity.EXTRA_WAKE, true)
         when {
-            act != null && MainActivity.isResumedNow -> act.onWakeWord()
+            act is ChatActivity && AsilWebActivity.isResumedNow -> act.onWakeWord()
             Settings.canDrawOverlays(this) -> startActivity(open)   // "Diğer uygulamaların üzerinde göster" izni varsa direkt açılır
             else -> showWakeAlert(open)                             // yoksa dokunulacak bildirim
         }
@@ -176,7 +176,7 @@ class WakeWordService : Service(), RecognitionListener {
             .setContentTitle("Aşil")
             .setContentText(text)
             .setOngoing(true)
-            .setContentIntent(contentIntent(Intent(this, MainActivity::class.java), 0))
+            .setContentIntent(contentIntent(Intent(this, ChatActivity::class.java), 0))
             .build()
 
     private fun updateStatus(text: String) {

@@ -1,6 +1,9 @@
 package com.eon.asil
 
+import android.app.KeyguardManager
+import android.app.role.RoleManager
 import android.content.Intent
+import android.os.Build
 import android.net.Uri
 import android.provider.Settings
 import android.webkit.JavascriptInterface
@@ -11,7 +14,7 @@ import org.json.JSONObject
  * JS'te window.AsilNative olarak görünür. Eon Finans / Aşil kodu buradan telefona ulaşır.
  * Finans verisi buradan hiçbir sunucuya gönderilmez; köprü yalnızca ses, dosya, bildirim ve telefon eylemleri içindir.
  */
-class AsilBridge(private val act: MainActivity) {
+class AsilBridge(private val act: AsilWebActivity) {
 
     private val phone = PhoneActions(act)
     private val files = FileSaver(act)
@@ -78,6 +81,45 @@ class AsilBridge(private val act: MainActivity) {
     }
     @JavascriptInterface fun forgetAuth() { AuthStore.clear(act) }
 
+    // --- Kilit ekranı ---
+    @JavascriptInterface fun isLocked(): Boolean = act.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+    @JavascriptInterface fun unlock() { act.runOnUiThread { dismissKeyguard { act.emit("asil:unlocked", "true") } } }
+
+    private fun dismissKeyguard(then: () -> Unit) {
+        val km = act.getSystemService(KeyguardManager::class.java)
+        if (km == null || !km.isKeyguardLocked) { then(); return }
+        km.requestDismissKeyguard(act, object : KeyguardManager.KeyguardDismissCallback() {
+            override fun onDismissSucceeded() { then() }
+        })
+    }
+
+    // --- Asistan (güç tuşu) ---
+    @JavascriptInterface fun isAssistant(): Boolean = try {
+        if (Build.VERSION.SDK_INT >= 29) act.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true
+        else (Settings.Secure.getString(act.contentResolver, "assistant") ?: "").contains(act.packageName)
+    } catch (e: Exception) { false }
+
+    @JavascriptInterface fun assistantSettings() {
+        act.runOnUiThread {
+            val tries = listOf(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS), Intent(Settings.ACTION_VOICE_INPUT_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+            for (i in tries) { try { act.startActivity(i); break } catch (_: Exception) {} }
+        }
+    }
+
+    // --- Paylaşma ve ekranlar arası geçiş ---
+    @JavascriptInterface fun share(text: String?) {
+        act.runOnUiThread {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text ?: "")
+            act.startActivity(Intent.createChooser(send, "Paylaş"))
+        }
+    }
+    @JavascriptInterface fun openFinance() {
+        act.runOnUiThread { dismissKeyguard { act.startActivity(Intent(act, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } }
+    }
+    @JavascriptInterface fun openChat() {
+        act.runOnUiThread { act.startActivity(Intent(act, ChatActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }
+    }
+
     // --- Gezinme ---
     @JavascriptInterface fun openHome() { act.loadHome() }
     @JavascriptInterface fun openTest() { act.loadTest() }
@@ -86,6 +128,6 @@ class AsilBridge(private val act: MainActivity) {
     @JavascriptInterface fun capabilities(): String = JSONObject()
         .put("speech", true).put("tts", true).put("wake", true)
         .put("call", true).put("whatsapp", true).put("openApp", true)
-        .put("route", true).put("music", true).put("files", true).put("notify", true).put("embedded", true)
+        .put("route", true).put("music", true).put("files", true).put("notify", true).put("embedded", true).put("chat", true).put("assistant", true)
         .toString()
 }

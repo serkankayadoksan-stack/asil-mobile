@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#F6F3ED">
+<title>Aşil</title>
+<link rel="stylesheet" href="chat.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <button class="icon" id="menuBtn" aria-label="Sohbetler"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button>
+    <div class="ttl"><b>Aşil</b><small id="sub">Telefon asistanın</small></div>
+    <button class="icon" id="newBtn" aria-label="Yeni sohbet"><svg viewBox="0 0 24 24"><path d="M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+  </header>
+
+  <div id="lockbar" hidden>
+    <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    <span>Telefon kilitli · finans, rehber ve geçmiş gizli</span>
+    <button id="unlockBtn">Kilidi aç</button>
+  </div>
+
+  <main id="thread" aria-live="polite">
+    <section id="empty">
+      <img src="/assets/asil/idle.webp" alt="" class="hero" onerror="this.style.display='none'">
+      <h1 id="hello">Ne yapalım?</h1>
+      <div class="chips" id="chips"></div>
+    </section>
+  </main>
+
+  <footer class="composer">
+    <div class="box">
+      <button class="icon sm" id="micBtn" aria-label="Yazdırarak konuş"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <textarea id="input" rows="1" placeholder="Aşil'e sor…" enterkeyhint="send" maxlength="600"></textarea>
+      <button class="send" id="sendBtn" aria-label="Sesli mod">
+        <svg class="wave" viewBox="0 0 24 24"><path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2"/></svg>
+        <svg class="arrow" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+    </div>
+    <p class="hint">Telefon ve finans bilgisi telefonda kalır.</p>
+  </footer>
+</div>
+
+<div id="scrim" hidden></div>
+<aside id="drawer" aria-label="Sohbetler">
+  <div class="dhead">
+    <button class="newchat" id="drawerNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Yeni sohbet</button>
+  </div>
+  <input id="search" type="search" placeholder="Sohbetlerde ara">
+  <nav id="chatList"></nav>
+  <div class="dfoot">
+    <button id="openFinance"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Eon Finans</button>
+    <button id="openSettings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Ayarlar</button>
+  </div>
+</aside>
+
+<section id="voice" hidden>
+  <button class="icon vclose" id="voiceClose" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="vstage">
+    <div class="vring" id="vring"><img id="vcat" src="/assets/asil/idle.webp" alt="" onerror="this.style.display='none'"></div>
+    <p class="vstate" id="vstate">Dinliyorum…</p>
+    <p class="vtext" id="vtext"></p>
+  </div>
+  <button class="vstop" id="voiceStop">Bitir</button>
+</section>
+
+<section id="sheet" hidden>
+  <div class="sheet">
+    <div class="shead"><b>Ayarlar</b><button class="icon" id="sheetClose" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="sbody" id="sheetBody"></div>
+  </div>
+</section>
+
+<div id="toast" hidden></div>
+
+<script src="/assets/asil/privacy.js"></script>
+<script src="finance-local.js"></script>
+<script src="chat.js"></script>
+</body>
+</html>

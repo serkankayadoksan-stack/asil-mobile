@@ -202,20 +202,25 @@
       case 'call':
         r = tryNames(function (n) { return N.findContact(n); }, c.who);
         if (!r.ok) return { say: 'Baba, rehberde ' + stripSuffix(c.who) + ' diye birini bulamadım.' };
-        return { say: 'Tamam baba, ' + r.name + ' aranıyor.', run: function () { N.call(r.number); } };
+        return { say: 'Tamam baba, ' + r.name + ' aranıyor.', run: function () { N.call(r.number); },
+                 card: { type: 'phone', name: r.name, sub: 'Aranıyor · ' + r.number, actions: [{ label: 'Tekrar ara', act: 'call:' + r.number }, { label: 'WhatsApp', act: 'wa:' + r.number }] } };
       case 'whatsapp':
         r = tryNames(function (n) { return N.findContact(n); }, c.who);
         if (!r.ok) return { say: 'Baba, rehberde ' + stripSuffix(c.who) + ' diye birini bulamadım.' };
         return { say: 'Tamam baba, ' + r.name + ' için WhatsApp mesajını hazırlıyorum. Göndermek için sen bas.',
-                 run: function () { N.whatsapp(r.number, c.text); } };
+                 run: function () { N.whatsapp(r.number, c.text); },
+                 card: { type: 'phone', name: r.name, sub: 'WhatsApp' + (c.text ? ' · “' + c.text + '”' : ''), actions: [{ label: 'WhatsApp\'ı aç', act: 'wa:' + r.number }, { label: 'Ara', act: 'call:' + r.number }] } };
       case 'openApp':
         r = findApp(c.app);
         if (!r.ok) return null; // uygulama değilse normal sohbete devam etsin
-        return { say: r.app + ' açılıyor.', run: function () { N.openApp(r.app); } };
+        return { say: r.app + ' açılıyor.', run: function () { N.openApp(r.app); },
+                 card: { type: 'phone', name: r.app, sub: 'Uygulama', actions: [{ label: 'Tekrar aç', act: 'app:' + r.app }] } };
       case 'route':
-        return { say: 'Rotayı hazırlıyorum: ' + c.destination + '.', run: function () { N.route(c.destination); } };
+        return { say: 'Rotayı hazırlıyorum: ' + c.destination + '.', run: function () { N.route(c.destination); },
+                 card: { type: 'phone', name: c.destination, sub: 'Haritalar · rota', actions: [{ label: 'Rotayı aç', act: 'route:' + c.destination }] } };
       case 'music':
-        return { say: 'YouTube Müzik\'te açıyorum: ' + c.query + '.', run: function () { N.music(c.query); } };
+        return { say: 'YouTube Müzik\'te açıyorum: ' + c.query + '.', run: function () { N.music(c.query); },
+                 card: { type: 'phone', name: c.query, sub: 'YouTube Müzik', actions: [{ label: 'Tekrar çal', act: 'music:' + c.query }] } };
     }
     return null;
   }
@@ -234,6 +239,8 @@
     available: native,
     on: on,
     parseCommand: parseCommand,
+    prepare: function (c) { return native ? prepare(c) : null; },
+    findContact: function (name) { return need() || tryNames(function (n) { return N.findContact(n); }, name); },
     call: function (who) { return need() || tryNames(function (n) { return N.call(n); }, who); },
     whatsapp: function (who, text) { return need() || tryNames(function (n) { return N.whatsapp(n, text || ''); }, who || ''); },
     openApp: function (name) { return need() || (function () { var f = findApp(name); return f.ok ? parse(N.openApp(f.app)) : f; })(); },
@@ -323,6 +330,8 @@
   // ==================================================================
   var waking = false;
   on('asil:wake', function () {
+    // Yalnızca Eon Finans ekranında: Aşil Talk'u aç. (Aşil sohbet ekranı kendi sesli modunu açar.)
+    if (!document.getElementById('eon-asil') || window.AsilChat) return;
     if (waking) return; waking = true;
     var t0 = Date.now(), clicked = false;
     (function step() {

@@ -16,7 +16,7 @@ import java.util.Locale
  * desteklemez. Bu sınıf ikisinin yerini telefonun kendi ses tanıma ve TTS motoruyla doldurur.
  * asil-bridge.js bu sınıfı tarayıcı API'si gibi gösterir, Aşil kodu değişmeden çalışır.
  */
-class NativeSpeech(private val act: MainActivity) : TextToSpeech.OnInitListener {
+class NativeSpeech(private val act: AsilWebActivity) : TextToSpeech.OnInitListener {
 
     private val tr = Locale("tr", "TR")
     private var recognizer: SpeechRecognizer? = null

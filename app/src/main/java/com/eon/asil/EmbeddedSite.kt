@@ -43,7 +43,9 @@ class EmbeddedSite(private val ctx: Context, val host: String) {
         val text = mime.startsWith("text/") || mime.endsWith("json") || mime.endsWith("javascript")
 
         return try {
-            var bytes = ctx.assets.open("eon/$rel").use { it.readBytes() }
+            // Aşil sohbet ekranı APK'nın kendi dosyalarından, Eon Finans ile aynı adreste (ortak veri)
+            val asset = if (rel.startsWith("asil-app/")) rel else "eon/$rel"
+            var bytes = ctx.assets.open(asset).use { it.readBytes() }
             if (rel == "sw.js") {
                 // Her yeni APK'da service worker önbelleği yenilensin (M1 motor önbelleği ayrı, korunur)
                 bytes = String(bytes, Charsets.UTF_8)

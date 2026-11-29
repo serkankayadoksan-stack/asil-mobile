@@ -26,14 +26,14 @@ object AuthStore {
     }
 
     /** WebView'in Basic auth isteği: kayıtlı parola varsa sessizce kullan, yoksa/yanlışsa sor. */
-    fun handle(act: MainActivity, handler: HttpAuthHandler) {
+    fun handle(act: AsilWebActivity, handler: HttpAuthHandler) {
         val p = pass(act)
         if (p != null && handler.useHttpAuthUsernamePassword()) { handler.proceed(user(act), p); return }
         if (p != null && !handler.useHttpAuthUsernamePassword()) clear(act) // önceki deneme yanlıştı
         ask(act, { u, pw -> handler.proceed(u, pw) }, { handler.cancel() })
     }
 
-    fun ask(act: MainActivity, ok: (String, String) -> Unit, cancel: () -> Unit) = act.runOnUiThread {
+    fun ask(act: AsilWebActivity, ok: (String, String) -> Unit, cancel: () -> Unit) = act.runOnUiThread {
         val pad = (20 * act.resources.displayMetrics.density).toInt()
         val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0) }
         val u = EditText(act).apply { setText(user(act)); hint = "Kullanıcı adı"; inputType = InputType.TYPE_CLASS_TEXT }
