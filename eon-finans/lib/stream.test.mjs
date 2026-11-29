@@ -35,3 +35,20 @@ test('v23.11 streamCleaner: yarım işaretler beklenir, 900 karakter sınırı',
  assert.equal(out,'A kalın metin son.');
  const l=streamCleaner(10);assert.equal(l.push('0123456789ABC'),'0123456789');assert.equal(l.push('DEF'),'');
 });
+
+test('v23.12 derin arama: browser_search açılır, akışsız, kota rezervi arama payı kadar büyük',async()=>{
+ let groqBody=null,units=[];const deltas=[];let started=0;
+ const chat=createChat({env,clock:()=>Date.parse('2026-11-29T12:00:00Z'),fetcher:async(url,opt)=>{
+  if(String(url).includes('upstash')){units.push(JSON.parse(opt.body).at(-1));return new Response('{"result":1}');}
+  groqBody=JSON.parse(opt.body);
+  return new Response(JSON.stringify({choices:[{message:{content:'AA\'ya göre dolar bugün 42 lira.'},finish_reason:'stop'}],usage:{prompt_tokens:3100,completion_tokens:80}}));
+ }});
+ const r=await chat.run({text:'bugün İstanbul hava durumu nasıl',history:[],search:true},{onStart(){started++;},onDelta(d){deltas.push(d);}});
+ assert.equal(r.status,200);assert.match(r.body.reply,/AA'ya göre/);
+ assert.deepEqual(groqBody.tools,[{type:'browser_search'}]);assert.equal(groqBody.tool_choice,'required');assert.equal(groqBody.stream,false);
+ assert.match(groqBody.messages[0].content,/Bugünün tarihi 2026-11-29/);
+ assert.equal(started,0);assert.equal(deltas.length,0);
+ const normal=createChat({env,fetcher:async(url,opt)=>{if(String(url).includes('upstash')){units.push(JSON.parse(opt.body).at(-1));return new Response('{"result":1}');}const b=JSON.parse(opt.body);assert.equal(b.tools,undefined);return new Response(JSON.stringify({choices:[{message:{content:'Tamam.'}}]}));}});
+ await normal.run({text:'bugün İstanbul hava durumu nasıl',history:[]});
+ assert.ok(Number(units[0])-Number(units[1])>=4000,'arama rezervi: '+units.join(','));
+});

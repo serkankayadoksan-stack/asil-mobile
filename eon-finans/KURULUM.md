@@ -21,3 +21,8 @@ Yayın sonrası /api/asil-chat/status?check=1 adresine giriş yapın (kullanıc�
 ## v23.4 — Kalıcı kaynak yapısı
 
 HTML `public/index.html`, stiller `public/assets/app.css` ve `public/assets/asil/*.css`, ana uygulama `public/assets/app.js`. Karakter, ortak gizlilik ve izin modülleri ayrı dosyalardır. Ana uygulamanın mevcut ortak sözcüksel kapsamı davranış değişikliği riskini azaltmak için korunur. API ve sunucu mantığı `api/`, `lib/` altında. Kaynak dosyaları artık derleme sırasında yamanmaz. `npm run prepare:assets` yalnızca mevcut M1 arşivini bütünlük doğrulaması ile açar. `npm test` kod testleri; `npm run test:browser` ayrı tarayıcı regresyonu. `npm run verify:migration` sadece v23.4 ilk taşıma için orijinal bayt düzeyinde eşdeğerlik kontrolü. Eski kaynak ve test zinciri Vercel dpl_95vbhkpBkHJcm9S9vA8c6ep7zkr2 içinde arşivlenmiştir. M1 ses testleri simüle edilen motorla çalışır; gerçek Android testi değildir.
+
+## v23.11–v23.12 (Aşil sunucu)
+- **Akışlı cevap:** istemci `{"stream":true}` + `Accept: application/x-ndjson` gönderirse cevap `{"d":…}` satırlarıyla akar, sonda `{"done":true,"reply":…}`. Eski istemciler için JSON yolu aynen çalışır. Ek ortam değişkeni gerekmez.
+- **Derin arama:** istemci `{"search":true}` gönderirse Groq'un yerleşik `browser_search` aracı açılır (yalnız `openai/gpt-oss-*`). Cevap akışsız gelir; kota rezervi `SEARCH_UNITS` (4000) kadar büyüktür. Günlük 180.000 birimle yaklaşık 25–35 arama yapılabilir; normal sohbet bundan payını alır.
+- Loglarda yine yalnızca sayılar var (`search:1` alanı eklendi).

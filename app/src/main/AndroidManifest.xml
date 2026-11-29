@@ -82,6 +82,19 @@
             </intent-filter>
         </activity>
 
+        <!-- Hızlı ayarlar kutucuğu: bildirim panelinden tek dokunuşla Aşil -->
+        <service
+            android:name=".AsilTileService"
+            android:exported="true"
+            android:label="Aşil"
+            android:icon="@drawable/ic_stat_asil"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="false" />
+        </service>
+
         <receiver android:name=".ReminderReceiver" android:exported="false" />
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>

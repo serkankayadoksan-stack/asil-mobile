@@ -41,6 +41,8 @@ export const ROUTES = [
   ['hatırlatmalarım neler', 'remind'], ['hatırlatmayı iptal et', 'remind'], ['hatırlatma kurabiliyor musun?', 'cloud'],
   ["annem dediğimde Ayşe Yılmaz'ı anla", 'alias'], ["Mehmet Kaya'yı ortak olarak kaydet", 'alias'], ['takma adlarım neler', 'alias'],
   ['yarın 5000 lira vergi ödemeyi hatırlat', 'remind'],
+  // Güncel bilgi (internet araması) → bulut
+  ['dolar bugün kaç lira', 'cloud'], ['bugün istanbul hava durumu', 'cloud'], ['son dakika haberler', 'cloud'],
   // --- nezaket / yardım (yerel, kotasız)
   ['konuşmayı bitir', 'bye'], ['Sohbeti kapat', 'bye'], ['bitir', 'bye'], ['kapat', 'bye'], ['görüşürüz', 'bye'], ['şimdilik bu kadar', 'bye'],
   ['tamam bitirelim', 'bye'], ['sesli modu kapat', 'bye'], ['hoşça kal Aşil', 'bye'],

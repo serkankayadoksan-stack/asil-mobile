@@ -127,6 +127,21 @@ class AsilBridge(private val act: AsilWebActivity) {
     /** Sohbet ekranı Eon Finans ayarını değiştirdi → finans ekranı bir sonraki açılışta yeniden yüklensin */
     @JavascriptInterface fun reloadFinance() { MainActivity.needsReload = true }
 
+    // ---- hızlı ayarlar kutucuğu: Android 13+ telefonda "ekle" penceresi açılır
+    @JavascriptInterface fun addTile(): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 33) return false
+        act.runOnUiThread {
+            try {
+                val sbm = act.getSystemService(android.app.StatusBarManager::class.java)
+                sbm.requestAddTileService(android.content.ComponentName(act, AsilTileService::class.java), "Aşil",
+                    android.graphics.drawable.Icon.createWithResource(act, R.drawable.ic_stat_asil), act.mainExecutor) { code ->
+                    act.emit("asil:tile", code.toString())
+                }
+            } catch (_: Exception) { act.emit("asil:tile", "-1") }
+        }
+        return true
+    }
+
     // ---- hatırlatma ve alarm (telefonda saklanır)
     @JavascriptInterface fun addReminder(at: Double, text: String?): String = Reminders.add(act, at.toLong(), text ?: "")
     @JavascriptInterface fun listReminders(): String = Reminders.list(act)

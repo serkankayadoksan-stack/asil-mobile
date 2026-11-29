@@ -35,6 +35,7 @@ function providerRetryAfter(headers,now){const value=headers?.get('retry-after')
 // v23.9: Kota birimi gerçek token kullanımına yakın tahmin edilir. Türkçe UTF-8'de 1 token ≈ 3–4 bayt;
 // eski formül (bayt + rezerv) kullanımı ~3 kat fazla sayıyordu ve sistem mesajı tek başına dakikalık sınırın üçte birini tüketiyordu.
 export const BYTES_PER_UNIT=3;
+export const SEARCH_UNITS=4000;   // internet araması: sonuçlar isteme eklenir (gözlenen ~2-5 bin token)
 export function estimateUnits(messages,max){return Math.ceil(Buffer.byteLength(JSON.stringify(messages),'utf8')/BYTES_PER_UNIT)+max;}
 // Ölçüm logu: yalnızca sayılar. Mesaj içeriği, kullanıcı bilgisi veya başlıklar asla yazılmaz.
 const num=v=>Number.isFinite(Number(v))&&v!==null&&v!==''?Number(v):null;
@@ -79,10 +80,16 @@ export function createChat({env=process.env,fetcher=fetch,clock=Date.now}={}){
  }
  return {status:()=>({enabled:enabled()}),async run(body,io={}){
  if(!enabled())return {status:503,body:{error:'disabled'}};const messages=validate(body);if(!messages)return {status:400,body:{error:'private_or_invalid'}};
- const effort=mode(body.text),max=effort==='medium'?1024:640;
- const reserved=await reserve(messages,max);if(reserved===null)return {status:503,body:{error:'quota_unavailable'}};if(!reserved.allowed)return quota('redis',reserved.reason,reserved.retryAfterSeconds);
- const streaming=typeof io.onDelta==='function';
- try{const r=await fetcher('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+env.GROQ_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,messages,max_completion_tokens:max,reasoning_effort:effort,include_reasoning:false,temperature:0.6,stream:streaming}),signal:AbortSignal.timeout(streaming?25000:14000)});if(r.status===429){usageLog({event:'quota',source:'groq',reason:'provider_rate_limit',units:reserved.units,max,remaining_tokens:r.headers?.get?.('x-ratelimit-remaining-tokens'),remaining_requests:r.headers?.get?.('x-ratelimit-remaining-requests')});return quota('groq','provider_rate_limit',providerRetryAfter(r.headers,clock()));}if(!r.ok)return {status:502,body:{error:'upstream'}};
+ // v23.12 derin arama: istemci {search:true} gönderirse Groq'un yerleşik internet araması (browser_search) açılır.
+ // Arama sonuçları istem tokenlarını büyüttüğü için kota rezervi SEARCH_UNITS kadar fazladır; cevap tek parça (akışsız) döner.
+ const search=body.search===true;
+ if(search)messages[0]={role:'system',content:messages[0].content+' Bugünün tarihi '+new Date(clock()).toISOString().slice(0,10)+'. Güncel bilgi için internette ara; sonucu 2-4 kısa cümleyle, sesli okunacak şekilde ver, bağlantı/URL yazma, en güvenilir kaynağın adını kısaca söyle (ör. "AA\'ya göre"). Bulamazsan uydurma, bulamadığını söyle.'};
+ const effort=search?'low':mode(body.text),max=search?1024:effort==='medium'?1024:640;
+ const reserved=await reserve(messages,max+(search?SEARCH_UNITS:0));if(reserved===null)return {status:503,body:{error:'quota_unavailable'}};if(!reserved.allowed)return quota('redis',reserved.reason,reserved.retryAfterSeconds);
+ const streaming=typeof io.onDelta==='function'&&!search;
+ const payload={model:MODEL,messages,max_completion_tokens:max,reasoning_effort:effort,include_reasoning:false,temperature:0.6,stream:streaming};
+ if(search){payload.tools=[{type:'browser_search'}];payload.tool_choice='required';}
+ try{const r=await fetcher('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+env.GROQ_API_KEY,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(streaming?25000:search?28000:14000)});if(r.status===429){usageLog({event:'quota',source:'groq',reason:'provider_rate_limit',units:reserved.units,max,remaining_tokens:r.headers?.get?.('x-ratelimit-remaining-tokens'),remaining_requests:r.headers?.get?.('x-ratelimit-remaining-requests')});return quota('groq','provider_rate_limit',providerRetryAfter(r.headers,clock()));}if(!r.ok)return {status:502,body:{error:'upstream'}};
  if(streaming){
   if(!r.body)return {status:502,body:{error:'upstream'}};
   io.onStart?.();
@@ -94,6 +101,6 @@ export function createChat({env=process.env,fetcher=fetch,clock=Date.now}={}){
   return {status:200,body:{reply}};
  }
  const data=await r.json(),reply=cleanReply(data.choices?.[0]?.message?.content);
-usageLog({event:'ok',units:reserved.units,max,prompt_tokens:data.usage?.prompt_tokens,completion_tokens:data.usage?.completion_tokens,finish:typeof data.choices?.[0]?.finish_reason==='string'?data.choices[0].finish_reason:null,remaining_tokens:r.headers?.get?.('x-ratelimit-remaining-tokens'),remaining_requests:r.headers?.get?.('x-ratelimit-remaining-requests')});if(!reply)return {status:502,body:{error:'empty'}};return {status:200,body:{reply}};}catch{return {status:503,body:{error:'unavailable'}};}
+usageLog({event:'ok',search:search?1:0,units:reserved.units,max,prompt_tokens:data.usage?.prompt_tokens,completion_tokens:data.usage?.completion_tokens,finish:typeof data.choices?.[0]?.finish_reason==='string'?data.choices[0].finish_reason:null,remaining_tokens:r.headers?.get?.('x-ratelimit-remaining-tokens'),remaining_requests:r.headers?.get?.('x-ratelimit-remaining-requests')});if(!reply)return {status:502,body:{error:'empty'}};return {status:200,body:{reply}};}catch{return {status:503,body:{error:'unavailable'}};}
  }};
 }

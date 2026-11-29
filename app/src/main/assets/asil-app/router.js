@@ -78,7 +78,9 @@
     if (FIN_CONTROL.test(t)) return { kind: 'fin-control', ask: YESNO.test(t) };
     if (CAN_DELETE.test(t)) return { kind: 'can-delete' };
     // Önceki finans sorusunun takibi ("Peki geçen ay?", "Ofisin?", "ve market?") yarım cümle kuralından önce gelir
-    var fa = F && F.answer(raw, { storage: deps.storage, context: deps.finCtx, now: deps.now });
+    // Döviz/altın/borsa soruları kişisel finans değil, güncel bilgi (internet araması) → finans motoruna gitmez
+    var market = /(?:^|\s)(?:dolar|euro|avro|sterlin|altın|bitcoin|borsa|bist|döviz|kur(?:u|lar)?)(?=$|[\s.,?!'’])/.test(t) && !/harca|gider|gelir|kayıt|ödeme|ödedim|fatura|kira|aldım/.test(t);
+    var fa = !market && F && F.answer(raw, { storage: deps.storage, context: deps.finCtx, now: deps.now });
     if (fa && fa.follow) return { kind: 'finance', text: raw };
     // Yarım cümle finans kelimesi içerse bile ("için bir gider") cevaplanmaz, tekrar sorulur
     if (fragment(raw)) return { kind: 'fragment' };

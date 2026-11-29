@@ -137,7 +137,7 @@
     requestAnimationFrame(function () { thread.scrollTo({ top: thread.scrollHeight, behavior: instant ? 'auto' : 'smooth' }); });
   }
 
-  var SRC = { phone: 'Telefon', finance: 'Finans · telefonda', contacts: 'Rehber · telefonda', cloud: 'Yapay zekâ', local: 'Aşil' };
+  var SRC = { phone: 'Telefon', finance: 'Finans · telefonda', contacts: 'Rehber · telefonda', cloud: 'Yapay zekâ', web: 'İnternet araması', local: 'Aşil' };
   var IC = {
     copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>',
     speak: '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
@@ -238,7 +238,7 @@
     if (idx >= 0) state.cur.messages[idx] = msg;
     pending.replaceWith(msgEl(msg)); scrollDown();
     state.busy = false; setSub(); save();
-    if (window.AsilMetrics) AsilMetrics.turn(r.src === 'cloud' ? 'cloud' : (r.src || 'local'), !!fromVoice);
+    if (window.AsilMetrics) AsilMetrics.turn((r.src === 'cloud' || r.src === 'web') ? 'cloud' : (r.src || 'local'), !!fromVoice);
     // Akışla gelen cevap cümle cümle zaten okunuyor (r.spoken) → tekrar okuma, sıranın bitmesini bekle
     var said = function () { return (r.spoken && q ? q.done : speak(r.text)).then(function () { if (activeQ === q) activeQ = null; }); };
     if (r.run) {
@@ -526,7 +526,7 @@
   function cloudHistory() {
     var pairs = [];
     (state.cur ? state.cur.messages : []).forEach(function (m) {
-      if (m.role === 'asil' && m.src === 'cloud' && m.q && m.text) pairs.push([m.q.slice(0, 300), m.text.slice(0, 900)]);
+      if (m.role === 'asil' && (m.src === 'cloud' || m.src === 'web') && m.q && m.text) pairs.push([m.q.slice(0, 300), m.text.slice(0, 900)]);
     });
     // Kota için: en fazla son 2 tam çift ve ~1.200 bayt (en eski çift önce düşer)
     var out = [];
@@ -613,6 +613,10 @@
     return { text: text, src: 'cloud', cloudPair: true, spoken: !!(split && ctx.q.count) };
   }
 
+  // Derin arama: güncel bilgi isteyen sorular Groq'un internet aramasıyla cevaplanır (kota payı büyük, günde ~20 civarı)
+  var SEARCH = /(?:^|\s)(?:araştır|derin ara|internette ara|internetten (?:bak|ara|bul)|web'?de ara|google'?la|güncel|son dakika|haber(?:ler|leri|lerde)?|gündem|dolar|euro|avro|sterlin|gram altın|altın fiyat|çeyrek altın|bitcoin|borsa|bist|hava durumu|hava nasıl|yağmur yağacak|kar yağacak|maç(?:ı|ın)? (?:kaç|sonu|skor|ne zaman)|skor|kim kazandı|deprem|vizyonda|nöbetçi eczane|trafik durumu|benzin fiyat|akaryakıt fiyat)(?=$|[\s.,?!'’])/i;
+  function wantsSearch(t) { return SEARCH.test(String(t || '').toLocaleLowerCase('tr-TR')); }
+
   async function cloud(text, gate) {
     gate = gate || window.AsilRouter.classify(text, { skipPhone: true }).kind;
     if (gate === 'toolong') return { text: 'Bu mesaj yapay zekâ için çok uzun{ A}. Biraz kısaltır mısın?', src: 'local' };
@@ -620,7 +624,7 @@
       return { text: 'Bu mesaj özel ya da finansal bilgi içeriyor olabilir; dış yapay zekâya göndermiyorum{ A}. Finans sorularını "bu ay ne harcadım" gibi sorarsan telefondaki kayıtlardan cevaplarım.', src: 'local' };
     if (gate === 'fragment') return { text: 'Cümlen yarım kaldı galiba{ A}. Tekrar söyler misin?', src: 'local' };
     if (!cloudAllowed())
-      return { text: 'Genel sorular için bulut yapay zekâyı (Groq) kullanıyorum. Telefon, rehber ve finans bilgilerin gönderilmez; sadece bu soruyu ve önceki genel sohbeti gönderirim. İzin verir misin?',
+      return { text: 'Genel sorular için bulut yapay zekâyı (Groq) kullanıyorum. Telefon, rehber ve finans bilgilerin gönderilmez; sadece bu soruyu ve önceki genel sohbeti gönderirim. Güncel sorularda (hava, döviz, haber) soru internet aramasına da gider. İzin verir misin?',
         src: 'local', card: { type: 'action', title: 'Bulut sohbet izni', button: 'İzin ver ve gönder', action: 'allowCloud', retry: text } };
     if (state.quotaUntil > Date.now()) {
       return { text: 'Yapay zekâ kullanım sınırı ' + Math.ceil((state.quotaUntil - Date.now()) / 1000) + ' saniye sonra yenilenecek{ A}. Telefon ve finans işleri çalışmaya devam ediyor.', src: 'local' };
@@ -629,7 +633,9 @@
     var ctx = live, wantStream = !!(ctx && window.ReadableStream && window.TextDecoder);
     try {
       var payload = { text: text, history: cloudHistory(), preferences: { length: 'normal', tone: 'normal', noAddress: true } };
+      var search = wantsSearch(text);
       if (wantStream) payload.stream = true;
+      if (search) { payload.search = true; setSub('İnternette arıyor…'); if (state.voice) $('vstate').textContent = 'İnternette arıyorum…'; clearTimeout(timer); timer = setTimeout(function () { ctl.abort(); }, 32000); }
       var r = await fetch('/api/asil-chat', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store', signal: ctl.signal,
         headers: wantStream ? { 'Content-Type': 'application/json', 'Accept': 'application/x-ndjson' } : { 'Content-Type': 'application/json' },
@@ -661,7 +667,7 @@
       }
       var p = await r.json();   // eski sunucu: tek parça JSON
       if (typeof p.reply !== 'string' || !p.reply.trim()) throw new Error('empty');
-      return { text: p.reply.trim().slice(0, 900), src: 'cloud', cloudPair: true };
+      return { text: p.reply.trim().slice(0, 900), src: search ? 'web' : 'cloud', cloudPair: true };
     } catch (e) {
       return { text: navigator.onLine === false ? 'İnternet yok{ A}. Telefon ve finans işleri çalışıyor; genel sohbet için internet gerekiyor.' : 'Yapay zekâya şu an ulaşamadım{ A}. Biraz sonra tekrar dener misin?', src: 'local' };
     } finally { clearTimeout(timer); }
@@ -684,6 +690,7 @@
   function speak(text) {
     // Cevabın TAMAMI okunur (sunucu zaten en fazla 900 karakter döner); eskiden 600'de kesiliyordu
     var t = plain(text).slice(0, 3000);
+    spokenNow = (spokenNow + ' ' + t).slice(-1200);   // bu turda okunanlar (cümle cümle okumada öncekiler de)
     if (voicePref() !== 'm1' || m1Failed || !window.AsilM1) return speakAndroid(t);
     return (async function () {
       var startedAt = turnEndAt; turnEndAt = 0;
@@ -807,12 +814,16 @@
     if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) { toast('Bu cihazda ses tanıma yok'); return; }
     state.voice = true; $('voice').hidden = false; paintAsr();
     // ChatGPT ses modu gibi: kullanıcı "Bitir"e basana kadar açık kalır; yalnızca 1 dk hiç konuşma olmazsa kapanır
-    var SILENCE_CLOSE_MS = 60000, quietSince = Date.now();
+    var SILENCE_CLOSE_MS = 60000, quietSince = Date.now(), carry = null;
     while (state.voice) {
-      $('vstate').textContent = Date.now() - quietSince > 12000 ? 'Dinliyorum… (bitirmek için Bitir)' : 'Dinliyorum…';
-      $('vtext').textContent = ''; $('vring').classList.add('listen'); setCat('idle');
-      var r = await listenTurn(function (p) { $('vtext').textContent = p; });
-      $('vring').classList.remove('listen');
+      var r;
+      if (carry) { r = { text: carry }; carry = null; }   // Aşil konuşurken araya girilen cümle
+      else {
+        $('vstate').textContent = Date.now() - quietSince > 12000 ? 'Dinliyorum… (bitirmek için Bitir)' : 'Dinliyorum…';
+        $('vtext').textContent = ''; $('vring').classList.add('listen'); setCat('idle');
+        r = await listenTurn(function (p) { $('vtext').textContent = p; });
+        $('vring').classList.remove('listen');
+      }
       if (!state.voice || r.stale) break;
       if (!r.text) {
         if (r.error === 'not-allowed' || r.error === 'offline-unavailable' || r.error === 'language-unavailable') { asrError(r.error); break; }
@@ -822,13 +833,52 @@
       }
       $('vtext').textContent = r.text; $('vstate').textContent = 'Düşünüyor…'; setCat('think');
       var bye = window.AsilRouter.isBye(r.text);   // "konuşmayı bitir", "kapat", "görüşürüz", "bu kadar" …
-      $('vstate').textContent = 'Konuşuyor… (kesmek için Aşil\'e dokun)';
-      await handle(r.text, true);
+      $('vstate').textContent = bargeOn() ? 'Konuşuyor… (araya girebilirsin)' : 'Konuşuyor… (kesmek için Aşil\'e dokun)';
+      var hp = handle(r.text, true);
+      if (bargeOn() && !bye) { var got = await bargeDuring(hp); if (got) carry = got; }
+      else await hp;
       quietSince = Date.now();
       if (bye) break;
     }
     endVoice();
   }
+  // ---- Otomatik araya girme (deneysel, Ayarlar'dan açılır): Aşil konuşurken mikrofon da dinler;
+  // kullanıcı Aşil'in kendi sözü olmayan en az 2 kelime söylerse ses susar ve o cümle yeni tur olur.
+  function bargeOn() { try { return localStorage.getItem('asil.chat.barge') === '1'; } catch (e) { return false; } }
+  var spokenNow = '';   // şu an okunan metin (yankı ayıklama için)
+  function foldW(t) { return String(t || '').toLocaleLowerCase('tr-TR').replace(/[^a-zçğıöşü0-9\s]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 1; }); }
+  /** Mikrofonun duyduğu, Aşil'in kendi sesinin yankısı mı? (kelimelerin çoğu okunan metinde geçiyorsa evet) */
+  function isEcho(heard) {
+    var h = foldW(heard), s = foldW(spokenNow); if (!h.length) return true; if (!s.length) return false;
+    var hit = h.filter(function (w) { return s.some(function (x) { return x === w || x.indexOf(w) === 0 && w.length >= 4; }); }).length;
+    return hit / h.length >= 0.6;
+  }
+  async function bargeDuring(hp) {
+    var done = false; hp.then(function () { done = true; });
+    spokenNow = '';
+    var wait = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
+    while (!done && state.voice) {
+      if (!speaking) { await Promise.race([hp, wait(150)]); continue; }   // ses başlayana kadar bekle
+      await wait(400);                                                    // kendi cümlemizin kuyruğunu duymamak için
+      if (done || !speaking) continue;
+      var cut = false;
+      var r = await Promise.race([
+        listenTurn(function (p) {
+          if (cut || foldW(p).length < 2 || isEcho(p)) return;
+          cut = true;
+          if (activeQ) activeQ.stop(); else if (speaking) speaking.stop();
+          $('vstate').textContent = 'Dinliyorum…'; $('vtext').textContent = p; $('vring').classList.add('listen');
+        }),
+        hp.then(function () { return cut ? new Promise(function () {}) : 'done'; })   // kesilmediyse konuşma bitince dinlemeyi bırak
+      ]);
+      if (r === 'done') { stopListening(); break; }
+      $('vring').classList.remove('listen');
+      if (cut && r && r.text && !isEcho(r.text)) { await hp; return r.text; }
+    }
+    await hp;
+    return null;
+  }
+
   function endVoice() {
     state.voice = false; stopListening(); if (activeQ) activeQ.stop(); if (speaking) speaking.stop(); else stopSpeaking();
     $('voice').hidden = true; setCat('idle');
@@ -919,6 +969,7 @@
     h += '<div class="srow"><div class="l">Güç tuşuyla aç<small>' + (assistant ? 'Açık: güç tuşuna uzun bas → Aşil' : 'Dijital asistan olarak Aşil\'i seç') + '</small></div>' +
       '<button class="sbtn" data-set="assistant">' + (assistant ? 'Ayarlar' : 'Ayarla') + '</button></div>';
     if (!assistant) h += '<ol class="steps"><li>Açılan ekranda <b>Dijital asistan uygulaması</b> → <b>Aşil</b>.</li><li>Ayarlar → Ek ayarlar → Hareket kısayolları → <b>Dijital asistanı başlat</b> → Güç tuşu.</li></ol>';
+    if (native && N.addTile) h += '<div class="srow"><div class="l">Hızlı ayarlar kutucuğu<small>Bildirim panelinden tek dokunuşla sesli Aşil</small></div><button class="sbtn" data-set="tile">Ekle</button></div>';
     h += '<div class="srow"><div class="l">“Hey Aşil”<small>Arka planda dinler, telefon içinde çalışır</small></div><button class="sw' + (wake ? ' on' : '') + '" data-set="wake" aria-label="Hey Aşil"></button></div>';
     h += '<div class="srow"><div class="l">Arka plandan açılma<small>' + (overlay ? 'İzin verildi' : '"Hey Aşil" deyince ekranı açabilmesi için') + '</small></div>' +
       (overlay ? '' : '<button class="sbtn" data-set="overlay">İzin ver</button>') + '</div>';
@@ -927,6 +978,8 @@
     h += '<div class="srow"><div class="l">Sadece cihazda ses tanı<small>' + (asr.onDeviceAvailable ? 'Bu telefonda cihaz içi tanıma var' : 'Cihaz içi tanıma bulunamadı; açarsan sesli giriş kapanır, yazarak sorarsın') + '</small></div>' +
       '<button class="sw' + (asr.strict ? ' on' : '') + '" data-set="asrStrict" aria-label="Sadece cihazda ses tanı"></button></div>';
     if (native && !asr.onDeviceAvailable) h += '<ol class="steps"><li>Sesin internete gitmemesi için: <b>Google</b> uygulaması → profil resmi → <b>Ayarlar</b> → <b>Ses</b> (veya Google Asistan → Diller) → <b>Çevrimdışı konuşma tanıma</b> → <b>Türkçe</b>\'yi indir.</li><li>Aşil zaten "önce çevrimdışı" ister; paket inince Google sesi telefonda tanır.</li></ol>';
+    h += '<div class="srow"><div class="l">Araya girme (deneysel)<small>Aşil konuşurken sen konuşmaya başlarsan susar ve seni dinler. Hoparlörde yankı yaparsa kapat.</small></div>' +
+      '<button class="sw' + (bargeOn() ? ' on' : '') + '" data-set="barge" aria-label="Araya girme"></button></div>';
     var vp = voicePref();
     h += '<div class="srow"><div class="l">Aşil\'in sesi<small>M1: Eon Finans\'taki erkek ses (önce Aşil Talk\'ta kurulmalı)</small></div><select data-set="voice">' +
       '<option value="m1"' + (vp === 'm1' ? ' selected' : '') + '>M1 · Eon Finans sesi</option>' +
@@ -954,6 +1007,11 @@
     if (k === 'wake') { var on = !el.classList.contains('on'); el.classList.toggle('on', on); if (native) N.setWakeEnabled(on); return; }
     if (k === 'overlay') { if (native) N.requestOpenFromBackground(); return; }
     if (k === 'cloud') { var c = !el.classList.contains('on'); el.classList.toggle('on', c); try { localStorage.setItem('asil.chat.cloud', c ? '1' : '0'); } catch (e) {} return; }
+    if (k === 'barge') { var bg = !el.classList.contains('on'); el.classList.toggle('on', bg); try { localStorage.setItem('asil.chat.barge', bg ? '1' : '0'); } catch (e) {} return; }
+    if (k === 'tile') {
+      if (!N.addTile()) toast('Bildirim panelini aşağı çek → kalem simgesi → "Aşil" kutucuğunu sürükle');
+      return;
+    }
     if (k === 'asrStrict') { var st = !el.classList.contains('on'); el.classList.toggle('on', st); if (native && N.setAsrStrict) N.setAsrStrict(st); return; }
     if (k === 'mcopy') { var info = native && N.asrInfo ? parse(N.asrInfo()) : {}; copy(AsilMetrics.report({ apk: native ? N.version() : 'web', asr: (info.onDeviceAvailable ? 'cihaz içi var' : 'cihaz içi yok') + (info.strict ? ', sadece cihazda' : '') })); return; }
     if (k === 'mreset') { AsilMetrics.reset(); openSettings(); toast('Ölçüm sıfırlandı'); return; }
@@ -1038,6 +1096,7 @@
     }
   });
 
+  P.on('asil:tile', function (code) { toast(code === '2' ? 'Aşil kutucuğu eklendi' : code === '1' ? 'Kutucuk zaten ekli' : 'Kutucuk eklenmedi'); });
   P.on('asil:wake', function () { ready.then(function () { applyLock(); voiceMode(); }); });
   P.on('asil:assist', function () { ready.then(function () { applyLock(); voiceMode(); }); });
   P.on('asil:unlocked', function () { applyLock(); toast('Kilit açıldı'); });
