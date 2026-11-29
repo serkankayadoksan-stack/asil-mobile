@@ -104,7 +104,7 @@ class NativeSpeech(private val act: AsilWebActivity) : TextToSpeech.OnInitListen
 
     fun onDeviceAvailable(): Boolean = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(act)
 
-    fun listen(lang: String) = act.runOnUiThread {
+    fun listen(lang: String) { act.runOnUiThread {
         lastLang = lang.ifBlank { "tr-TR" }
         WakeWordService.instance?.pause()
         if (ttsReady) tts.stop()
@@ -132,7 +132,7 @@ class NativeSpeech(private val act: AsilWebActivity) : TextToSpeech.OnInitListen
         mode = if (onDev) "device" else "system"
         listening = true
         act.emit("asil:speech-mode", JSONObject.quote(mode))
-    }
+    } }
 
     fun asrInfo(): String = JSONObject()
         .put("onDeviceAvailable", onDeviceAvailable())
