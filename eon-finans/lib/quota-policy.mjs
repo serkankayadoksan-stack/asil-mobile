@@ -1,5 +1,5 @@
 // Fixed UTC day and epoch-minute buckets. Preserve v22 Redis keys and counters.
-export const QUOTA_LIMITS=Object.freeze({dailyRequests:120,dailyUnits:120000,minuteRequests:10,minuteUnits:7200});
+export const QUOTA_LIMITS=Object.freeze({dailyRequests:120,dailyUnits:180000,minuteRequests:10,minuteUnits:7200});
 const L=QUOTA_LIMITS;
 export const QUOTA_LUA=[
 "local dc=tonumber(redis.call('GET',KEYS[1]) or '0')",

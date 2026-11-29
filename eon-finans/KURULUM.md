@@ -11,7 +11,7 @@ Node 22.x; Vercel Framework Other, output public. Mevcut build komutu korunur. V
 REDIS_URL eski TCP yöntemi içindir ve artık okunmaz. REST'e geçerken aynı veritabanını kullanın; sayaç anahtarları değiştirilmemiştir. Yeni ücretli kaynak açmayın.
 ## Kota politikası
 Tek kaynak: lib/quota-policy.mjs (QUOTA_LIMITS). Sabit UTC gün ve epoch dakika dilimleri:
-- Günlük 120 istek / 120000 tahmini birim.
+- Günlük 120 istek / 180000 tahmini birim (v23.9: birim ≈ token = ceil(bayt/3) + çıktı rezervi; Groq ücretsiz plan 200.000 token/gün altında).
 - Dakikalık 10 istek / 7200 tahmini birim.
 Tahmini birim = JSON mesajlarının UTF-8 bayt sayısı + maksimum yanıt token sınırı; gerçek Groq token sayısı değildir. EVAL atomik rezervasyon yapar, Redis başarısızsa Groq çağrılmaz. Groq ayrıca kendi sınırını uygular.
 ## Doğrulama
