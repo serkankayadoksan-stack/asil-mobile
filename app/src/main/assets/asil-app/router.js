@@ -31,6 +31,10 @@
   var DEMO_HIDE = /örnek\s+(?:veri|kayıt|data)\S*.*(?:sil|gizle|kaldır|temizle|kapat|yok et|çıkar)/;
   var DEMO_SHOW = /örnek\s+(?:veri|kayıt|data)\S*.*(?:göster|geri getir|geri aç|aç)/;
   var FIN_CONTROL = /müdahale edebil|(?:finans|eon finans)\S*(?:\s+\S+){0,3}\s+(?:müdahale|yönet|kontrol ed|değiştir|düzenle|kayıt ekleyebil|ekleyebil|silebil|kayıt girebil)/;
+  // Evet/hayır sorusu mu? ("silebilir misin", "silebiliyor musun", "yapabilir mi") → önce evet/hayır, sonra onay
+  var YESNO = /(?:abil|ebil)(?:ir|iyor)\s*(?:mi|mı|mu|mü)(?:sin|sın|sun|sün)?\b|(?:abil|ebil)(?:ir|iyor)\s*(?:misin|mısın|musun|müsün)|\s(?:mi|mı|mu|mü)(?:sin|sın|sun|sün)?\s*\??$/;
+  // Nesnesiz ya da gerçek kayıt silme sorusu
+  var CAN_DELETE = /(?:kayıt|kayıtları|kayıtlarımı|verileri|verilerimi|harcamaları|harcamayı|gideri|geliri)?\s*(?:sil|silebil|kaldırabil)\S*\s*(?:mi|mı|mu|mü|misin|mısın|musun|müsün)/;
   var THANKS = /^(teşekkür(ler| ederim)?|sağ ?ol(un)?|eyvallah|çok sağ ?ol)[.! ]*$/;
   var HELLO = /^(merhaba|selam|selamün aleyküm|günaydın|iyi akşamlar|hey aşil|aşil)[.!, ]*$/;
   // "Nelere ulaşıyorsun / erişebiliyorsun / yeteneklerin ne" → Aşil kendi yeteneklerini anlatır (bulut bilmez, yanlış cevap verir)
@@ -56,9 +60,10 @@
     }
     var who = contactQuery(raw);
     if (who) return { kind: 'contacts', who: who };
-    if (DEMO_HIDE.test(t)) return { kind: 'demo-hide' };
-    if (DEMO_SHOW.test(t)) return { kind: 'demo-show' };
-    if (FIN_CONTROL.test(t)) return { kind: 'fin-control' };
+    if (DEMO_HIDE.test(t)) return { kind: 'demo-hide', ask: YESNO.test(t) };
+    if (DEMO_SHOW.test(t)) return { kind: 'demo-show', ask: YESNO.test(t) };
+    if (FIN_CONTROL.test(t)) return { kind: 'fin-control', ask: YESNO.test(t) };
+    if (CAN_DELETE.test(t)) return { kind: 'can-delete' };
     // Önceki finans sorusunun takibi ("Peki geçen ay?", "Ofisin?", "ve market?") yarım cümle kuralından önce gelir
     var fa = F && F.answer(raw, { storage: deps.storage, context: deps.finCtx, now: deps.now });
     if (fa && fa.follow) return { kind: 'finance', text: raw };
@@ -68,9 +73,8 @@
     if (Q && Q.answer(raw, { now: deps.now })) return { kind: 'quick', text: raw };
     if (fa) return { kind: 'finance', text: raw };
     if (BYE.test(t)) return { kind: 'bye' };
-    if (DEMO_HIDE.test(t)) return { kind: 'demo-hide' };
-    if (DEMO_SHOW.test(t)) return { kind: 'demo-show' };
-    if (FIN_CONTROL.test(t)) return { kind: 'fin-control' };
+    if (/^(vazgeç|vazgeçtim|iptal|hayır|boş ver|gerek yok)[.!]?$/.test(t)) return { kind: 'cancel' };
+
     if (THANKS.test(t)) return { kind: 'thanks' };
     if (HELLO.test(t)) return { kind: 'hello' };
     if (HELP.test(t)) return { kind: 'help' };

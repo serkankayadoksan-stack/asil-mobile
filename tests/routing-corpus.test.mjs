@@ -15,6 +15,13 @@ for (const f of ['eon-finans/public/assets/asil/privacy.js', 'eon-finans/public/
 }
 const R = ctx.AsilRouter, VF = ctx.ASILVoiceFlow;
 
+test('evet/hayır sorusu ile emir ayrılır', () => {
+  assert.equal(R.classify('finans örnek verilerini silebilir misin').ask, true);
+  assert.equal(R.classify('örnek verileri silebiliyor musun').ask, true);
+  assert.equal(R.classify('örnek verileri gizle').ask, false);
+  assert.equal(R.classify('finans programına müdahale edebiliyor musun').ask, true);
+});
+
 test('test seti en az 100 örnek', () => assert.ok(ROUTES.length + TURN_END.length >= 100));
 
 for (const [text, kind] of ROUTES) {

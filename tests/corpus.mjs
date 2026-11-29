@@ -26,7 +26,8 @@ export const ROUTES = [
   // --- rehber
   ["Ahmet'in numarası ne", 'contacts'], ['annemin telefonu', 'contacts'], ["Mehmet'in telefon numarası", 'contacts'], ['Ali numarasını ver', 'contacts'],
   // --- Eon Finans yönetimi (kayıt sorgusu değil)
-  ['finans örnek verilerini silebilir misin', 'demo-hide'], ['örnek verileri gizle', 'demo-hide'], ['Örnek kayıtları kaldır', 'demo-hide'],
+  ['finans örnek verilerini silebilir misin', 'demo-hide'], ['silebiliyor musun', 'can-delete'], ['kayıtlarımı silebilir misin', 'can-delete'],
+  ['vazgeç', 'cancel'], ['hayır', 'cancel'], ['örnek verileri gizle', 'demo-hide'], ['Örnek kayıtları kaldır', 'demo-hide'],
   ['örnek verileri tekrar göster', 'demo-show'],
   ['finans programına müdahale edebiliyorsun değil mi', 'fin-control'], ['Eon Finansı yönetebilir misin', 'fin-control'],
   ['finansa kayıt ekleyebilir misin', 'fin-control'],

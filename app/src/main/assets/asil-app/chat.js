@@ -293,18 +293,28 @@
       }
       case 'quick': { var qa = window.AsilQuick.answer(k.text || text); if (qa) return { text: qa.text, src: 'local' }; return cloud(text); }
       case 'bye': return { text: 'Görüşürüz{ A}.', src: 'local' };
+      case 'cancel': return { text: 'Tamam{ A}, bir şey yapmadım.', src: 'local' };
       case 'demo-hide': case 'demo-show': {
         if (locked) return lockReply('Finans');
         var hide = k.kind === 'demo-hide', real = F.load ? F.load() : null;
         if (real && (real.tx.length || real.bills.length || real.plans.length))
           return { text: 'Eon Finans\'ta artık kendi kayıtların var, örnek veriler zaten gösterilmiyor{ A}.', src: 'finance' };
+        if (k.ask) {   // soru: önce evet, sonra onay iste (sormadan yapma)
+          return { src: 'finance', text: hide ? 'Evet, silebilirim{ A}. Eon Finans\'taki örnek verileri gizleyeyim mi? Gerçek kayıtlarına dokunmam.'
+                                              : 'Evet{ A}. Örnek verileri tekrar göstereyim mi?',
+            card: { type: 'action', title: 'Onay', actions: [{ label: hide ? 'Evet, gizle' : 'Evet, göster', act: 'say:' + (hide ? 'Örnek verileri gizle' : 'Örnek verileri göster') }, { label: 'Hayır', act: 'say:Vazgeç' }] } };
+        }
         if (!setFinancePref('examplesHidden', hide)) return { text: 'Ayarı kaydedemedim{ A}. Eon Finans\'ı açıp üstteki "Gizle"ye dokunabilirsin.', src: 'finance' };
         return { text: hide ? 'Örnek verileri gizledim{ A}. Gerçek kaydın yok, o yüzden finans ekranı boş görünecek; ilk kaydı eklediğinde dolacak.'
                             : 'Örnek verileri tekrar gösteriyorum{ A}.', src: 'finance',
           card: { type: 'action', title: 'Eon Finans', actions: [{ label: 'Finans ekranını aç', act: 'openFinance' }] } };
       }
+      case 'can-delete':
+        return { src: 'local', text: 'Hayır{ A}, gerçek kayıtlarını şu an silemem; bunu güvenlik için onaylı adımlarla sonra ekleyeceğim. ' +
+          'Silebildiğim tek şey Eon Finans\'taki örnek veriler ("örnek verileri gizle"). Bir kaydı silmek için Eon Finans\'ta kayda dokunup Sil\'i kullanabilirsin.',
+          card: { type: 'action', title: 'Eon Finans', actions: [{ label: 'Finans ekranını aç', act: 'openFinance' }] } };
       case 'fin-control':
-        return { src: 'local', text: 'Eon Finans\'ta şunları yapabiliyorum{ A}:\n' +
+        return { src: 'local', text: (k.ask ? 'Evet, kısmen{ A}. ' : '') + 'Eon Finans\'ta şunları yapabiliyorum:\n' +
           '- Kayıtlarını okuyup cevaplamak: "Bu ay ne harcadım?", "Yaklaşan ödemeler", "Peki geçen ay?"\n' +
           '- Örnek verileri gizlemek ya da göstermek: "Örnek verileri gizle"\n' +
           '- Finans ekranını açmak\n' +
