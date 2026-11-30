@@ -805,9 +805,11 @@
   P.on('asil:speech-mode', function (m) { asrMode = m || 'none'; paintAsr(); if (window.AsilMetrics) AsilMetrics.asr(asrMode); });
 
   // Sesli mod (ChatGPT'deki ses modu gibi)
+  /** Aşil kartındaki ses halkası: hazir | dinliyor | dusunuyor | konusuyor */
   function setCat(pose) {
-    var src = CAT + (pose === 'speak' ? 'speak.webp' : pose === 'think' ? 'think.webp' : 'idle.webp');
-    var img = $('vcat'); if (img && img.getAttribute('src') !== src) img.setAttribute('src', src);
+    var d = pose === 'speak' ? 'konusuyor' : pose === 'think' ? 'dusunuyor' : state.voice ? 'dinliyor' : 'hazir';
+    var el = $('vring'); if (el && el.dataset.sesDurumu !== d) el.dataset.sesDurumu = d;
+    var img = $('vcat'); if (img) img.setAttribute('src', CAT + (pose === 'speak' ? 'speak.webp' : pose === 'think' ? 'think.webp' : 'idle.webp'));
   }
   async function voiceMode() {
     if (state.voice) return;
@@ -833,7 +835,7 @@
       }
       $('vtext').textContent = r.text; $('vstate').textContent = 'Düşünüyor…'; setCat('think');
       var bye = window.AsilRouter.isBye(r.text);   // "konuşmayı bitir", "kapat", "görüşürüz", "bu kadar" …
-      $('vstate').textContent = bargeOn() ? 'Konuşuyor… (araya girebilirsin)' : 'Konuşuyor… (kesmek için Aşil\'e dokun)';
+      $('vstate').textContent = bargeOn() ? 'Konuşuyor · araya girebilirsin' : 'Konuşuyor · halkaya dokun, susar';
       var hp = handle(r.text, true);
       if (bargeOn() && !bye) { var got = await bargeDuring(hp); if (got) carry = got; }
       else await hp;
@@ -886,12 +888,14 @@
     if (native) N.resumeWake();
   }
   // Araya girme (ilk aşama): Aşil konuşurken ona dokununca susar ve hemen dinlemeye döner
-  $('vring').addEventListener('click', function () { if (activeQ) activeQ.stop(); else if (speaking) speaking.stop(); });
+  $('vring').addEventListener('click', function () {
+    if (activeQ) activeQ.stop(); else if (speaking) speaking.stop();
+    else if (!state.voice) voiceMode();   // boştayken halkaya dokunmak sesli modu açar
+  });
   $('voiceCut').addEventListener('click', function () { if (window.AsilMetrics) AsilMetrics.cut(); toast('Not edildi: erken kesme'); });
   P.on('asil:rms', function (db) {
     if (!state.voice) return;
-    var sc = 1 + Math.max(0, Math.min(10, +db || 0)) / 28;
-    $('vring').style.transform = 'scale(' + sc.toFixed(3) + ')';
+    $('vring').style.setProperty('--genlik', (Math.max(0, Math.min(10, +db || 0)) / 10).toFixed(2));
   });
 
   // ------------------------------------------------------------ kart eylemleri
@@ -1047,11 +1051,25 @@
   });
   function send() {
     var t = input.value.trim();
-    if (!t) { voiceMode(); return; }
+    if (!t) { input.focus(); return; }
     input.value = ''; grow(); handle(t);
   }
   $('sendBtn').addEventListener('click', send);
   $('micBtn').addEventListener('click', dictate);
+  // Koyu mikrofon düğmesi: dokun → sesli mod (aç/kapat); basılı tut → söylediğini kutuya yazdır
+  (function () {
+    var vb = $('voiceBtn'), timer = 0, long = false;
+    vb.addEventListener('pointerdown', function () { long = false; clearTimeout(timer); timer = setTimeout(function () { long = true; if (!state.voice) dictate(); }, 450); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { vb.addEventListener(n, function () { clearTimeout(timer); }); });
+    vb.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    vb.addEventListener('click', function () {
+      if (long) { long = false; return; }
+      if ($('micBtn').classList.contains('on')) { dictate(); return; }   // yazdırma açıksa durdur
+      if (state.voice) endVoice(); else voiceMode();
+    });
+  })();
+  $('topSettings').addEventListener('click', openSettings);
+  $('drawerClose').addEventListener('click', closeDrawer);
   $('menuBtn').addEventListener('click', openDrawer);
   $('scrim').addEventListener('click', closeDrawer);
   $('newBtn').addEventListener('click', newChat);
