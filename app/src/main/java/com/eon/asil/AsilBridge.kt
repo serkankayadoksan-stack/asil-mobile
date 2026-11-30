@@ -127,6 +127,18 @@ class AsilBridge(private val act: AsilWebActivity) {
     /** Sohbet ekranı Eon Finans ayarını değiştirdi → finans ekranı bir sonraki açılışta yeniden yüklensin */
     @JavascriptInterface fun reloadFinance() { MainActivity.needsReload = true }
 
+    // ---- Aşil Mobile telefon işlemleri (derin arama, takvim, SMS, fener, ses, paneller…). Sonuç "asil:tel" olayıyla döner.
+    @JavascriptInterface fun tel(id: String?, method: String?, args: String?) {
+        val cid = id ?: return
+        val data = try { JSONObject(args ?: "{}") } catch (_: Exception) { JSONObject() }
+        val call = com.eon.asil.telefon.Cagri(data) { ok, veri, mesaj, kod ->
+            val o = JSONObject().put("id", cid).put("ok", ok)
+            if (ok) o.put("veri", veri ?: JSONObject()) else o.put("mesaj", mesaj ?: "Hata").put("kod", kod ?: "hata")
+            act.emit("asil:tel", o.toString())
+        }
+        act.telefon.calistir(method ?: "", call)
+    }
+
     // ---- hızlı ayarlar kutucuğu: Android 13+ telefonda "ekle" penceresi açılır
     @JavascriptInterface fun addTile(): Boolean {
         if (android.os.Build.VERSION.SDK_INT < 33) return false

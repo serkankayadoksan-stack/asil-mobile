@@ -36,7 +36,7 @@ import org.json.JSONObject
  * APK'da Eon dosyaları yoksa site doğrudan internetten açılır.
  * Her sayfaya asil-bridge.js enjekte edilir → Aşil telefona ulaşır (window.AsilNative / window.AsilPhone).
  */
-abstract class AsilWebActivity : AppCompatActivity() {
+abstract class AsilWebActivity : AppCompatActivity(), com.eon.asil.telefon.TelefonKoprusu.Ev {
 
     companion object {
         const val EXTRA_WAKE = "asil_wake"
@@ -77,6 +77,32 @@ abstract class AsilWebActivity : AppCompatActivity() {
     private var pendingWebPermission: PermissionRequest? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private lateinit var bridgeJs: String
+
+    // ---- Aşil Mobile telefon işlemleri: izin isteme ve sonuç bekleyen ekranlar (dosya/klasör seçimi) ----
+    private var permThen: Runnable? = null
+    private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        permThen?.run(); permThen = null
+    }
+    private var docThen: com.eon.asil.telefon.TelefonKoprusu.SonucDinleyici? = null
+    private val docLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        docThen?.sonuc(res.resultCode, res.data); docThen = null
+    }
+    override fun etkinlik(): android.app.Activity = this
+    override fun izinIste(izinler: Array<String>, sonra: Runnable) {
+        runOnUiThread {
+            permThen?.run()   // yarım kalan önceki istek: durumla sonuçlansın
+            permThen = sonra
+            try { permLauncher.launch(izinler) } catch (_: Exception) { permThen = null; sonra.run() }
+        }
+    }
+    override fun sonucIcinBaslat(i: Intent, d: com.eon.asil.telefon.TelefonKoprusu.SonucDinleyici) {
+        runOnUiThread {
+            docThen?.sonuc(android.app.Activity.RESULT_CANCELED, null)
+            docThen = d
+            try { docLauncher.launch(i) } catch (_: Exception) { docThen = null; d.sonuc(android.app.Activity.RESULT_CANCELED, null) }
+        }
+    }
+    val telefon by lazy { com.eon.asil.telefon.TelefonKoprusu(this) }
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res.resultCode, res.data))
