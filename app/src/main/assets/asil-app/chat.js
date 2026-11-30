@@ -92,8 +92,17 @@
     $('input').focus({ preventScroll: true });
   }
   function ensureChat() { if (!state.cur) newChat(); }
+  // Sohbet kaydı anahtarı (yan panel): kapalıyken yeni mesajlar telefona yazılmaz
+  var KAYIT_KEY = 'asil.sohbet-kaydi.v1';
+  function kayitAcik() { try { return localStorage.getItem(KAYIT_KEY) !== 'kapali'; } catch (e) { return true; } }
+  function paintKayit() {
+    var b = $('kayitAnahtari'), acik = kayitAcik(); if (!b) return;
+    b.setAttribute('aria-checked', String(acik)); b.textContent = acik ? 'Açık' : 'Kapalı';
+    var info = $('arsivBilgisi'); if (info) info.textContent = acik ? 'Sohbetler yalnızca bu telefonda saklanır.' : 'Kayıt kapalı · yeni mesajlar saklanmıyor.';
+  }
   function save() {
     var c = state.cur; if (!c || !c.messages.length) return;
+    if (!kayitAcik()) return;
     c.updated = Date.now();
     if (c.title === 'Yeni sohbet') {
       var first = c.messages.find(function (m) { return m.role === 'user'; });
@@ -878,6 +887,8 @@
   function setCat(pose) {
     var d = pose === 'speak' ? 'konusuyor' : pose === 'think' ? 'dusunuyor' : state.voice ? 'dinliyor' : 'hazir';
     var el = $('vring'); if (el && el.dataset.sesDurumu !== d) el.dataset.sesDurumu = d;
+    var et = { dinliyor: 'Dinliyor', dusunuyor: 'Hazırlıyor', konusuyor: 'Konuşuyor' }[d] || '';
+    var sa = $('sesAsama'); if (sa && sa.textContent !== et) sa.textContent = et;
     var img = $('vcat'); if (img) img.setAttribute('src', CAT + (pose === 'speak' ? 'speak.webp' : pose === 'think' ? 'think.webp' : 'idle.webp'));
   }
   async function voiceMode() {
@@ -1033,7 +1044,7 @@
   }
 
   // ------------------------------------------------------------ çekmece ve ayarlar
-  function openDrawer() { renderList(); $('drawer').classList.add('open'); $('scrim').hidden = false; }
+  function openDrawer() { paintKayit(); renderList(); $('drawer').classList.add('open'); $('scrim').hidden = false; }
   function closeDrawer() { $('drawer').classList.remove('open'); $('scrim').hidden = true; }
 
   function openSettings(hedef) {
@@ -1149,6 +1160,26 @@
   $('topSettings').addEventListener('click', openSettings);
   $('openMemory').addEventListener('click', function () { openSettings('hafiza'); });
   $('drawerClose').addEventListener('click', closeDrawer);
+  $('kayitAnahtari').addEventListener('click', function () {
+    var acik = kayitAcik();
+    try { localStorage.setItem(KAYIT_KEY, acik ? 'kapali' : 'acik'); } catch (e) {}
+    paintKayit();
+    if (!acik) save();   // yeniden açılınca açık sohbet hemen kaydedilir
+    toast(acik ? 'Sohbet kaydı kapandı' : 'Sohbet kaydı açıldı');
+  });
+  // Ses animasyonu: Halka / Yörünge (seçim telefonda hatırlanır)
+  (function () {
+    var sec = $('animasyonSec'), ring = $('vring'), KEY = 'asil.ses-animasyonu.v1';
+    if (!sec || !ring) return;
+    var v = 'halka'; try { v = localStorage.getItem(KEY) || 'halka'; } catch (e) {}
+    if (v !== 'halka' && v !== 'yorunge') v = 'halka';
+    sec.value = v; ring.dataset.animasyon = v;
+    sec.addEventListener('change', function () {
+      var x = sec.value === 'yorunge' ? 'yorunge' : 'halka';
+      ring.dataset.animasyon = x;
+      try { localStorage.setItem(KEY, x); } catch (e) {}
+    });
+  })();
   $('menuBtn').addEventListener('click', openDrawer);
   $('scrim').addEventListener('click', closeDrawer);
   $('newBtn').addEventListener('click', newChat);

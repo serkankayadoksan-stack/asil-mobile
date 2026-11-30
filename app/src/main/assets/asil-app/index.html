@@ -28,11 +28,37 @@
         <span class="durum-noktasi" aria-hidden="true"></span>
         <div id="sub" role="status">Telefon asistanın</div>
       </div>
+      <div id="sesAsama" aria-live="polite"></div>
       <div id="vasr" aria-live="polite"></div>
+      <select id="animasyonSec" aria-label="Ses animasyonu">
+        <option value="halka">Halka</option>
+        <option value="yorunge">Yörünge</option>
+      </select>
     </div>
     <div class="portre">
       <img src="asil-portre.webp" width="420" height="630" alt="" onerror="this.style.display='none'">
-      <button id="vring" data-ses-durumu="hazir" aria-label="Aşil'i sustur">
+      <button id="vring" data-ses-durumu="hazir" data-animasyon="halka" aria-label="Aşil'i sustur">
+        <svg class="yorunge-sahnesi" viewBox="0 0 160 160" aria-hidden="true">
+          <defs>
+            <radialGradient id="cekirdekIsigi" cx=".40" cy=".33" r=".72">
+              <stop stop-color="#f6ffff"/><stop offset=".18" stop-color="#a0f2ff"/><stop offset=".49" stop-color="#3a90b8"/>
+              <stop offset=".79" stop-color="#39477a"/><stop offset="1" stop-color="#131e34"/>
+            </radialGradient>
+          </defs>
+          <circle class="yorunge-kilavuz" cx="80" cy="80" r="70"/>
+          <circle class="yorunge-iz" cx="80" cy="80" r="56"/>
+          <g class="yorunge-cekirdek">
+            <circle class="yorunge-isik" cx="80" cy="80" r="28"/>
+            <circle cx="80" cy="80" r="17" fill="url(#cekirdekIsigi)" stroke="none"/>
+            <path d="M74 80h12m-6-6v12" stroke="#e0fcff" opacity=".65"/>
+          </g>
+          <g class="yorunge-sistem">
+            <g class="yorunge-bant soguk" transform="rotate(-28 80 80)"><ellipse cx="80" cy="80" rx="58" ry="21"/><ellipse class="yorunge-kesit" cx="80" cy="80" rx="58" ry="21" pathLength="100"/></g>
+            <g class="yorunge-bant sicak" transform="rotate(29 80 80)"><ellipse cx="80" cy="80" rx="57" ry="23"/><ellipse class="yorunge-kesit" cx="80" cy="80" rx="57" ry="23" pathLength="100"/></g>
+            <g class="yorunge-bant soluk" transform="rotate(92 80 80)"><ellipse cx="80" cy="80" rx="53" ry="18"/><ellipse class="yorunge-kesit" cx="80" cy="80" rx="53" ry="18" pathLength="100"/></g>
+          </g>
+          <path class="yorunge-nisan" d="M80 5v9m0 132v9M5 80h9m132 0h9"/>
+        </svg>
         <span class="konsol-iz"></span><span class="konsol-halka"></span><span class="konsol-tarama"></span>
         <span class="konsol-merkez"><i></i><i></i><i class="agiz"></i><i></i><i></i></span>
       </button>
@@ -94,8 +120,8 @@
     <button id="openFinance">Eon Finans <span aria-hidden="true">›</span></button>
     <button id="openSettings">Ayarlar ve izinler <span aria-hidden="true">›</span></button>
   </nav>
-  <div class="gecmis-baslik"><h3>Sohbet geçmişi</h3></div>
-  <p class="arsiv-bilgi">Sohbetler yalnızca bu telefonda saklanır.</p>
+  <div class="gecmis-baslik"><h3>Sohbet geçmişi</h3><button id="kayitAnahtari" type="button" role="switch" aria-checked="true" aria-label="Sohbetleri kaydet">Açık</button></div>
+  <p class="arsiv-bilgi" id="arsivBilgisi">Sohbetler yalnızca bu telefonda saklanır.</p>
   <input id="search" type="search" placeholder="Sohbetlerde ara">
   <nav id="chatList"></nav>
 </aside>

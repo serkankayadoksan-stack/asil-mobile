@@ -233,3 +233,52 @@ body:has(#micBtn.on) #voiceBtn{color:#331b0f;background:var(--aktif);border-colo
 .ysag{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex:none}
 .ydurum{font-size:.74rem;font-weight:700;text-align:right;color:var(--ikincil)}
 #izinMerkezi .srow .sbtn+.sbtn{margin-left:-4px}
+
+/* ---------- Aşil Talk arayüzü (ChatGPT tasarımı, 30 Kasım): ses aşaması, Halka/Yörünge seçimi, kayıt anahtarı ---------- */
+#sesAsama{width:max-content;margin-top:10px;padding:4px 8px;border:1px solid #80dceb6b;border-radius:8px;color:#bcf5ff;background:#172c34;font-size:.68rem;font-weight:720;letter-spacing:.035em}
+#sesAsama:empty{display:none}
+#sesAsama:not(:empty)+#vasr{margin-top:6px}
+
+#animasyonSec{align-self:start;justify-self:start;margin-top:9px;min-height:32px;padding:4px 24px 4px 10px;appearance:none;-webkit-appearance:none;cursor:pointer;color-scheme:dark;
+  border:1px solid #92edff80;border-radius:20px;color:#d5eef1;font-size:.73rem;
+  background:#203945 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23c1f7ff' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 9px center/9px 6px}
+#animasyonSec:focus-visible{outline:2px solid var(--konsol-mavi);outline-offset:3px}
+
+/* Yörünge animasyonu */
+.yorunge-sahnesi{display:none}
+#vring[data-animasyon="yorunge"]{border-color:#81d6ef4a;background:radial-gradient(circle at 50% 48%,#19384d,#101c29 53%,#111e24 72%);box-shadow:0 0 21px #77d1f83d,inset 0 0 20px #6393b438}
+#vring[data-animasyon="yorunge"] :is(.konsol-iz,.konsol-halka,.konsol-tarama,.konsol-merkez){display:none}
+#vring[data-animasyon="yorunge"] .yorunge-sahnesi{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke-width:1}
+.yorunge-kilavuz{stroke:#62b9d56e;stroke-dasharray:1 5}
+.yorunge-iz{stroke:#8ec9e227}
+.yorunge-nisan{stroke:#bbe5f0aa;stroke-width:1.1}
+.yorunge-sistem,.yorunge-cekirdek{transform-origin:80px 80px}
+.yorunge-isik{fill:#64bfe74a;stroke:none;filter:blur(9px)}
+.yorunge-bant{stroke:#92eeff;color:#92eeff}
+.yorunge-bant.sicak{stroke:#ffa976;color:#ffa976}
+.yorunge-bant.soluk{stroke:#a2a0f8;color:#a2a0f8}
+.yorunge-bant ellipse{opacity:.33}
+.yorunge-bant .yorunge-kesit{opacity:.96;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:1 27 6 34 1 31;filter:drop-shadow(0 0 4px currentColor)}
+.yorunge-bant.sicak .yorunge-kesit{stroke-dashoffset:18}
+.yorunge-bant.soluk .yorunge-kesit{stroke-dashoffset:40}
+#vring[data-ses-durumu="dinliyor"] .yorunge-sistem{animation:yorunge-duzen 8s linear infinite}
+#vring[data-ses-durumu="dinliyor"] .yorunge-cekirdek{animation:yorunge-nabiz 1.8s ease-in-out infinite}
+#vring[data-ses-durumu="dusunuyor"] .yorunge-sistem{animation:yorunge-duzen 3s linear infinite}
+#vring[data-ses-durumu="konusuyor"] .yorunge-sistem{animation:yorunge-duzen 5s linear infinite reverse}
+#vring[data-ses-durumu="konusuyor"] .yorunge-cekirdek{animation:yorunge-ses .86s ease-in-out infinite}
+#vring:not([data-ses-durumu="hazir"]) .yorunge-kesit{animation:yorunge-akis 2.7s linear infinite}
+#vring .yorunge-bant.sicak .yorunge-kesit{animation-direction:reverse}
+#vring .yorunge-bant.soluk .yorunge-kesit{animation-duration:3.4s}
+@keyframes yorunge-duzen{to{transform:rotate(360deg)}}
+@keyframes yorunge-nabiz{50%{transform:scale(.77);opacity:.75}}
+@keyframes yorunge-akis{to{stroke-dashoffset:-100}}
+@keyframes yorunge-ses{0%,100%{transform:scale(.94)}24%{transform:scale(1.37)}43%{transform:scale(1.02)}64%{transform:scale(1.49)}83%{transform:scale(1.14)}}
+
+/* sohbet kaydı anahtarı (yan panel) */
+#kayitAnahtari{min-height:36px;padding:6px 12px;border:1px solid #55758073;border-radius:11px;color:#d1e3e7;background:#203039;font-size:.77rem}
+#kayitAnahtari[aria-checked="true"]{color:#9cecf7;border-color:#5d9fae;background:#1c3842}
+
+@media (max-height:560px){
+  #animasyonSec{min-height:28px;margin-top:5px}
+  #sesAsama{margin-top:4px}
+}
