@@ -183,6 +183,8 @@
   /** İsim ekli gelebilir: "Ahmet'i", "annemi", "Aliyi" → rehberde dener. */
   /** Rehber takma adı ("annem" → "Ayşe Yılmaz"); tablo yalnız telefonda: localStorage 'asil.aliases' (aliases.js ile aynı kural) */
   function aliasOf(name) {
+    // Kişisel hafıza ("Eşimin adı Ayşe" → "eşimi ara")
+    try { var hm = window.AsilMotor && window.AsilMotor.hafizaKisi && window.AsilMotor.hafizaKisi(String(name || '')); if (hm) return hm; } catch (e) {}
     try {
       var a = JSON.parse(localStorage.getItem('asil.aliases') || '{}') || {}, n = String(name || '').toLocaleLowerCase('tr-TR').replace(/[’]/g, "'").trim();
       var bare = n.replace(/['][a-zçğıöşü]*$/, '').replace(/(?:n[ıiuü]n|[ıiuü]n|d[ae]n|t[ae]n|d[ae]|t[ae]|y?[ıiuüae])$/, '');

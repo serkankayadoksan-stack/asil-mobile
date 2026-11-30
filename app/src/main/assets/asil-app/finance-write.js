@@ -99,7 +99,7 @@
   }
 
   // ---------- niyet ----------
-  var WRITE = 'harcadim|harcadik|odedim|odedik|verdim|verdik|ekle|ekler misin|kaydet|kaydeder misin|yaz|gir|tahsil ettim|tahsil ettik|tahsil edildi|aldim|aldik|geldi|yatti|odeyecegim|odenecek';
+  var WRITE = 'harcadim|harcadik|odedim|odedik|verdim|verdik|isle|finansa isle|ekle|ekler misin|kaydet|kaydeder misin|yaz|gir|tahsil ettim|tahsil ettik|tahsil edildi|aldim|aldik|geldi|yatti|odeyecegim|odenecek';
   var QUESTION = /(?:^| )(?:ne kadar|kac|nedir|neler|nasil|hangi|mi|mu|mı|misin|musun|miydi|mudur|ne zaman)(?= |$)|\?/;
   /** "500 lira market harcadım", "ofise 1200 lira elektrik ekle", "15 bin komisyon tahsil ettim" → kayıt niyeti */
   function isAdd(text) {

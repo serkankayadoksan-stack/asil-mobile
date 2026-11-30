@@ -137,7 +137,7 @@
     requestAnimationFrame(function () { thread.scrollTo({ top: thread.scrollHeight, behavior: instant ? 'auto' : 'smooth' }); });
   }
 
-  var SRC = { phone: 'Telefon', finance: 'Finans · telefonda', contacts: 'Rehber · telefonda', cloud: 'Yapay zekâ', web: 'İnternet araması', local: 'Aşil' };
+  var SRC = { phone: 'Telefon', finance: 'Finans · telefonda', contacts: 'Rehber · telefonda', cloud: 'Yapay zekâ', web: 'İnternet araması', search: 'Derin arama · telefonda', local: 'Aşil' };
   var IC = {
     copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>',
     speak: '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
@@ -433,8 +433,66 @@
     return { text: 'Tamam{ A}, "' + a.alias + '" dediğinde ' + c.name + ' kişisini anlayacağım. Arama, WhatsApp ve numara sorularında bu adı kullanabilirsin.', src: 'contacts' };
   }
 
+  // ------------------------------------------------------------ Aşil Mobile motoru (telefon/motor.mjs)
+  // Kişisel hafıza, derin arama, çoklu görev planı, takvim, SMS, YouTube, fener, ses, paneller, zamanlayıcı, hava, geri al.
+  var motorYetenek = {};
+  function motorCevap(y) {
+    if (!y || y.tur === 'yok') return null;
+    var text = String(y.konusma || '').trim();
+    if (!text) return null;
+    var arama = !!((y.sonuclar && y.sonuclar[0] && y.sonuclar[0].kaynak) || y.gruplar);
+    var r = { text: text, src: y.kaynak === 'finans' ? 'finance' : arama ? 'search' : 'phone' };
+    if (y.tur === 'onay_gerekli' || y.tur === 'plan_onay') {
+      r.card = { type: 'action', title: y.tur === 'plan_onay' ? 'Görev planı' : 'Onay',
+        actions: y.onayId ? [{ label: 'Evet', act: 'motor:' + y.onayId + '|1' }, { label: 'Hayır', act: 'motor:' + y.onayId + '|0' }]
+                          : [{ label: 'Evet', act: 'say:Evet' }, { label: 'Hayır', act: 'say:Hayır' }] };
+    } else if (y.yetenek && y.yetenek.eylem) {
+      var yid = 'y' + Date.now().toString(36); motorYetenek[yid] = y.yetenek;
+      r.card = { type: 'action', title: y.yetenek.ad || 'İzin', actions: [{ label: y.yetenek.eylem.tur === 'izin' ? 'İzin ver' : 'Ayarı aç', act: 'motorYetenek:' + yid }] };
+    } else if (y.sonuclar && y.sonuclar.length && !y.gruplar && y.sonuclar[0] && y.sonuclar[0].kaynak) {
+      r.card = { type: 'list', title: 'Bulunanlar', rows: y.sonuclar.slice(0, 5).map(function (x) {
+        var ad = x.kisi || x.baslik || x.ad || x.numara || (x.kaynak === 'belge' ? 'Belge' : 'Kayıt');
+        var zm = x.zaman || x.tarih;
+        return { left: ad, sub: String(x.metin || x.ozet || (x.numaralar || []).join(', ') || '').slice(0, 90), right: zm ? new Date(zm).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : '' };
+      }), more: y.sonuclar.length > 5 ? (y.sonuclar.length - 5) + ' sonuç daha' : '' };
+    }
+    if (y.tur === 'sistem' && y.eylem === 'sonlandir' && state.voice) r.run = endVoice;
+    return r;
+  }
+  async function motorReply(text) {
+    var M = window.AsilMotor;
+    if (!M) return null;
+    try { return motorCevap(await M.isle(text)); } catch (e) { console.error(e); return { text: 'Bu işlemi şu an yapamadım{ A}.', src: 'phone' }; }
+  }
+  /** Sohbete Aşil cevabı ekler (kart düğmelerinden gelen sonuçlar için) */
+  function sayReply(r) {
+    if (!r) return;
+    var m = { role: 'asil', text: personalize(r.text), card: r.card || null, src: r.src || 'local' };
+    push(m); save();
+    if (state.voice) speak(m.text).then(function () { if (r.run) r.run(); });
+    else if (r.run) setTimeout(r.run, 600);
+  }
+  // Çoklu görev planındaki Eon Finans görevleri onaylı kayıt akışına gelir
+  window.AsilFinansKoprusu = {
+    isle: function (metin) {
+      var r = null;
+      if (state.finOp) r = finFollow(metin);
+      else if (FW && FW.isAdd(metin)) r = finStart('fin-add', metin);
+      else if (FW && (FW.isDelete(metin) || FW.isEdit(metin))) r = finStart(FW.isDelete(metin) ? 'fin-delete' : 'fin-edit', metin);
+      if (!r) return Promise.resolve({ tur: 'yok', konusma: '' });
+      return Promise.resolve({ tur: state.finOp ? 'onay_gerekli' : 'cevap', konusma: personalize(r.text) });
+    },
+    iptalEt: function () { state.finOp = null; }
+  };
+
   async function route(text, skipPhone) {
     var locked = isLocked();
+    var M = window.AsilMotor, mu = M ? M.ustlenir(text) : null;
+    if (mu === 'once') {
+      if (locked) { M.iptalEt(); return lockReply('Kişisel bilgi ve telefon araması'); }
+      var mr = await motorReply(text);
+      if (mr) return mr;
+    }
     if (state.remDraft) { var rf = remFollow(text); if (rf) return rf; }
     if (state.finOp && FW) {
       if (locked) { state.finOp = null; return lockReply('Finans'); }
@@ -514,11 +572,22 @@
           '- Uygulama, harita, müzik: "Instagram\'ı aç", "Gara rota ayarla", "Tarkan çal"\n' +
           '- Hatırlatma ve alarm: "Yarın saat 3\'te Ahmet\'i aramayı hatırlat", "20 dakika sonra hatırlat", "Sabah 7\'de uyandır", "Hatırlatmalarım neler"\n' +
           '- Takma ad: "Annem dediğimde Ayşe Yılmaz\'ı anla" → sonra "annemi ara"\n' +
+          '- Hafıza: "Eşimin adı Ayşe" → "eşimi ara", "Gökmen müşterim", "Bunu hatırla: …", "Benim hakkımda ne biliyorsun"\n' +
+          '- Derin arama (telefonda): "Gökmen ile WhatsApp konuşmalarını getir", "Geçen ay kimlerle fiyat konuştum?", "Tapu belgelerini bul"\n' +
+          '- Takvim, SMS, YouTube, fener, ses, Wi-Fi/Bluetooth, zamanlayıcı, hava: "Pazartesi 14.00\'e toplantı ekle", "Feneri aç", "Sesi aç"\n' +
+          '- Birden çok iş tek cümlede: "Yarın sekizde uyandır, dokuzda Serhat\'ı aramamı hatırlat"\n' +
           '- Hesap ve saat: "500 çarpı 12", "5 dönüm kaç metrekare", "Haftaya cuma ayın kaçı"\n' +
           '- Genel sohbet ve bilgi sorularında yapay zekâyı kullanırım.\n' +
-          'Şu an ulaşamadıklarım: banka hesapların, WhatsApp/SMS mesajlarının içeriği, e-postalar ve takvim. ' +
+          'Şu an ulaşamadıklarım: banka hesapların, e-postalar ve WhatsApp\'ın eski geçmişi (yalnız bildirim arşivi ve içe aktardığın sohbetler). ' +
           'Finans ve rehber bilgilerin telefonda kalır, yapay zekâya gönderilmez.' };
-      default: return cloud(text, k.kind);
+      default:
+        if (mu === 'sonra' && ['cloud', 'private', 'fragment', 'toolong'].indexOf(k.kind) >= 0) {
+          var my = null;
+          try { my = await window.AsilMotor.isle(text); } catch (e) { my = null; }
+          // Hava servisine (Open-Meteo) ulaşılamazsa internet aramasıyla denenir
+          if (!(my && my.hata === 'hava_yok')) { var mr2 = motorCevap(my); if (mr2) return mr2; }
+        }
+        return cloud(text, k.kind);
     }
   }
 
@@ -915,6 +984,11 @@
     }
     if (k === 'say') return handle(v);
     if (k === 'finUndo') return finUndo();
+    if (k === 'motor' && window.AsilMotor) {
+      var p2 = v.split('|');
+      return AsilMotor.onayla(p2[0], p2[1] === '1').then(function (y) { sayReply(motorCevap(y)); }, function () { toast('İşlem yapılamadı'); });
+    }
+    if (k === 'motorYetenek' && window.AsilMotor && motorYetenek[v]) return AsilMotor.yetenekEylemi(motorYetenek[v]);
     if (k === 'remCancel' && native && N.cancelReminder) {
       var ok = N.cancelReminder(v);
       var m = { role: 'asil', text: personalize(ok ? 'Hatırlatmayı iptal ettim{ A}.' : 'Bu hatırlatma artık yok{ A}; zamanı geçmiş ya da iptal edilmiş olabilir.'), src: 'phone' };
@@ -962,8 +1036,9 @@
   function openDrawer() { renderList(); $('drawer').classList.add('open'); $('scrim').hidden = false; }
   function closeDrawer() { $('drawer').classList.remove('open'); $('scrim').hidden = true; }
 
-  function openSettings() {
+  function openSettings(hedef) {
     closeDrawer();
+    hedef = typeof hedef === 'string' ? hedef : '';
     var assistant = native && N.isAssistant ? N.isAssistant() : false;
     var wake = native && N.wakeEnabled ? N.wakeEnabled() : false;
     var overlay = native && N.canOpenFromBackground ? N.canOpenFromBackground() : false;
@@ -1001,8 +1076,11 @@
         '<div><small>Erken kesme</small><b>' + ms.cuts + (ms.cutRate == null ? '' : ' (%' + ms.cutRate + ')') + '</b></div></div>';
       h += '<div class="srow"><div class="l">Raporu kopyala<small>Yalnızca sayılar; konuşma metni yok</small></div><button class="sbtn" data-set="mcopy">Kopyala</button><button class="sbtn" data-set="mreset">Sıfırla</button></div>';
     }
+    h += '<div id="izinMerkezi">' + (state.locked ? '<div class="sgroup">İzin Merkezi ve kayıtlı bilgiler</div><p class="hint">Görmek için telefonun kilidini aç.</p>' : '<p class="hint">İzin Merkezi yükleniyor…</p>') + '</div>';
     h += '<p class="hint" style="margin-top:14px">Eon Aşil ' + (native ? esc(N.version()) : 'web') + '</p>';
     $('sheetBody').innerHTML = h; $('sheet').hidden = false;
+    if (!hedef) $('sheetBody').scrollTop = 0;
+    if (!state.locked && window.AsilMotor) AsilMotor.izinMerkeziCiz($('izinMerkezi'), { tazele: true, hedef: hedef });
   }
 
   function onSetting(el) {
@@ -1069,6 +1147,7 @@
     });
   })();
   $('topSettings').addEventListener('click', openSettings);
+  $('openMemory').addEventListener('click', function () { openSettings('hafiza'); });
   $('drawerClose').addEventListener('click', closeDrawer);
   $('menuBtn').addEventListener('click', openDrawer);
   $('scrim').addEventListener('click', closeDrawer);
@@ -1132,5 +1211,5 @@
     if (/[?&]voice=1/.test(location.search)) setTimeout(voiceMode, 250);
   });
 
-  window.AsilChat = { handle: handle, route: route, state: state, voiceMode: voiceMode, newChat: newChat };
+  window.AsilChat = { handle: handle, route: route, state: state, voiceMode: voiceMode, newChat: newChat, toast: toast };
 })();

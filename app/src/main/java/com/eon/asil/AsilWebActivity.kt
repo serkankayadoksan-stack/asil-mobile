@@ -136,6 +136,7 @@ abstract class AsilWebActivity : AppCompatActivity(), com.eon.asil.telefon.Telef
         with(webView.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true          // localStorage: finans kayıtları telefonda kalır
+            setGeolocationEnabled(true)       // "hava nasıl": yaklaşık konum, yalnız Aşil sayfasına
             databaseEnabled = true
             mediaPlaybackRequiresUserGesture = false
             allowFileAccess = false
@@ -182,6 +183,13 @@ abstract class AsilWebActivity : AppCompatActivity(), com.eon.asil.telefon.Telef
 
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) = runOnUiThread { handleWebPermission(request) }
+            override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: android.webkit.GeolocationPermissions.Callback?) {
+                val ok = origin != null && (isEonOrigin(Uri.parse(origin)) || isLocalOrigin(Uri.parse(origin)))
+                if (!ok) { callback?.invoke(origin, false, false); return }
+                val p = Manifest.permission.ACCESS_COARSE_LOCATION
+                if (hasPerm(p)) callback?.invoke(origin, true, false)
+                else izinIste(arrayOf(p), Runnable { callback?.invoke(origin, hasPerm(p), false) })
+            }
 
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                 fileCallback?.onReceiveValue(null)

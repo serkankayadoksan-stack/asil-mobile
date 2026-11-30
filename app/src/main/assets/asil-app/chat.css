@@ -228,3 +228,8 @@ body:has(#micBtn.on) #voiceBtn{color:#331b0f;background:var(--aktif);border-colo
   .komut-paneli{padding-block:6px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* İzin Merkezi (Aşil Mobile yetenekleri) */
+.ysag{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex:none}
+.ydurum{font-size:.74rem;font-weight:700;text-align:right;color:var(--ikincil)}
+#izinMerkezi .srow .sbtn+.sbtn{margin-left:-4px}
