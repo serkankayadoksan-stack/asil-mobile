@@ -282,3 +282,27 @@ body:has(#micBtn.on) #voiceBtn{color:#331b0f;background:var(--aktif);border-colo
   #animasyonSec{min-height:28px;margin-top:5px}
   #sesAsama{margin-top:4px}
 }
+
+/* ---------- Dinleme: ChatGPT ses modu tarzı mavi küre (Halka/Yörünge seçiminden bağımsız) ---------- */
+.gpt-kure{display:none}
+#vring[data-ses-durumu="dinliyor"]{border-color:transparent;background:transparent;box-shadow:none;
+  width:clamp(104px,33vw,148px);height:clamp(104px,33vw,148px)}
+#vring[data-ses-durumu="dinliyor"] :is(.konsol-iz,.konsol-halka,.konsol-tarama,.konsol-merkez,.yorunge-sahnesi){display:none!important}
+.portre:has(#vring[data-ses-durumu="dinliyor"]) img{opacity:.1}
+#vring[data-ses-durumu="dinliyor"] .gpt-kure{
+  display:block;position:absolute;inset:6%;border-radius:50%;overflow:hidden;isolation:isolate;
+  background:radial-gradient(circle at 50% 22%,#eef9ff 0%,#a6d8ff 26%,#4d9af7 58%,#2266e6 82%,#1a4fc4 100%);
+  box-shadow:0 0 calc(18px + var(--genlik,0) * 34px) #6fb7ff88,inset 0 -10px 22px #1a54c255;
+  transform:scale(calc(.9 + var(--genlik,0) * .3));transition:transform .12s ease-out,box-shadow .12s ease-out;
+  animation:gpt-nefes 3.2s ease-in-out infinite}
+/* içte süzülen bulut katmanları */
+.gpt-kure i{position:absolute;border-radius:50%;filter:blur(12px);mix-blend-mode:screen;opacity:.5}
+.gpt-kure i:nth-child(1){width:80%;height:60%;left:-10%;top:45%;background:#ffffff;animation:gpt-bulut1 6s ease-in-out infinite}
+.gpt-kure i:nth-child(2){width:70%;height:55%;right:-15%;top:10%;background:#bfe6ff;animation:gpt-bulut2 7.5s ease-in-out infinite}
+.gpt-kure i:nth-child(3){width:60%;height:50%;left:20%;bottom:-20%;background:#7fc0ff;opacity:.45;animation:gpt-bulut3 9s ease-in-out infinite}
+#vring[data-ses-durumu="dinliyor"] .gpt-kure i{animation-duration:calc(6s - var(--genlik,0) * 3s)}
+@keyframes gpt-nefes{0%,100%{filter:brightness(1)}50%{filter:brightness(1.08)}}
+@keyframes gpt-bulut1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(28%,-22%) scale(1.15)}}
+@keyframes gpt-bulut2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-30%,25%) scale(.9)}}
+@keyframes gpt-bulut3{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-15%,-30%) scale(1.2)}}
+@media (max-height:560px){#vring[data-ses-durumu="dinliyor"]{width:78px;height:78px}}

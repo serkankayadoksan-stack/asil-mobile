@@ -973,9 +973,13 @@
     else if (!state.voice) voiceMode();   // boştayken halkaya dokunmak sesli modu açar
   });
   $('voiceCut').addEventListener('click', function () { if (window.AsilMetrics) AsilMetrics.cut(); toast('Not edildi: erken kesme'); });
+  // Mikrofon seviyesi → dinleme küresi (ChatGPT ses modu gibi sesle büyür). Ani sıçramayı yumuşatır.
+  var genlikYumusak = 0;
   P.on('asil:rms', function (db) {
     if (!state.voice) return;
-    $('vring').style.setProperty('--genlik', (Math.max(0, Math.min(10, +db || 0)) / 10).toFixed(2));
+    var hedef = Math.max(0, Math.min(10, (+db || 0) + 1)) / 11;
+    genlikYumusak += (hedef - genlikYumusak) * (hedef > genlikYumusak ? 0.6 : 0.25);
+    $('vring').style.setProperty('--genlik', genlikYumusak.toFixed(3));
   });
 
   // ------------------------------------------------------------ kart eylemleri
