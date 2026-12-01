@@ -1175,11 +1175,12 @@
   (function () {
     var sec = $('animasyonSec'), ring = $('vring'), KEY = 'asil.ses-animasyonu.v1';
     if (!sec || !ring) return;
-    var v = 'halka'; try { v = localStorage.getItem(KEY) || 'halka'; } catch (e) {}
-    if (v !== 'halka' && v !== 'yorunge') v = 'halka';
+    var OK = ['halka', 'yorunge', 'chatgpt'];
+    var v = 'chatgpt'; try { v = localStorage.getItem(KEY) || 'chatgpt'; } catch (e) {}
+    if (OK.indexOf(v) < 0) v = 'chatgpt';
     sec.value = v; ring.dataset.animasyon = v;
     sec.addEventListener('change', function () {
-      var x = sec.value === 'yorunge' ? 'yorunge' : 'halka';
+      var x = OK.indexOf(sec.value) < 0 ? 'chatgpt' : sec.value;
       ring.dataset.animasyon = x;
       try { localStorage.setItem(KEY, x); } catch (e) {}
     });
