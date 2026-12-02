@@ -11,8 +11,8 @@ import android.widget.Toast
 import org.json.JSONObject
 
 /**
- * JS'te window.AsilNative olarak görünür. Eon Finans / Aşil kodu buradan telefona ulaşır.
- * Finans verisi buradan hiçbir sunucuya gönderilmez; köprü yalnızca ses, dosya, bildirim ve telefon eylemleri içindir.
+ * JS'te window.AsilNative olarak görünür. Aşil kodu buradan telefona ulaşır.
+ * Telefon verisi buradan hiçbir sunucuya gönderilmez; köprü yalnızca ses, dosya, bildirim ve telefon eylemleri içindir.
  */
 class AsilBridge(private val act: AsilWebActivity) {
 
@@ -80,7 +80,7 @@ class AsilBridge(private val act: AsilWebActivity) {
         return r
     }
     @JavascriptInterface fun notify(title: String?, body: String?, tag: String?) {
-        Notifier.show(act, title ?: "Eon Finans", body ?: "", tag ?: "eon")
+        Notifier.show(act, title ?: "Aşil", body ?: "", tag ?: "eon")
     }
 
     // --- Aşil sohbet girişi (parola JS'e verilmez; oturumu yerel kod yeniler) ---
@@ -121,11 +121,6 @@ class AsilBridge(private val act: AsilWebActivity) {
             act.startActivity(Intent.createChooser(send, "Paylaş"))
         }
     }
-    @JavascriptInterface fun openFinance() {
-        act.runOnUiThread { dismissKeyguard { act.startActivity(Intent(act, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } }
-    }
-    /** Sohbet ekranı Eon Finans ayarını değiştirdi → finans ekranı bir sonraki açılışta yeniden yüklensin */
-    @JavascriptInterface fun reloadFinance() { MainActivity.needsReload = true }
 
     // ---- Aşil Mobile telefon işlemleri (derin arama, takvim, SMS, fener, ses, paneller…). Sonuç "asil:tel" olayıyla döner.
     @JavascriptInterface fun tel(id: String?, method: String?, args: String?) {

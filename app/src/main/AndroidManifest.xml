@@ -56,29 +56,13 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@drawable/ic_launcher"
-        android:roundIcon="@drawable/ic_launcher"
+        android:icon="@drawable/ic_launcher_asil"
+        android:roundIcon="@drawable/ic_launcher_asil"
         android:label="@string/app_name"
         android:theme="@style/Theme.EonAsil"
         android:usesCleartextTraffic="false">
 
-        <!-- Simge 1: Eon Finans -->
-        <activity
-            android:name=".MainActivity"
-            android:label="Eon Finans"
-            android:icon="@drawable/ic_launcher"
-            android:roundIcon="@drawable/ic_launcher"
-            android:exported="true"
-            android:launchMode="singleTask"
-            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-
-        <!-- Simge 2: Aşil (sohbet + dijital asistan: güç tuşuna uzun basma) -->
+        <!-- Tek simge: Aşil (sohbet + dijital asistan: güç tuşuna uzun basma). Eon Finans ayrı bir uygulama. -->
         <activity
             android:name=".ChatActivity"
             android:label="Aşil"

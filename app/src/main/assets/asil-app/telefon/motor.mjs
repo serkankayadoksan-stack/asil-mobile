@@ -22,7 +22,7 @@ async function cihazDurumu(tazele = false) {
   durumZamani = Date.now();
   return durumOnbellek;
 }
-const ekBilgi = () => ({ finansBagli: true, crmBagli: false, sesHazir: true, apkSurumu: true, whatsappOtomatik: false, surekliKonusma: true });
+const ekBilgi = () => ({ finansBagli: false, crmBagli: false, sesHazir: true, apkSurumu: true, whatsappOtomatik: false, surekliKonusma: true });
 // Bu ekranın kendi sistemiyle çalışan ya da bu sürümde olmayan özellikler İzin Merkezi listesinde gösterilmez
 const GIZLI = new Set(['ses_motoru', 'surekli_konusma', 'voice_interaction', 'whatsapp_otomatik', 'hey_asil']);
 async function yetenekler(tazele) { return yetenekleriHesapla(await cihazDurumu(tazele), ekBilgi()); }
@@ -48,7 +48,7 @@ const telefon = telefonAsistaniOlustur({
   ayarlar: { whatsappOtomatikGonder: false },
 });
 
-// Eon Finans görevleri (çoklu görev planı içinde) sohbet ekranının onaylı kayıt akışına gider (chat.js → AsilFinansKoprusu)
+// Finans parçaları (çoklu görev planı içinde): Aşil Mobile kayıt yapmaz; chat.js → AsilFinansKoprusu Eon Finans'a yönlendirir
 const finans = {
   async isle(metin) {
     const F = globalThis.AsilFinansKoprusu;

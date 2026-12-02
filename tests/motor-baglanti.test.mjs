@@ -22,6 +22,6 @@ test('genel sohbete düşecekse motor: takvim, fener, ses, panel, zamanlayıcı,
 });
 
 test('sohbet ekranının kendi işleri motora gitmez', () => {
-  const kendi = new Set(['contacts', 'finance', 'fin-add', 'fin-delete', 'fin-edit', 'remind', 'alias', 'quick', 'demo-hide', 'demo-show', 'fin-control', 'can-delete', 'thanks', 'hello', 'help', 'bye', 'cancel']);
+  const kendi = new Set(['contacts', 'fin-elsewhere', 'remind', 'alias', 'quick', 'thanks', 'hello', 'help', 'bye', 'cancel']);
   for (const [t, k] of ROUTES) if (kendi.has(k)) assert.equal(M.ustlenir(t), null, t + ' → ' + k);
 });

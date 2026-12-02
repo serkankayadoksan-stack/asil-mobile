@@ -12,7 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
-/** Eon Finans'ın ödeme hatırlatmalarını (web Notification) gerçek Android bildirimine çevirir. */
+/** Aşil'in sayfa bildirimlerini (web Notification) gerçek Android bildirimine çevirir. */
 object Notifier {
     private const val CH = "eon_reminders"
 
@@ -21,9 +21,9 @@ object Notifier {
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         if (Build.VERSION.SDK_INT >= 26) {
             ctx.getSystemService(NotificationManager::class.java)
-                .createNotificationChannel(NotificationChannel(CH, "Ödeme hatırlatmaları", NotificationManager.IMPORTANCE_DEFAULT))
+                .createNotificationChannel(NotificationChannel(CH, "Aşil bildirimleri", NotificationManager.IMPORTANCE_DEFAULT))
         }
-        val open = PendingIntent.getActivity(ctx, 2, Intent(ctx, MainActivity::class.java)
+        val open = PendingIntent.getActivity(ctx, 2, Intent(ctx, ChatActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(ctx, CH)
             .setSmallIcon(R.drawable.ic_stat_asil)

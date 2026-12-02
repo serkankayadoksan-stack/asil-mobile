@@ -2,15 +2,15 @@
 // kind: phone | contacts | finance | thanks | hello | help | private | fragment | toolong | cloud
 export const ROUTES = [
   // --- finans (telefonda cevaplanır, buluta gitmez)
-  ['Bu ay ne kadar harcadım?', 'finance'], ['bu ay ne harcadım', 'finance'], ['Geçen ay elektriğe ne ödedim', 'finance'],
-  ['Ekimde evin giderleri ne kadar', 'finance'], ['Bu ay durum ne', 'finance'], ['Bu ay ne kazandım', 'finance'],
-  ['Yaklaşan ödemeler', 'finance'], ['yaklaşan ödemelerim neler', 'finance'], ['Son 5 işlem', 'finance'], ['son harcamalar', 'finance'],
-  ['Geçen ay faturalarım', 'finance'], ['Ofis giderleri bu ay', 'finance'], ['kiraya ne kadar verdim', 'finance'],
-  ['markete ne harcadım', 'finance'], ['Bu hafta benzine ne gitti', 'finance'], ['Komisyon gelirim ne kadar', 'finance'],
-  ['Bu yıl toplam gider', 'finance'], ['Doğalgaz faturası ne zaman', 'finance'], ['Borcum var mı', 'finance'],
-  ['Market 500 lira harcadım', 'fin-add'], ['Elektrik faturasını ekle', 'finance'], ['Kasım ayında net kâr ne', 'finance'],
-  ['Son 10 kayıt', 'finance'], ['bu ay suya ne ödedim', 'finance'], ['aidatı ödedim mi', 'finance'],
-  ['Geçen hafta ne kadar para harcadım', 'finance'], ['taksitlerim ne durumda', 'finance'], ['bütçem nasıl gidiyor', 'finance'],
+  ['Bu ay ne kadar harcadım?', 'fin-elsewhere'], ['bu ay ne harcadım', 'fin-elsewhere'], ['Geçen ay elektriğe ne ödedim', 'fin-elsewhere'],
+  ['Ekimde evin giderleri ne kadar', 'fin-elsewhere'], ['Bu ay durum ne', 'fin-elsewhere'], ['Bu ay ne kazandım', 'fin-elsewhere'],
+  ['Yaklaşan ödemeler', 'fin-elsewhere'], ['yaklaşan ödemelerim neler', 'fin-elsewhere'], ['Son 5 işlem', 'fin-elsewhere'], ['son harcamalar', 'fin-elsewhere'],
+  ['Geçen ay faturalarım', 'fin-elsewhere'], ['Ofis giderleri bu ay', 'fin-elsewhere'], ['kiraya ne kadar verdim', 'fin-elsewhere'],
+  ['markete ne harcadım', 'fin-elsewhere'], ['Bu hafta benzine ne gitti', 'fin-elsewhere'], ['Komisyon gelirim ne kadar', 'fin-elsewhere'],
+  ['Bu yıl toplam gider', 'fin-elsewhere'], ['Doğalgaz faturası ne zaman', 'fin-elsewhere'], ['Borcum var mı', 'fin-elsewhere'],
+  ['Market 500 lira harcadım', 'fin-elsewhere'], ['Elektrik faturasını ekle', 'fin-elsewhere'], ['Kasım ayında net kâr ne', 'fin-elsewhere'],
+  ['Son 10 kayıt', 'fin-elsewhere'], ['bu ay suya ne ödedim', 'fin-elsewhere'], ['aidatı ödedim mi', 'fin-elsewhere'],
+  ['Geçen hafta ne kadar para harcadım', 'fin-elsewhere'], ['taksitlerim ne durumda', 'fin-elsewhere'], ['bütçem nasıl gidiyor', 'fin-elsewhere'],
   // --- telefon komutları
   ["Ahmet'i ara", 'phone'], ['annemi ara', 'phone'], ['Annemi arar mısın', 'phone'], ["WhatsApp'tan Ahmet'e yarın geliyorum yaz", 'phone'],
   ["Ahmet'e WhatsApp'tan akşam görüşelim diye mesaj at", 'phone'], ["Instagram'ı aç", 'phone'], ['kamerayı aç', 'phone'],
@@ -25,17 +25,17 @@ export const ROUTES = [
   ["vatsaptan Ahmet'e geliyorum yaz", 'phone'],
   // --- rehber
   ["Ahmet'in numarası ne", 'contacts'], ['annemin telefonu', 'contacts'], ["Mehmet'in telefon numarası", 'contacts'], ['Ali numarasını ver', 'contacts'],
-  // --- Eon Finans yönetimi (kayıt sorgusu değil)
-  ['finans örnek verilerini silebilir misin', 'demo-hide'], ['silebiliyor musun', 'can-delete'], ['kayıtlarımı silebilir misin', 'can-delete'],
-  ['vazgeç', 'cancel'], ['hayır', 'cancel'], ['örnek verileri gizle', 'demo-hide'], ['Örnek kayıtları kaldır', 'demo-hide'],
-  ['örnek verileri tekrar göster', 'demo-show'],
-  ['finans programına müdahale edebiliyorsun değil mi', 'fin-control'], ['Eon Finansı yönetebilir misin', 'fin-control'],
-  ['finansa kayıt ekleyebilir misin', 'fin-control'],
-  // Eon Finans'a kayıt (onaylı)
-  ['Eve 500 lira market harcadım', 'fin-add'], ['ofise 1200 lira elektrik ekle', 'fin-add'], ['15 bin komisyon tahsil ettim', 'fin-add'],
-  ['dün 750 TL benzin aldım', 'fin-add'], ['gider ekle', 'fin-add'], ['market 300 lira ekler misin', 'fin-add'],
-  ['son kaydı sil', 'fin-delete'], ['az önceki kaydı siler misin', 'fin-delete'], ['son kaydın tutarını 600 lira yap', 'fin-edit'],
-  ['100 kelimelik bir yazı yaz', 'cloud'], ['bu ay ne kadar harcadım', 'finance'],
+  // --- Kişisel finans: Aşil Mobile'da yok → Eon Finans'a yönlendirilir (buluta gitmez)
+  ['finans örnek verilerini silebilir misin', 'fin-elsewhere'], 
+  ['vazgeç', 'cancel'], ['hayır', 'cancel'], ['örnek verileri gizle', 'fin-elsewhere'], ['Örnek kayıtları kaldır', 'fin-elsewhere'],
+  ['örnek verileri tekrar göster', 'fin-elsewhere'],
+  ['finans programına müdahale edebiliyorsun değil mi', 'fin-elsewhere'], ['Eon Finansı yönetebilir misin', 'fin-elsewhere'],
+  ['finansa kayıt ekleyebilir misin', 'fin-elsewhere'],
+  // Finans kaydı isteği → yönlendirme
+  ['Eve 500 lira market harcadım', 'fin-elsewhere'], ['ofise 1200 lira elektrik ekle', 'fin-elsewhere'], ['15 bin komisyon tahsil ettim', 'fin-elsewhere'],
+  ['dün 750 TL benzin aldım', 'fin-elsewhere'], ['gider ekle', 'fin-elsewhere'], ['market 300 lira ekler misin', 'fin-elsewhere'],
+  ['son kaydı sil', 'fin-elsewhere'], ['az önceki kaydı siler misin', 'fin-elsewhere'], ['son kaydın tutarını 600 lira yap', 'fin-elsewhere'],
+  ['100 kelimelik bir yazı yaz', 'cloud'], ['bu ay ne kadar harcadım', 'fin-elsewhere'],
   // Hatırlatma / alarm / takma ad (telefonda)
   ["yarın saat 3'te Ahmet'i aramayı hatırlat", 'remind'], ['10 dakika sonra ocağı hatırlat', 'remind'], ["sabah 7'de uyandır", 'remind'],
   ['hatırlatmalarım neler', 'remind'], ['hatırlatmayı iptal et', 'remind'], ['hatırlatma kurabiliyor musun?', 'cloud'],

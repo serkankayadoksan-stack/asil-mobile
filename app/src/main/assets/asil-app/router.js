@@ -1,6 +1,7 @@
 /*!
  * Aşil yönlendirici — bir cümlenin nereye gideceğine karar verir (saf fonksiyon, test edilebilir).
- * Sıra: telefon komutu → rehber → finans (telefonda) → nezaket / yardım → [bulut kontrolleri] → bulut.
+ * Sıra: telefon komutu → rehber → kişisel finans (Eon Finans'a yönlendirilir) → nezaket / yardım → [bulut kontrolleri] → bulut.
+ * Finans kayıtları Aşil Mobile'da yok; kişisel finans sorusu buluta da gitmez (bulut kayıtları bilmez).
  * Bulut kontrolleri: çok uzun, özel bilgi (ASILPrivacy), yarım cümle → buluta GİTMEZ.
  */
 (function (root) {
@@ -27,14 +28,21 @@
 
   // Sesli modu kapatan açık ifadeler ("tamam", "teşekkürler" KAPATMAZ — konuşma içinde onay olarak çok kullanılır)
   var BYE = /^(?:(?:hadi|tamam|peki|şimdilik)\s+)?(?:(?:konuşmayı|sohbeti|sesli modu|sesli konuşmayı|görüşmeyi)\s+)?(?:bitir|bitirelim|kapat|kapatalım|sonlandır|bitti)(?:\s+(?:aşil|lütfen))?[.!]?$|^(?:görüşürüz|hoşça kal|bay bay|iyi geceler|bu kadar(?: yeter)?|şimdilik bu kadar)(?:\s+aşil)?[.!]?$/;
-  // Eon Finans yönetim istekleri (kayıt sorgusu değil)
-  var DEMO_HIDE = /örnek\s+(?:veri|kayıt|data)\S*.*(?:sil|gizle|kaldır|temizle|kapat|yok et|çıkar)/;
-  var DEMO_SHOW = /örnek\s+(?:veri|kayıt|data)\S*.*(?:göster|geri getir|geri aç|aç)/;
-  var FIN_CONTROL = /müdahale edebil|(?:finans|eon finans)\S*(?:\s+\S+){0,3}\s+(?:müdahale|yönet|kontrol ed|değiştir|düzenle|kayıt ekleyebil|ekleyebil|silebil|kayıt girebil)/;
-  // Evet/hayır sorusu mu? ("silebilir misin", "silebiliyor musun", "yapabilir mi") → önce evet/hayır, sonra onay
-  var YESNO = /(?:abil|ebil)(?:ir|iyor)\s*(?:mi|mı|mu|mü)(?:sin|sın|sun|sün)?\b|(?:abil|ebil)(?:ir|iyor)\s*(?:misin|mısın|musun|müsün)|\s(?:mi|mı|mu|mü)(?:sin|sın|sun|sün)?\s*\??$/;
-  // Nesnesiz ya da gerçek kayıt silme sorusu
-  var CAN_DELETE = /(?:kayıt|kayıtları|kayıtlarımı|verileri|verilerimi|harcamaları|harcamayı|gideri|geliri)?\s*(?:sil|silebil|kaldırabil)\S*\s*(?:mi|mı|mu|mü|misin|mısın|musun|müsün)/;
+  // Kişisel finans isteği: kayıt ekleme/silme, harcama/gelir/fatura/bütçe sorusu, Eon Finans'ı yönetme
+  var B = '(?=$|[\\s,.?!\'’])';
+  var FIN_OBJ = new RegExp('(?:harca|gider|gelir|masraf|fatura|aidat|kira(?:ya|m|yı|yi|da|nın)?' + B + '|bütçe|bakiye|maaş|komisyon|tahsil|ödeme|ödedim|abonelik|taksit|borc|borç|net k[âa]r|kazandı|kazancım|eon finans|finans)');
+  var FIN_ASK = /(?:ne kadar|kaç|ne zaman|neler|hangi|nasıl gidiyor|ne durumda|durum|var mı|yaklaşan|toplam|son |bu ay|geçen ay|bu hafta|geçen hafta|bu yıl|ayında|kaydet|ekle|işle|gir|sil|düzelt|değiştir|gizle|göster|aç|harcadım|ödedim|aldım|verdim|tahsil ettim|kazandım|müdahale|yönet|kontrol|\sne\??$|\sne\s)/;
+  var FIN_REC = /(?:(?:son|az önceki|önceki)\s+(?:\d+\s+)?(?:kayd|kayıt|işlem|harcama)|kayıtlarım|örnek\s+(?:veri|kayıt|data)|^(?:bu|geçen)\s+(?:ay|hafta|yıl)\s+durum)/;
+  var FIN_ITEM = /(?:benzin|market|elektri|doğalgaz|suya|yakıt)\S*\s+(?:ne gitti|ne verdi|ne ödedi|ne harca|ne kadar verdi|ne kadar ödedi)/;
+  var GENERIC = /(?:yasal|artış oranı|faiz oranı|nedir|ne demek|nasıl hesaplan|nasıl kesil|nasıl yapılır|anlamı ne)/;
+  function financeIntent(t) {
+    // Döviz/altın/borsa: güncel bilgi, kişisel finans değil
+    if (/(?:^|\s)(?:dolar|euro|avro|sterlin|altın|bitcoin|borsa|bist|döviz|kur(?:u|lar)?)(?=$|[\s.,?!'’])/.test(t) && !/harca|gider|gelir|kayıt|ödeme|ödedim|fatura|kira|aldım/.test(t)) return false;
+    if (GENERIC.test(t)) return false;
+    if (/\d[\d.,]*\s*(?:tl|lira|₺|bin)(?=$|[\s.,?!])/.test(t) && /(?:harcadım|ödedim|verdim|aldım|tahsil|kazandım|gider|gelir|masraf|kaydet|ekle|işle|yap)/.test(t)) return true;
+    if (FIN_REC.test(t) || FIN_ITEM.test(t)) return true;
+    return FIN_OBJ.test(t) && FIN_ASK.test(t + ' ');
+  }
   var THANKS = /^(teşekkür(ler| ederim)?|sağ ?ol(un)?|eyvallah|çok sağ ?ol)[.! ]*$/;
   var HELLO = /^(merhaba|selam|selamün aleyküm|günaydın|iyi akşamlar|hey aşil|aşil)[.!, ]*$/;
   // "Nelere ulaşıyorsun / erişebiliyorsun / yeteneklerin ne" → Aşil kendi yeteneklerini anlatır (bulut bilmez, yanlış cevap verir)
@@ -42,12 +50,12 @@
 
   /**
    * @param {string} text
-   * @param {{phone?:object, finance?:object, privacy?:object, skipPhone?:boolean}} deps
+   * @param {{phone?:object, privacy?:object, skipPhone?:boolean}} deps
    * @returns {{kind:string, cmd?:object, who?:string}}
    */
   function classify(text, deps) {
     deps = deps || {};
-    var P = deps.phone || root.AsilPhone, F = deps.finance || root.AsilFinanceLocal, PV = deps.privacy || root.ASILPrivacy;
+    var P = deps.phone || root.AsilPhone, PV = deps.privacy || root.ASILPrivacy;
     var Q = deps.quick || root.AsilQuick, TR = root.AsilTR;
     var raw = String(text || '').trim();
     if (TR && TR.fixAsr) raw = TR.fixAsr(raw);
@@ -66,27 +74,11 @@
     }
     var who = contactQuery(raw);
     if (who) return { kind: 'contacts', who: who };
-    // Eon Finans'a kayıt ekleme / son kaydı silme / düzeltme (onaylı; finance-write.js)
-    var FW = deps.financeWrite || root.AsilFinanceWrite;
-    if (FW) {
-      if (FW.isDelete(raw)) return { kind: 'fin-delete' };
-      if (FW.isEdit(raw)) return { kind: 'fin-edit' };
-      if (FW.isAdd(raw)) return { kind: 'fin-add' };
-    }
-    if (DEMO_HIDE.test(t)) return { kind: 'demo-hide', ask: YESNO.test(t) };
-    if (DEMO_SHOW.test(t)) return { kind: 'demo-show', ask: YESNO.test(t) };
-    if (FIN_CONTROL.test(t)) return { kind: 'fin-control', ask: YESNO.test(t) };
-    if (CAN_DELETE.test(t)) return { kind: 'can-delete' };
-    // Önceki finans sorusunun takibi ("Peki geçen ay?", "Ofisin?", "ve market?") yarım cümle kuralından önce gelir
-    // Döviz/altın/borsa soruları kişisel finans değil, güncel bilgi (internet araması) → finans motoruna gitmez
-    var market = /(?:^|\s)(?:dolar|euro|avro|sterlin|altın|bitcoin|borsa|bist|döviz|kur(?:u|lar)?)(?=$|[\s.,?!'’])/.test(t) && !/harca|gider|gelir|kayıt|ödeme|ödedim|fatura|kira|aldım/.test(t);
-    var fa = !market && F && F.answer(raw, { storage: deps.storage, context: deps.finCtx, now: deps.now });
-    if (fa && fa.follow) return { kind: 'finance', text: raw };
+    if (financeIntent(t)) return { kind: 'fin-elsewhere' };
     // Yarım cümle finans kelimesi içerse bile ("için bir gider") cevaplanmaz, tekrar sorulur
     if (fragment(raw)) return { kind: 'fragment' };
     // Hesap/birim/saat kalıpları sıkı tanımlı; "4500 lira yüzde 20 indirimle" finans değil hesap
     if (Q && Q.answer(raw, { now: deps.now })) return { kind: 'quick', text: raw };
-    if (fa) return { kind: 'finance', text: raw };
     if (BYE.test(t)) return { kind: 'bye' };
     if (/^(vazgeç|vazgeçtim|iptal|hayır|boş ver|gerek yok)[.!]?$/.test(t)) return { kind: 'cancel' };
 
@@ -101,5 +93,5 @@
     return { kind: 'cloud' };
   }
 
-  root.AsilRouter = { classify: classify, fragment: fragment, contactQuery: contactQuery, isBye: function (t) { return BYE.test(String(t || '').toLocaleLowerCase('tr-TR').trim()); } };
+  root.AsilRouter = { classify: classify, fragment: fragment, contactQuery: contactQuery, financeIntent: financeIntent, isBye: function (t) { return BYE.test(String(t || '').toLocaleLowerCase('tr-TR').trim()); } };
 })(typeof window !== 'undefined' ? window : globalThis);

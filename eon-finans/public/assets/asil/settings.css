@@ -1,8 +1,0 @@
-body.asil-settings-active #eon-asil:not(.asil-talk-stage *){pointer-events:none;visibility:hidden}
-/* Keep setup, conversation, and send controls reachable in short/keyboard-height viewports. */
-#asil-voice-root.asil-compact:not([hidden]){overflow-y:auto;overscroll-behavior:contain}
-#asil-voice-root.asil-compact .asil-talk-stage{height:clamp(64px,calc(var(--asil-vh,100dvh) * .16),80px)}
-#asil-voice-root.asil-compact #m1-setup-card{flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:4px!important;padding:4px!important;margin:0!important}
-#asil-voice-root.asil-compact #m1-setup-button{width:auto!important;flex:1 1 48%;min-width:0;padding:4px 6px;line-height:1.15}
-#asil-voice-root.asil-compact #m1-setup-info{flex:1 1 44%;min-width:0;font-size:11px!important;line-height:1.15!important}
-#asil-voice-root.asil-compact #m1-setup-progress{flex:1 1 100%}

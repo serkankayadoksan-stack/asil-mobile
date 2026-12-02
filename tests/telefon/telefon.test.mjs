@@ -55,7 +55,7 @@ describe('T1. Ayrıştırıcı', () => {
     ['YouTube müzikten Tarkan aç', { tip: 'muzik', sorgu: 'tarkan' }],
     ['müzik aç', { tip: 'muzik', sorgu: null }],
     ['sezen aksu şarkısı çal', { tip: 'muzik', sorgu: 'sezen aksu' }],
-    ['finans programlarını aç', { tip: 'uygulama_ac', ic: 'finans' }],
+    ['finans programlarını aç', { tip: 'uygulama_ac', uygulama: 'eon finans' }],
     ["instagram'ı aç", { tip: 'uygulama_ac', uygulama: 'instagram' }],
     ['bugün hava kaç derece', { tip: 'hava', sehir: null, gun: 0 }],
     ["yarın Eskişehir'de hava nasıl", { tip: 'hava', sehir: 'eskişehir', gun: 1 }],
@@ -199,7 +199,8 @@ describe('T4. Diğer komutlar', () => {
     assert.equal(son('muzikCal').a.sorgu, 'tarkan');
     assert.match((await a.isle("instagram'ı aç")).konusma, /Instagram açılıyor/);
     assert.equal(son('uygulamaAc').a.paket, 'com.instagram.android');
-    assert.equal((await a.isle('finans programlarını aç')).ekran, 'finans');
+    // Eon Finans ayrı uygulama: telefonda kurulu değilse bulunamadı denir, ekran içi açılış yok
+    assert.equal((await a.isle('finans programlarını aç')).ekran, undefined);
     await a.isle("Kadıköy'e rota ayarla");
     assert.deepEqual(son('rota').a, { hedef: 'kadıköy', mod: 'd' });
     assert.match((await a.isle('sabah 7 buçuğa alarm kur')).konusma, /07:30/);

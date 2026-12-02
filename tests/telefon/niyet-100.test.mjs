@@ -64,7 +64,7 @@ const KOMUTLAR = [
   ['biraz caz çal', 'muzik', { sorgu: 'caz' }], ["YouTube'u aç ve caz müziği bul", 'youtube', { sorgu: 'caz müziği' }],
   ["youtube'da kedi videoları aç", 'youtube', { sorgu: "kedi" }], ['YouTube aç', 'youtube', { sorgu: null }],
   // --- Uygulama (5)
-  ['finans programlarını aç', 'uygulama_ac', { ic: 'finans' }], ['EON CRM uygulamasını aç', 'uygulama_ac', { ic: 'crm' }], ["instagram'ı aç", 'uygulama_ac', { uygulama: 'instagram' }],
+  ['finans programlarını aç', 'uygulama_ac', { uygulama: 'eon finans' }], ['EON CRM uygulamasını aç', 'uygulama_ac', { ic: 'crm' }], ["instagram'ı aç", 'uygulama_ac', { uygulama: 'instagram' }],
   ['spotify\'ı çalıştır', 'uygulama_ac'], ['hesap makinesini aç', 'uygulama_ac'],
   // --- Hava (5)
   ['bugün hava kaç derece', 'hava', { sehir: null, gun: 0 }], ["yarın Eskişehir'de hava nasıl", 'hava', { sehir: 'eskişehir', gun: 1 }],

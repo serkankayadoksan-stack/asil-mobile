@@ -233,7 +233,7 @@ export function telefonKomutuAyristir(metin, o = {}) {
   // ---------- Uygulama aç ----------
   if (/\b(ac|acar misin|acsana|baslat|calistir)$/.test(f)) {
     if (/\b(crm|musteri)\w*/.test(f) && /\b(program|uygulama|ekran|sayfa|eon|crm)\w*/.test(f)) return { tip: 'uygulama_ac', ic: 'crm' };
-    if (/\b(finans|finance|butce|harcama|gider)\w*/.test(f) && /\b(program|uygulama|ekran|sayfa|eon|finans|finance)\w*/.test(f)) return { tip: 'uygulama_ac', ic: 'finans' };
+    if (/\b(finans|finance|butce|harcama|gider)\w*/.test(f) && /\b(program|uygulama|ekran|sayfa|eon|finans|finance)\w*/.test(f)) return { tip: 'uygulama_ac', uygulama: 'eon finans' };   // ayrı uygulama
     const ad = n.replace(/(?:^|\s+)(aç|açar mısın|açsana|başlat|çalıştır)$/, '')
       .replace(/\s+(uygulamasını|uygulamayı|uygulaması|programını|programlarını|programı|uygulamalarını)$/, '')
       .replace(/'(?:[ıiuü]|y[ıiuü]|n[ıiuü])$/, '')

@@ -1,6 +1,7 @@
 /*!
  * Aşil sohbet — ChatGPT benzeri arayüz.
- * Yönlendirme: telefon komutu → rehber → finans (telefonda) → yerel yardım → bulut yapay zekâ (Groq, sadece genel sohbet).
+ * Yönlendirme: telefon komutu → rehber → yerel yardım → bulut yapay zekâ (Groq, sadece genel sohbet).
+ * Finans işleri bu uygulamada yok: Eon Finans ayrı bir uygulama ve kendi Aşil'i var.
  * Sohbetler bu telefonda (IndexedDB) saklanır.
  */
 (function () {
@@ -8,11 +9,10 @@
   var N = window.AsilNative;
   var native = !!(N && N.isNative && N.isNative());
   var P = window.AsilPhone || { available: false, on: function (n, f) { window.addEventListener(n, function (e) { f(e.detail); }); } };
-  var F = window.AsilFinanceLocal;
   var $ = function (id) { return document.getElementById(id); };
   var CAT = '/assets/asil/';
 
-  var state = { chats: [], cur: null, busy: false, voice: false, locked: false, quotaUntil: 0, finCtx: null, finOp: null, remDraft: null };
+  var state = { chats: [], cur: null, busy: false, voice: false, locked: false, quotaUntil: 0, remDraft: null };
 
   // ------------------------------------------------------------ yardımcılar
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -29,7 +29,7 @@
       return typeof v.address === 'string' && v.address.length <= 24 ? v.address : '';
     } catch (e) { return 'Big Boss'; }
   }
-  /** "{ A}" yer tutucusu ve "Baba," hitabı → kullanıcının seçtiği hitap (Eon Finans ayarıyla aynı). */
+  /** "{ A}" yer tutucusu ve "Baba," hitabı → kullanıcının seçtiği hitap . */
   function personalize(t) {
     var a = address();
     t = String(t || '').replace(/\{ A\}/g, a ? ' ' + a : '');
@@ -86,7 +86,6 @@
   })();
 
   function newChat() {
-    state.finCtx = null;
     state.cur = { id: uid(), title: 'Yeni sohbet', created: Date.now(), updated: Date.now(), messages: [] };
     renderThread(); renderList(); closeDrawer();
     $('input').focus({ preventScroll: true });
@@ -121,8 +120,8 @@
   var thread = $('thread'), empty = $('empty');
 
   var CHIPS = [
-    ['Bu ay ne harcadım?', 'Finans · telefonda'],
-    ['Yaklaşan ödemeler', 'Fatura ve vadeler'],
+    ['Hatırlatmalarım neler?', 'Hatırlatma'],
+    ['Geçen ay kimlerle fiyat konuştum?', 'Derin arama · telefonda'],
     ['Annemi ara', 'Telefon'],
     ['YouTube Müzikte Tarkan çal', 'Müzik'],
     ['Eskişehir Garına rota ayarla', 'Harita'],
@@ -146,7 +145,7 @@
     requestAnimationFrame(function () { thread.scrollTo({ top: thread.scrollHeight, behavior: instant ? 'auto' : 'smooth' }); });
   }
 
-  var SRC = { phone: 'Telefon', finance: 'Finans · telefonda', contacts: 'Rehber · telefonda', cloud: 'Yapay zekâ', web: 'İnternet araması', search: 'Derin arama · telefonda', local: 'Aşil' };
+  var SRC = { phone: 'Telefon', contacts: 'Rehber · telefonda', cloud: 'Yapay zekâ', web: 'İnternet araması', search: 'Derin arama · telefonda', local: 'Aşil' };
   var IC = {
     copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>',
     speak: '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
@@ -260,112 +259,14 @@
     return null;
   }
 
-  /** Eon Finans ayarını (denge.prefs) günceller; diğer alanlar korunur. Finans ekranı açıkken yenilenir. */
-  function setFinancePref(key, value) {
-    try {
-      var p = JSON.parse(localStorage.getItem('denge.prefs') || '{}') || {};
-      p[key] = value;
-      if (key === 'examplesHidden') delete p.demoHidden;
-      localStorage.setItem('denge.prefs', JSON.stringify(p));
-      if (native && N.reloadFinance) N.reloadFinance();
-      return true;
-    } catch (e) { return false; }
-  }
-
   function lockReply(what) {
     return { text: what + ' bilgisi için önce telefonun kilidini açman gerekiyor{ A}.', src: 'local',
       card: { type: 'action', title: 'Kilit', button: 'Kilidi aç', action: 'unlock' } };
   }
 
-  // ------------------------------------------------------------ Eon Finans'a yazma (onaylı)
-  var FW = window.AsilFinanceWrite;
-  var FIN_YES_RE = function (w) { return new RegExp('^(?:evet|onayla|onaylıyorum|tamam|olur|doğru|aynen|' + w + ')(?:\\s+(?:lütfen|aşil))?$'); };
-  var FIN_YES = { add: FIN_YES_RE('kaydet|ekle|evet kaydet|evet ekle'), delete: FIN_YES_RE('sil|evet sil'), edit: FIN_YES_RE('değiştir|evet değiştir|uygula') };
-  var FIN_NO = /^(?:hayır|vazgeç|vazgeçtim|iptal|iptal et|boş ver|gerek yok|kaydetme|silme|değiştirme|dur)(?:\s+(?:lütfen|aşil))?$/;
-  function finAsk(d) {
-    var q = FW.question(d);
-    if (q) return { text: q, src: 'finance' };
-    var c = FW.card(d);
-    c.type = 'list'; c.actions = [{ label: 'Kaydet', act: 'say:Kaydet' }, { label: 'Vazgeç', act: 'say:Vazgeç' }];
-    return { text: FW.summary(d) + ' Kaydedeyim mi{ A}?', src: 'finance', card: c };
-  }
-  function finDone() { try { if (native && N.reloadFinance) N.reloadFinance(); } catch (e) {} }
-  function finStart(kind, text) {
-    if (!FW) return { text: 'Kayıt modülü yüklenemedi{ A}.', src: 'local' };
-    if (kind === 'fin-add') {
-      var d = FW.draft(text);
-      state.finOp = { op: 'add', draft: d, at: Date.now() };
-      if (d.multi) state.finOp = null;
-      return finAsk(d);
-    }
-    var rec = FW.last();
-    if (rec.error) return { text: FW.errorText(rec.error), src: 'finance' };
-    if (rec.linked) return { text: FW.errorText('linked') + ' (' + FW.describe(rec) + ')', src: 'finance',
-      card: { type: 'action', title: 'Eon Finans', actions: [{ label: 'Finans ekranını aç', act: 'openFinance' }] } };
-    if (kind === 'fin-delete') {
-      state.finOp = { op: 'delete', rec: rec, at: Date.now() };
-      return { text: 'Son eklenen kayıt: ' + FW.describe(rec) + '. Sileyim mi{ A}?', src: 'finance',
-        card: { type: 'list', title: 'Silinecek kayıt', rows: [{ left: FW.describe(rec) }], actions: [{ label: 'Sil', act: 'say:Evet sil' }, { label: 'Vazgeç', act: 'say:Vazgeç' }] } };
-    }
-    var patch = FW.editPatch(text, rec);
-    if (!patch) return { text: 'Neyi değiştireceğimi anlayamadım{ A}. Örneğin "son kaydın tutarını 600 lira yap" diyebilirsin.', src: 'finance' };
-    state.finOp = { op: 'edit', rec: rec, patch: patch, at: Date.now() };
-    var what = patch.amount != null ? 'tutarı ' + new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(patch.amount)
-      : patch.date ? 'tarihi ' + patch.date.split('-').reverse().join('.') : 'kategoriyi ' + patch.cat;
-    return { text: 'Son kayıt: ' + FW.describe(rec) + '. ' + what.charAt(0).toLocaleUpperCase('tr-TR') + what.slice(1) + ' olarak değiştireyim mi{ A}?', src: 'finance',
-      card: { type: 'list', title: 'Kayıt düzeltme', rows: [{ left: FW.describe(rec) }, { left: 'Yeni', right: what }], actions: [{ label: 'Değiştir', act: 'say:Evet değiştir' }, { label: 'Vazgeç', act: 'say:Vazgeç' }] } };
-  }
-  /** Bekleyen kayıt işlemine cevap ("evet", "ofis", "750 lira", "vazgeç"). null → normal akışa devam. */
-  function finFollow(text) {
-    var op = state.finOp;
-    if (!op) return null;
-    if (Date.now() - op.at > 180000) { state.finOp = null; return null; }
-    var t = String(text).toLocaleLowerCase('tr-TR').replace(/[.!?,]+/g, ' ').replace(/\s+/g, ' ').trim();
-    if (FIN_NO.test(t)) { state.finOp = null; return { text: op.op === 'add' ? 'Tamam{ A}, kaydetmedim.' : 'Tamam{ A}, kayda dokunmadım.', src: 'finance' }; }
-    if (op.op === 'add') {
-      var d = op.draft, pendingAsk = d.pending === null && !FW.question(Object.assign({}, d, { pending: false }));
-      if (pendingAsk && /^(?:evet|tahsil edildi|edildi|geldi|aldım|yattı)$/.test(t)) { d.pending = false; op.at = Date.now(); return finAsk(d); }
-      if (pendingAsk && /^(?:hayır|bekliyor|bekleyen|bekleyen tahsilat|henüz değil|gelmedi)$/.test(t)) { d.pending = true; if (!d.date || d.date < FWtoday()) d.date = FWtoday(); op.at = Date.now(); return finAsk(d); }
-      if (FIN_YES.add.test(t) && !FW.question(d)) {
-        var r = FW.commit(d);
-        state.finOp = null;
-        if (!r.ok) return { text: FW.errorText(r.error), src: 'finance' };
-        finDone();
-        var st = JSON.parse(localStorage.getItem('denge.v2'));
-        state.lastWrite = { kind: r.kind, id: r.id, item: (r.kind === 'tx' ? st.tx : st.plans).find(function (x) { return x.id === r.id; }) };
-        return { text: 'Kaydettim{ A}: ' + FW.summary(d) + ' Eon Finans\'ta görünüyor.', src: 'finance',
-          card: { type: 'action', title: 'Eon Finans', actions: [{ label: 'Geri al', act: 'finUndo' }, { label: 'Finans ekranını aç', act: 'openFinance' }] } };
-      }
-      if (FIN_YES.add.test(t)) return finAsk(d);   // eksik alan varken "evet" → soruyu tekrarla
-      var words = t.split(' ').length;
-      if (FW.isAdd(text)) { var nd = FW.draft(text); state.finOp = nd.multi ? null : { op: 'add', draft: nd, at: Date.now() }; return finAsk(nd); }
-      var nd2 = FW.draft(text, d), changed = JSON.stringify(nd2) !== JSON.stringify(d);
-      if (changed && (words <= 6 || /(?:değil|yerine|düzelt|olsun|yap)/.test(t))) { op.draft = nd2; op.at = Date.now(); return finAsk(nd2); }
-      state.finOp = null; return null;   // başka konu → taslak bırakılır
-    }
-    if (FIN_YES[op.op].test(t)) {
-      state.finOp = null;
-      var res = op.op === 'delete' ? FW.remove(op.rec.kind, op.rec.item.id, op.rec.item) : FW.update(op.rec.kind, op.rec.item.id, op.rec.item, op.patch);
-      if (!res.ok) return { text: FW.errorText(res.error), src: 'finance' };
-      finDone();
-      return { text: op.op === 'delete' ? 'Sildim{ A}: ' + FW.describe(op.rec) + '.' : 'Değiştirdim{ A}: ' + FW.describe({ kind: op.rec.kind, item: res.item }) + '.', src: 'finance',
-        card: { type: 'action', title: 'Eon Finans', actions: [{ label: 'Finans ekranını aç', act: 'openFinance' }] } };
-    }
-    if (t.split(' ').length <= 2 && !FW.isAdd(text)) {   // "kaydet", "tamamdır" gibi belirsiz kısa cevap → soruyu netleştir
-      op.at = Date.now();
-      return { text: (op.op === 'delete' ? 'Silmemi' : 'Değiştirmemi') + ' istiyorsan "evet", istemiyorsan "vazgeç" de{ A}.', src: 'finance' };
-    }
-    state.finOp = null; return null;
-  }
-  function FWtoday() { var d = window.AsilTR ? AsilTR.trNow() : new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function finUndo() {
-    var w = state.lastWrite;
-    var r = w ? FW.remove(w.kind, w.id, w.item) : { ok: false, error: 'gone' };
-    if (r.ok) { state.lastWrite = null; finDone(); }
-    var m = { role: 'asil', text: personalize(r.ok ? 'Geri aldım{ A}; kayıt silindi.' : FW.errorText(r.error)), src: 'finance' };
-    push(m); save();
-    if (state.voice) speak(m.text);
-  }
+  // ------------------------------------------------------------ finans: ayrı uygulama
+  // Finans kayıtları Eon Finans'ta; Aşil Mobile onlara ulaşmaz ve buluta da sormaz (bulut kayıtları bilmez, uydururdu).
+  var FIN_ELSEWHERE = 'Finans kayıtlarına buradan ulaşmıyorum{ A}. Harcama, gelir, fatura ve bütçe işleri için Eon Finans uygulamasını aç; oradaki Aşil bunları yapıyor.';
 
   // ------------------------------------------------------------ hatırlatma, alarm, takma ad
   function remReply(r, locked) {
@@ -450,7 +351,7 @@
     var text = String(y.konusma || '').trim();
     if (!text) return null;
     var arama = !!((y.sonuclar && y.sonuclar[0] && y.sonuclar[0].kaynak) || y.gruplar);
-    var r = { text: text, src: y.kaynak === 'finans' ? 'finance' : arama ? 'search' : 'phone' };
+    var r = { text: text, src: arama ? 'search' : 'phone' };
     if (y.tur === 'onay_gerekli' || y.tur === 'plan_onay') {
       r.card = { type: 'action', title: y.tur === 'plan_onay' ? 'Görev planı' : 'Onay',
         actions: y.onayId ? [{ label: 'Evet', act: 'motor:' + y.onayId + '|1' }, { label: 'Hayır', act: 'motor:' + y.onayId + '|0' }]
@@ -481,17 +382,10 @@
     if (state.voice) speak(m.text).then(function () { if (r.run) r.run(); });
     else if (r.run) setTimeout(r.run, 600);
   }
-  // Çoklu görev planındaki Eon Finans görevleri onaylı kayıt akışına gelir
+  // Çoklu görev planındaki finans parçaları: Aşil Mobile kayıt yapmaz, Eon Finans'a yönlendirir
   window.AsilFinansKoprusu = {
-    isle: function (metin) {
-      var r = null;
-      if (state.finOp) r = finFollow(metin);
-      else if (FW && FW.isAdd(metin)) r = finStart('fin-add', metin);
-      else if (FW && (FW.isDelete(metin) || FW.isEdit(metin))) r = finStart(FW.isDelete(metin) ? 'fin-delete' : 'fin-edit', metin);
-      if (!r) return Promise.resolve({ tur: 'yok', konusma: '' });
-      return Promise.resolve({ tur: state.finOp ? 'onay_gerekli' : 'cevap', konusma: personalize(r.text) });
-    },
-    iptalEt: function () { state.finOp = null; }
+    isle: function () { return Promise.resolve({ tur: 'cevap', konusma: personalize(FIN_ELSEWHERE) }); },
+    iptalEt: function () {}
   };
 
   async function route(text, skipPhone) {
@@ -503,13 +397,7 @@
       if (mr) return mr;
     }
     if (state.remDraft) { var rf = remFollow(text); if (rf) return rf; }
-    if (state.finOp && FW) {
-      if (locked) { state.finOp = null; return lockReply('Finans'); }
-      var ff = finFollow(text);
-      if (ff) return ff;
-    }
-    var k = window.AsilRouter.classify(text, { skipPhone: skipPhone || !native, finCtx: state.finCtx });
-    if (k.kind !== 'finance') state.finCtx = null;   // konu değişti → finans bağlamı biter
+    var k = window.AsilRouter.classify(text, { skipPhone: skipPhone || !native });
     switch (k.kind) {
       case 'phone': {
         var plan = P.prepare && P.prepare(k.cmd);
@@ -526,56 +414,16 @@
           card: { type: 'person', name: c.name, number: c.number,
             actions: [{ label: 'Ara', act: 'call:' + c.number }, { label: 'WhatsApp', act: 'wa:' + c.number }, { label: 'Kopyala', act: 'copy:' + c.number }] } };
       }
-      case 'finance': {
-        if (locked) return lockReply('Finans');
-        var fa = F.answer(k.text || text, { context: state.finCtx });
-        if (!fa) return cloud(text);
-        state.finCtx = fa.ctx || null;   // takip soruları için (yalnız bu telefonda, 5 dk)
-        if (fa.card && fa.card.type === 'action' && fa.card.action === 'openFinance') fa.card.actions = [{ label: fa.card.button, act: 'openFinance' }];
-        return { text: fa.text, card: fa.card, src: 'finance' };
-      }
+      case 'fin-elsewhere': return { text: FIN_ELSEWHERE, src: 'local' };
       case 'remind': return remReply(k.rem, locked);
       case 'alias': return aliasReply(k.alias, locked);
-      case 'fin-add': case 'fin-delete': case 'fin-edit':
-        if (locked) return lockReply('Finans');
-        return finStart(k.kind, text);
       case 'quick': { var qa = window.AsilQuick.answer(k.text || text); if (qa) return { text: qa.text, src: 'local' }; return cloud(text); }
       case 'bye': return { text: 'Görüşürüz{ A}.', src: 'local' };
       case 'cancel': return { text: 'Tamam{ A}, bir şey yapmadım.', src: 'local' };
-      case 'demo-hide': case 'demo-show': {
-        if (locked) return lockReply('Finans');
-        var hide = k.kind === 'demo-hide', real = F.load ? F.load() : null;
-        if (real && (real.tx.length || real.bills.length || real.plans.length))
-          return { text: 'Eon Finans\'ta artık kendi kayıtların var, örnek veriler zaten gösterilmiyor{ A}.', src: 'finance' };
-        if (k.ask) {   // soru: önce evet, sonra onay iste (sormadan yapma)
-          return { src: 'finance', text: hide ? 'Evet, silebilirim{ A}. Eon Finans\'taki örnek verileri gizleyeyim mi? Gerçek kayıtlarına dokunmam.'
-                                              : 'Evet{ A}. Örnek verileri tekrar göstereyim mi?',
-            card: { type: 'action', title: 'Onay', actions: [{ label: hide ? 'Evet, gizle' : 'Evet, göster', act: 'say:' + (hide ? 'Örnek verileri gizle' : 'Örnek verileri göster') }, { label: 'Hayır', act: 'say:Vazgeç' }] } };
-        }
-        if (!setFinancePref('examplesHidden', hide)) return { text: 'Ayarı kaydedemedim{ A}. Eon Finans\'ı açıp üstteki "Gizle"ye dokunabilirsin.', src: 'finance' };
-        return { text: hide ? 'Örnek verileri gizledim{ A}. Gerçek kaydın yok, o yüzden finans ekranı boş görünecek; ilk kaydı eklediğinde dolacak.'
-                            : 'Örnek verileri tekrar gösteriyorum{ A}.', src: 'finance',
-          card: { type: 'action', title: 'Eon Finans', actions: [{ label: 'Finans ekranını aç', act: 'openFinance' }] } };
-      }
-      case 'can-delete':
-        return { src: 'local', text: 'Evet{ A}, onayınla son eklenen kaydı silebilirim: "son kaydı sil" de, kaydı gösterip sorarım. ' +
-          'Faturaya ya da plana bağlı kayıtları ve eski kayıtları güvenlik için Eon Finans\'tan silmelisin; örnek verileri de "örnek verileri gizle" ile kaldırırım.',
-          card: { type: 'action', title: 'Eon Finans', actions: [{ label: 'Finans ekranını aç', act: 'openFinance' }] } };
-      case 'fin-control':
-        return { src: 'local', text: (k.ask ? 'Evet, kısmen{ A}. ' : '') + 'Eon Finans\'ta şunları yapabiliyorum:\n' +
-          '- Kayıtlarını okuyup cevaplamak: "Bu ay ne harcadım?", "Yaklaşan ödemeler", "Peki geçen ay?"\n' +
-          '- Kayıt eklemek: "Eve 500 lira market harcadım", "15 bin komisyon tahsil ettim" (özet gösterip onay sorarım)\n' +
-          '- Son kaydı silmek ya da düzeltmek: "Son kaydı sil", "Son kaydın tutarını 600 lira yap" (yine onayla)\n' +
-          '- Örnek verileri gizlemek ya da göstermek: "Örnek verileri gizle"\n' +
-          '- Finans ekranını açmak\n' +
-          'Onay vermeden hiçbir kaydı değiştirmem; faturaya bağlı kayıtları Eon Finans\'a bırakırım.',
-          card: { type: 'action', title: 'Eon Finans', actions: [{ label: 'Finans ekranını aç', act: 'openFinance' }] } };
       case 'thanks': return { text: 'Rica ederim{ A}.', src: 'local' };
       case 'hello': return { text: 'Merhaba{ A}! Ne yapalım?', src: 'local' };
       case 'help':
         return { src: 'local', text: 'Telefonunda şunlara ulaşabiliyorum{ A}:\n' +
-          '- Eon Finans kayıtların: "Bu ay ne harcadım?", "Peki geçen ay?", "Yaklaşan ödemeler", "Kira ne kadar?"\n' +
-          '- Eon Finans\'a kayıt: "Eve 500 lira market harcadım", "Son kaydı sil" (onay sorarım)\n' +
           '- Rehber ve arama: "Annemi ara", "Ahmet\'in numarası ne?"\n' +
           '- WhatsApp: "WhatsApp\'tan Ahmet\'e geliyorum yaz" (mesajı hazırlarım, gönder\'e sen basarsın)\n' +
           '- Uygulama, harita, müzik: "Instagram\'ı aç", "Gara rota ayarla", "Tarkan çal"\n' +
@@ -588,7 +436,7 @@
           '- Hesap ve saat: "500 çarpı 12", "5 dönüm kaç metrekare", "Haftaya cuma ayın kaçı"\n' +
           '- Genel sohbet ve bilgi sorularında yapay zekâyı kullanırım.\n' +
           'Şu an ulaşamadıklarım: banka hesapların, e-postalar ve WhatsApp\'ın eski geçmişi (yalnız bildirim arşivi ve içe aktardığın sohbetler). ' +
-          'Finans ve rehber bilgilerin telefonda kalır, yapay zekâya gönderilmez.' };
+          'Rehber, mesaj ve dosyaların telefonda kalır, yapay zekâya gönderilmez. Finans işleri için Eon Finans uygulaması ayrı.' };
       default:
         if (mu === 'sonra' && ['cloud', 'private', 'fragment', 'toolong'].indexOf(k.kind) >= 0) {
           var my = null;
@@ -699,13 +547,13 @@
     gate = gate || window.AsilRouter.classify(text, { skipPhone: true }).kind;
     if (gate === 'toolong') return { text: 'Bu mesaj yapay zekâ için çok uzun{ A}. Biraz kısaltır mısın?', src: 'local' };
     if (gate === 'private')
-      return { text: 'Bu mesaj özel ya da finansal bilgi içeriyor olabilir; dış yapay zekâya göndermiyorum{ A}. Finans sorularını "bu ay ne harcadım" gibi sorarsan telefondaki kayıtlardan cevaplarım.', src: 'local' };
+      return { text: 'Bu mesaj özel ya da finansal bilgi içeriyor olabilir; dış yapay zekâya göndermiyorum{ A}. Finans soruları için Eon Finans uygulamasındaki Aşil\'e sorabilirsin.', src: 'local' };
     if (gate === 'fragment') return { text: 'Cümlen yarım kaldı galiba{ A}. Tekrar söyler misin?', src: 'local' };
     if (!cloudAllowed())
-      return { text: 'Genel sorular için bulut yapay zekâyı (Groq) kullanıyorum. Telefon, rehber ve finans bilgilerin gönderilmez; sadece bu soruyu ve önceki genel sohbeti gönderirim. Güncel sorularda (hava, döviz, haber) soru internet aramasına da gider. İzin verir misin?',
+      return { text: 'Genel sorular için bulut yapay zekâyı (Groq) kullanıyorum. Telefon, rehber ve mesaj bilgilerin gönderilmez; sadece bu soruyu ve önceki genel sohbeti gönderirim. Güncel sorularda (hava, döviz, haber) soru internet aramasına da gider. İzin verir misin?',
         src: 'local', card: { type: 'action', title: 'Bulut sohbet izni', button: 'İzin ver ve gönder', action: 'allowCloud', retry: text } };
     if (state.quotaUntil > Date.now()) {
-      return { text: 'Yapay zekâ kullanım sınırı ' + Math.ceil((state.quotaUntil - Date.now()) / 1000) + ' saniye sonra yenilenecek{ A}. Telefon ve finans işleri çalışmaya devam ediyor.', src: 'local' };
+      return { text: 'Yapay zekâ kullanım sınırı ' + Math.ceil((state.quotaUntil - Date.now()) / 1000) + ' saniye sonra yenilenecek{ A}. Telefon işleri çalışmaya devam ediyor.', src: 'local' };
     }
     var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 25000);
     var ctx = live, wantStream = !!(ctx && window.ReadableStream && window.TextDecoder);
@@ -728,7 +576,7 @@
         var who = q.source === 'groq' ? 'Groq\'un kendi kullanım sınırı' : daily ? 'Günlük yapay zekâ sınırı' : 'Dakikalık yapay zekâ sınırı';
         var wait = daily ? (secs > 3600 ? 'yarın yenilenecek' : Math.ceil(secs / 60) + ' dakika sonra yenilenecek')
                          : 'yaklaşık ' + secs + ' saniye sonra yenilenecek';
-        return { text: who + ' doldu{ A}; ' + wait + '. Telefon ve finans işleri çalışmaya devam ediyor.', src: 'local' };
+        return { text: who + ' doldu{ A}; ' + wait + '. Telefon işleri çalışmaya devam ediyor.', src: 'local' };
       }
       if (r.status === 413) return { text: 'Bu mesaj sunucu için fazla uzun{ A}. Daha kısa yazar mısın?', src: 'local' };
       if (r.status === 502) return { text: 'Yapay zekâ boş ya da hatalı cevap verdi{ A}. Bir daha dener misin?', src: 'local' };
@@ -747,7 +595,7 @@
       if (typeof p.reply !== 'string' || !p.reply.trim()) throw new Error('empty');
       return { text: p.reply.trim().slice(0, 900), src: search ? 'web' : 'cloud', cloudPair: true };
     } catch (e) {
-      return { text: navigator.onLine === false ? 'İnternet yok{ A}. Telefon ve finans işleri çalışıyor; genel sohbet için internet gerekiyor.' : 'Yapay zekâya şu an ulaşamadım{ A}. Biraz sonra tekrar dener misin?', src: 'local' };
+      return { text: navigator.onLine === false ? 'İnternet yok{ A}. Telefon işleri çalışıyor; genel sohbet için internet gerekiyor.' : 'Yapay zekâya şu an ulaşamadım{ A}. Biraz sonra tekrar dener misin?', src: 'local' };
     } finally { clearTimeout(timer); }
   }
 
@@ -762,7 +610,7 @@
   var turnEndAt = 0;      // son konuşma etkinliği (cümle sonu) — gecikme ölçümü için
   var speaking = null;    // { stop } aktif konuşma
 
-  // Ses tercihi: 'm1' (Eon Finans'taki erkek ses, varsayılan) | 'android' (telefonun TTS sesi)
+  // Ses tercihi: 'm1' (Supertonic erkek ses, kuruluysa; değilse telefon sesi) | 'android' (telefonun TTS sesi)
   function voicePref() { try { return localStorage.getItem('asil.chat.voice') || 'm1'; } catch (e) { return 'm1'; } }
   var m1Failed = false;
   function speak(text) {
@@ -989,7 +837,6 @@
     if (k === 'call' && native) return N.call(v);
     if (k === 'wa' && native) return N.whatsapp(v, '');
     if (k === 'copy') return copy(v);
-    if (k === 'openFinance') { if (native && N.openFinance) N.openFinance(); else location.href = '/'; return; }
     if (k === 'unlock') { if (native && N.unlock) N.unlock(); return; }
     if (k === 'allowCloud') {
       try { localStorage.setItem('asil.chat.cloud', '1'); } catch (e) {}
@@ -998,7 +845,6 @@
       return;
     }
     if (k === 'say') return handle(v);
-    if (k === 'finUndo') return finUndo();
     if (k === 'motor' && window.AsilMotor) {
       var p2 = v.split('|');
       return AsilMotor.onayla(p2[0], p2[1] === '1').then(function (y) { sayReply(motorCevap(y)); }, function () { toast('İşlem yapılamadı'); });
@@ -1075,12 +921,12 @@
     h += '<div class="srow"><div class="l">Araya girme (deneysel)<small>Aşil konuşurken sen konuşmaya başlarsan susar ve seni dinler. Hoparlörde yankı yaparsa kapat.</small></div>' +
       '<button class="sw' + (bargeOn() ? ' on' : '') + '" data-set="barge" aria-label="Araya girme"></button></div>';
     var vp = voicePref();
-    h += '<div class="srow"><div class="l">Aşil\'in sesi<small>M1: Eon Finans\'taki erkek ses (önce Aşil Talk\'ta kurulmalı)</small></div><select data-set="voice">' +
-      '<option value="m1"' + (vp === 'm1' ? ' selected' : '') + '>M1 · Eon Finans sesi</option>' +
+    h += '<div class="srow"><div class="l">Aşil\'in sesi<small>M1: erkek ses (kurulu değilse telefonun sesi kullanılır)</small></div><select data-set="voice">' +
+      '<option value="m1"' + (vp === 'm1' ? ' selected' : '') + '>M1 · erkek ses</option>' +
       voices.map(function (v) { return '<option value="' + esc(v.name) + '"' + (vp !== 'm1' && v.selected ? ' selected' : '') + '>Telefon · ' + esc(v.name.replace(/^tr-tr-x-/, '').replace(/-(local|network)$/, '')) + (v.network ? ' (internet)' : '') + '</option>'; }).join('') +
       '</select></div>';
     h += '<div class="sgroup">Gizlilik</div>';
-    h += '<div class="srow"><div class="l">Bulut yapay zekâ<small>Sadece genel sohbet Groq\'a gider; telefon ve finans bilgisi gitmez</small></div><button class="sw' + (cloudAllowed() ? ' on' : '') + '" data-set="cloud" aria-label="Bulut yapay zekâ"></button></div>';
+    h += '<div class="srow"><div class="l">Bulut yapay zekâ<small>Sadece genel sohbet Groq\'a gider; rehber, mesaj ve dosyalar gitmez</small></div><button class="sw' + (cloudAllowed() ? ' on' : '') + '" data-set="cloud" aria-label="Bulut yapay zekâ"></button></div>';
     if (native) h += '<div class="srow"><div class="l">Aşil parolası<small>Telefonda kayıtlı; değiştiyse sil, bir sonraki sohbette sorar</small></div><button class="sbtn" data-set="forget">Sil</button></div>';
     h += '<div class="srow"><div class="l">Sohbet geçmişi<small>' + state.chats.length + ' sohbet bu telefonda kayıtlı</small></div><button class="sbtn danger" data-set="wipe">Hepsini sil</button></div>';
     if (window.AsilMetrics) {
@@ -1125,7 +971,7 @@
     state.locked = isLocked();
     $('lockbar').hidden = !state.locked;
     if (state.locked && !was) {
-      // Kilitliyken eski sohbetler (finans cevapları içerebilir) gösterilmez
+      // Kilitliyken eski sohbetler (kişisel bilgi içerebilir) gösterilmez
       state.cur = null; newChat();
     }
     if (!state.locked && was) renderList();
@@ -1190,7 +1036,6 @@
   $('newBtn').addEventListener('click', newChat);
   $('drawerNew').addEventListener('click', newChat);
   $('search').addEventListener('input', renderList);
-  $('openFinance').addEventListener('click', function () { doAct('openFinance'); });
   $('openSettings').addEventListener('click', openSettings);
   $('sheetClose').addEventListener('click', function () { $('sheet').hidden = true; });
   $('sheet').addEventListener('click', function (e) { if (e.target.id === 'sheet') $('sheet').hidden = true; var s = e.target.closest('[data-set]'); if (s && s.tagName !== 'SELECT') onSetting(s); });

@@ -30,8 +30,9 @@ import androidx.webkit.WebViewFeature
 import org.json.JSONObject
 
 /**
- * Ortak WebView ekranı. MainActivity (Eon Finans) ve ChatActivity (Aşil) bundan türer.
- * Eon Finans APK'nın içinde (assets/eon) gelir ve eon-url.txt'teki gerçek adresiyle açılır (bkz. EmbeddedSite).
+ * Ortak WebView ekranı. ChatActivity (Aşil) bundan türer.
+ * Aşil'in sayfaları APK'nın içinde (assets/site + assets/asil-app) gelir ve eon-url.txt'teki sunucu adresiyle açılır (bkz. EmbeddedSite).
+ * Eon Finans bu APK'da yok; ayrı bir uygulama.
  * Aşil'in sunucu tarafı (/api: Groq, kota, giriş) Vercel'de kalır.
  * APK'da Eon dosyaları yoksa site doğrudan internetten açılır.
  * Her sayfaya asil-bridge.js enjekte edilir → Aşil telefona ulaşır (window.AsilNative / window.AsilPhone).
@@ -50,7 +51,8 @@ abstract class AsilWebActivity : AppCompatActivity(), com.eon.asil.telefon.Telef
         @Volatile var isResumedNow = false
     }
 
-    val homeUrl: String get() = if (BuildConfig.EON_URL.isBlank()) TEST_URL else BuildConfig.EON_URL + "/"
+    /** Aşil Mobile tek ekranlı: ana sayfa sohbet ekranıdır. */
+    val homeUrl: String get() = chatUrl
     val chatUrl: String get() = if (site != null) BuildConfig.EON_URL + "/asil-app/" else "$LOCAL_ORIGIN/assets/asil-app/index.html"
     private val eonHost: String? get() = Uri.parse(BuildConfig.EON_URL).host
     protected var site: EmbeddedSite? = null

@@ -99,7 +99,7 @@ export function yetenekleriHesapla(d = {}, ek = {}) {
   ekle('muzik', 'YouTube Music', 'uygulama', DURUM.AKTIF, d.ytMuzik === false ? 'YouTube Music yok; web sürümü açılır.' : 'Arar ve çalar.');
   ekle('youtube', 'YouTube video arama', 'uygulama', DURUM.AKTIF, d.youtube === false ? 'YouTube yok; web sürümü açılır.' : 'YouTube\'da arama sonuçlarını açar.');
   ekle('gmail', 'Gmail', 'uygulama', DURUM.GELISTIRME, 'Aşama 3.');
-  ekle('eon_finans', 'EON Finance', 'uygulama', ek.finansBagli ? DURUM.AKTIF : DURUM.ENTEGRASYON, ek.finansBagli ? 'Finans niyet motoru bağlı.' : 'EON Finance kaynak kodu teslim edilince bağlanacak.');
+  ekle('eon_finans', 'EON Finance', 'uygulama', ek.finansBagli ? DURUM.AKTIF : DURUM.ENTEGRASYON, ek.finansBagli ? 'Finans niyet motoru bağlı.' : 'Ayrı uygulama: finans işleri Eon Finans\'taki Aşil\'de.');
   ekle('eon_crm', 'EON CRM', 'uygulama', ek.crmBagli ? DURUM.AKTIF : DURUM.ENTEGRASYON, 'EON CRM kaynak kodu / API bilgisi gerekiyor.');
   ekle('eon_business', 'EON Business', 'uygulama', DURUM.ENTEGRASYON, 'EON Business kaynak kodu / API bilgisi gerekiyor.');
 

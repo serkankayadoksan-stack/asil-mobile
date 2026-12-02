@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Eon Aşil — Telefon testi</title>
-<!-- Telefon özelliklerini Eon Finans'tan bağımsız denemek için. Köprüyü APK kendisi ekler. -->
+<!-- Telefon özelliklerini sohbet ekranından bağımsız denemek için. Köprüyü APK kendisi ekler. -->
 <script src="asil-bridge.js"></script>
 <style>
   :root{--navy:#0E1A2B;--navy2:#16263D;--cognac:#B5793B;--cream:#E9E4DA;--muted:#8D97A6}
@@ -64,7 +64,7 @@
   </div>
 
   <div class="card"><h2>Kayıt</h2><div id="log"></div></div>
-  <button class="main" onclick="AsilPhone.openHome()">Eon Finans'a dön</button>
+  <button class="main" onclick="AsilPhone.openHome()">Aşil'e dön</button>
 
 <script>
 (function(){
@@ -100,7 +100,7 @@
       if(c.result && !c.result.ok) say(c.result.error || 'Bunu yapamadım');
       return;
     }
-    say('Bu bir telefon komutu değil. Eon Finans içinde Aşil cevaplayacak.');
+    say('Bu bir telefon komutu değil. Aşil sohbet ekranında cevaplayacak.');
   }
   $('talk').onclick = listen;
 

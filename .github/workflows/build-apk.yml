@@ -2,7 +2,7 @@ name: APK derle
 
 on:
   push:
-    branches: [ main, eon-asil ]
+    branches: [ main, eon-asil, asil-mobile-telefon ]
   workflow_dispatch:
 
 permissions:
@@ -25,18 +25,11 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Eon Finans'ı hazırla, test et ve APK'ya koy
+      - name: Testler ve M1 ses paketi
         run: |
           set -e
-          mkdir -p /tmp/sharp && (cd /tmp/sharp && npm init -y >/dev/null && npm install --no-audit --no-fund sharp@0.34.5)
-          ln -sfn /tmp/sharp/node_modules eon-finans/node_modules
-          cd eon-finans
-          node scripts/prepare-cat-assets.mjs
-          node scripts/materialize-m1.mjs
-          node --test
-          node --test ../tests/*.test.mjs ../tests/telefon/*.test.mjs
-          rm -rf ../app/src/main/assets/eon && mkdir -p ../app/src/main/assets/eon
-          cp -r public/. ../app/src/main/assets/eon/
+          node tools/m1/materialize-m1.mjs
+          node --test tests/*.test.mjs tests/telefon/*.test.mjs
 
       - name: Türkçe ses modelini indir ("Hey Aşil" için, ~35 MB, Apache 2.0)
         run: |
@@ -56,16 +49,16 @@ jobs:
       - name: APK'yı yükle
         uses: actions/upload-artifact@v4
         with:
-          name: EonAsil-${{ github.run_number }}
+          name: AsilMobile-${{ github.run_number }}
           path: app/build/outputs/apk/release/*.apk
 
       - name: Telefondan indirilebilir sürüm (Release) yayınla
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: eon-asil-v0.3.${{ github.run_number }}
-          name: Eon Aşil 0.3.${{ github.run_number }}
+          tag_name: asil-mobile-v0.5.${{ github.run_number }}
+          name: Aşil Mobile 0.5.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: app/build/outputs/apk/release/*.apk
           body: |
-            Eon Finans v23.8 + Aşil telefon köprüsü. APK'ya dokun, indir, kur.
+            Aşil Mobile: yalnızca telefon asistanı (Eon Finans ayrı uygulama). APK'ya dokun, indir, kur.

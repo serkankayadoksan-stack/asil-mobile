@@ -7,7 +7,7 @@ import java.io.ByteArrayInputStream
 import java.io.FileNotFoundException
 
 /**
- * Eon Finans APK'nın içinden (assets/eon) sunulur ama gerçek adresiyle (https://<eon-url>/...) görünür.
+ * Aşil'in sayfaları APK'nın içinden (assets/site, assets/asil-app) sunulur ama sunucunun gerçek adresiyle (https://<eon-url>/...) görünür.
  * Böylece Aşil'in sunucusundaki origin/giriş/kota kontrolleri değişmeden çalışır:
  *  - /api/...            → internet (Vercel: Groq, kota, giriş)
  *  - /asil-m1-engine/... → service worker önbelleği (M1 ses motoru)
@@ -20,7 +20,7 @@ class EmbeddedSite(private val ctx: Context, val host: String) {
         fun sameOrigin(url: Uri, host: String?): Boolean =
             host != null && url.scheme == "https" && url.host.equals(host, ignoreCase = true) && (url.port == -1 || url.port == 443)
 
-        fun available(ctx: Context) = try { ctx.assets.open("eon/index.html").close(); true } catch (e: Exception) { false }
+        fun available(ctx: Context) = try { ctx.assets.open("site/index.html").close(); true } catch (e: Exception) { false }
 
         private val MIME = mapOf(
             "html" to "text/html", "js" to "text/javascript", "mjs" to "text/javascript", "css" to "text/css",
@@ -47,8 +47,8 @@ class EmbeddedSite(private val ctx: Context, val host: String) {
         val text = mime.startsWith("text/") || mime.endsWith("json") || mime.endsWith("javascript")
 
         return try {
-            // Aşil sohbet ekranı APK'nın kendi dosyalarından, Eon Finans ile aynı adreste (ortak veri)
-            val asset = if (rel.startsWith("asil-app/")) rel else "eon/$rel"
+            // Aşil sohbet ekranı asil-app/, ortak dosyalar (gizlilik, ses akışı, M1 önbelleği, sw.js) site/ klasöründen
+            val asset = if (rel.startsWith("asil-app/")) rel else "site/$rel"
             var bytes = ctx.assets.open(asset).use { it.readBytes() }
             if (rel == "sw.js") {
                 // Her yeni APK'da service worker önbelleği yenilensin (M1 motor önbelleği ayrı, korunur)
