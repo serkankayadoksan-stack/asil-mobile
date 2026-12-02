@@ -76,6 +76,7 @@ abstract class AsilWebActivity : AppCompatActivity(), com.eon.asil.telefon.Telef
 
     private var pageReady = false
     private var pendingEvent: String? = null
+    private var pendingDetail: String = "null"
     private var pendingWebPermission: PermissionRequest? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private lateinit var bridgeJs: String
@@ -174,7 +175,7 @@ abstract class AsilWebActivity : AppCompatActivity(), com.eon.asil.telefon.Telef
             override fun onPageFinished(view: WebView, url: String) {
                 if (!docStart) injectBridge()
                 pageReady = true
-                pendingEvent?.let { pendingEvent = null; emit(it) }
+                pendingEvent?.let { pendingEvent = null; emit(it, pendingDetail); pendingDetail = "null" }
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -188,9 +189,10 @@ abstract class AsilWebActivity : AppCompatActivity(), com.eon.asil.telefon.Telef
             override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: android.webkit.GeolocationPermissions.Callback?) {
                 val ok = origin != null && (isEonOrigin(Uri.parse(origin)) || isLocalOrigin(Uri.parse(origin)))
                 if (!ok) { callback?.invoke(origin, false, false); return }
-                val p = Manifest.permission.ACCESS_COARSE_LOCATION
-                if (hasPerm(p)) callback?.invoke(origin, true, false)
-                else izinIste(arrayOf(p), Runnable { callback?.invoke(origin, hasPerm(p), false) })
+                // Hava için yaklaşık konum yeter; konum paylaşımı (Aşama 4.3) için kesin konum da istenir — kullanıcı seçer
+                val p = Manifest.permission.ACCESS_COARSE_LOCATION; val f = Manifest.permission.ACCESS_FINE_LOCATION
+                if (hasPerm(p) || hasPerm(f)) callback?.invoke(origin, true, false)
+                else izinIste(arrayOf(f, p), Runnable { callback?.invoke(origin, hasPerm(p) || hasPerm(f), false) })
             }
 
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
@@ -263,8 +265,8 @@ abstract class AsilWebActivity : AppCompatActivity(), com.eon.asil.telefon.Telef
     fun onWakeWord() = emitWhenReady("asil:wake")
 
     /** Sayfa hazırsa hemen, değilse yüklenince olay gönder. */
-    fun emitWhenReady(event: String) {
-        runOnUiThread { if (pageReady) emit(event) else pendingEvent = event }
+    fun emitWhenReady(event: String, detailJson: String = "null") {
+        runOnUiThread { if (pageReady) emit(event, detailJson) else { pendingEvent = event; pendingDetail = detailJson } }
     }
 
     /** JS tarafına olay gönderir: window.addEventListener('asil:xxx', e => e.detail) */

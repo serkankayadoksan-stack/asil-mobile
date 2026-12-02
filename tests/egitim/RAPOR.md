@@ -1,6 +1,6 @@
 # Aşil Mobile — eğitim raporu
 
-Toplam: eğitim **826/826 (%100)**, sınav **269/269 (%100)**, sınav-2 **99/99 (%100)**
+Toplam: eğitim **854/854 (%100)**, sınav **277/277 (%100)**, sınav-2 **104/104 (%100)**
 
 | Yetenek | Eğitim | % | Sınav | % |
 |---|---|---|---|---|
@@ -38,6 +38,8 @@ Toplam: eğitim **826/826 (%100)**, sınav **269/269 (%100)**, sınav-2 **99/99 
 | mesaj_oku | 45/45 | %100 | 10/10 | %100 |
 | mesaj_cevap | 19/19 | %100 | 5/5 | %100 |
 | okundu | 5/5 | %100 | 2/2 | %100 |
+| konum_paylas | 20/20 | %100 | 5/5 | %100 |
+| mesaj_gelismis | 8/8 | %100 | 3/3 | %100 |
 
 ## Diyaloglar
 - EĞİTİM: 46/46 senaryo

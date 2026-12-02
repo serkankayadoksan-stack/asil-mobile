@@ -12,7 +12,7 @@ const GECMIS = [
   { name: 'Zeynep', number: '05301234567', time: SIMDI - 26 * 3600e3, type: 'cevapsiz', duration: 0 },
 ];
 const norm = (s) => s.toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[c]);
-export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null, okunmamis = null, sms = null, smsIzin = true, cevapOk = true, cevaplanabilir = [] } = {}) {
+export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null, okunmamis = null, sms = null, smsIzin = true, cevapOk = true, cevaplanabilir = [], konum = { lat: 39.7767, lon: 30.5206, acc: 12 } } = {}) {
   const yapilan = [];
   const N = {
     isNative: () => true, listen() {}, stopListening() {}, speak() {}, pauseWake() {},
@@ -60,7 +60,9 @@ export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null
   };
   const ctx = { console, JSON, Math, Date: class extends Date { constructor(...a) { super(...(a.length ? a : [SIMDI])); } static now() { return SIMDI; } },
     String, Number, RegExp, Array, Object, encodeURIComponent, parseInt, setTimeout, clearTimeout, localStorage: { getItem: () => null, setItem() {} },
-    addEventListener() {}, dispatchEvent() {}, CustomEvent: class {}, document: { addEventListener() {}, getElementById: () => null }, navigator: {}, AsilNative: N };
+    addEventListener() {}, dispatchEvent() {}, CustomEvent: class {}, document: { addEventListener() {}, getElementById: () => null }, AsilNative: N,
+    navigator: { geolocation: { getCurrentPosition: (ok, hata) => (konum ? ok({ coords: { latitude: konum.lat, longitude: konum.lon, accuracy: konum.acc } }) : hata({ code: 1 })) } } };
+  ctx.AsilChat = { toast: (t) => yapilan.push(['toast', t]) };
   ctx.window = ctx; ctx.globalThis = ctx;
   vm.createContext(ctx);
   for (const f of ['asil-app/tr-words.js', 'asil-app/baglam.js', 'www/asil-bridge.js']) vm.runInContext(fs.readFileSync(A + f, 'utf8'), ctx, { filename: f });

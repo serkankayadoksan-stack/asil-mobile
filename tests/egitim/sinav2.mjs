@@ -42,3 +42,8 @@ Object.assign(SINAV2, {
   mesaj_cevap: ['cevap yaz: birazdan arıyorum', "Selin'e cevap ver: evet", 'tamamdır diye yanıtla', 'cevapla: yarın konuşuruz'],
   okundu: ['okundu olarak işaretler misin'],
 });
+// Aşama 4.3 kör sınavı
+Object.assign(SINAV2, {
+  konum_paylas: ['konumumu oğluma gönder', "Mert'e nerede olduğumu at", 'bulunduğum yeri paylaş'],
+  mesaj_gelismis: [["WhatsApp'tan Ali'ye ve Murat'a işe geç geleceğimi söyle", 'whatsapp_mesaj'], ["WhatsApp'tan futbol grubuna bu akşam yokum yaz", 'whatsapp_mesaj']],
+});

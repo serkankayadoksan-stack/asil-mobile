@@ -235,6 +235,17 @@
     return '';
   }
   var KANAL_EKI = /\s*(?:whats ?app|vatsap|wp|sms|kısa mesaj|telegram|instagram|messenger)\S*(?:\s+(?:ile|üzerinden|olarak))?\s*/g;
+  // Aşama 4.3 — konum paylaşma: "konumumu eşime gönder", "Ahmet'e konum at", "nerede olduğumu annemle paylaş", "konumumu paylaş"
+  function konumKomutu(t) {
+    var m, kanal = /\bsms|kısa mesaj|mesajla/.test(t) ? 'sms' : 'whatsapp';
+    var g = t.replace(/\s*(?:whats ?app|vatsap|sms|kısa mesaj)\S*(?:\s+(?:ile|üzerinden))?\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    if (/^(?:konumumu|konum(?:umu)?|bulunduğum yeri|nerede olduğumu|yerimi)\s+(?:paylaş|gönder|at)$/.test(g)) return { action: 'shareLocation', to: null, channel: 'share' };
+    if ((m = g.match(/^(?:konumumu|konumu|bulunduğum yeri|nerede olduğumu|yerimi|canlı konumumu)\s+(.+?)['’]?(?:y?[ae]|(?:y?la|y?le)|\s+ile)\s+(?:gönder|at|yolla|paylaş|ilet)$/)) ||
+        (m = g.match(/^(.+?)['’]?(?:y?[ae])\s+(?:konumumu|konum|konumu|bulunduğum yeri|nerede olduğumu)\s+(?:gönder|at|yolla|paylaş|ilet)$/)))
+      return { action: 'shareLocation', to: m[1].replace(/\s+(?:ile)$/, ''), channel: kanal };
+    return null;
+  }
+
   // Aşama 4.2 — cevaplama: "cevap ver: tamam", "tamam diye cevap ver", "Ahmet'e cevap yaz: geliyorum", "okundu olarak işaretle"
   function cevapKomutu(t) {
     var m;
@@ -320,14 +331,17 @@
       .replace(/[.!?]+$/, '').replace(/\s+lütfen$/, '').replace(/\s+/g, ' ').trim();
     var m;
     if (NOT_CMD.test(t) || MULTI.test(t)) return null;
-    var rc = cevapKomutu(t) || mesajOkuKomutu(t) || rehberKomutu(t);
+    var rc = konumKomutu(t) || cevapKomutu(t) || mesajOkuKomutu(t) || rehberKomutu(t);
     if (rc) return rc;
     if (/whats ?app|vatsap|watsap/.test(t)) {
       var w = t.replace(/(whats ?app|vatsap|watsap)(['’]?(tan|dan|ta|da))?/g, ' ').replace(/\s+/g, ' ').trim();
       // Önce kesme işaretli ad ("Ayşe Tan'a …"): iki kelimelik adlar bölünmesin; yoksa ilk kelimenin eki
-      m = w.match(/^(.+?)['’](?:y?[ae])\s+(.+?)\s+(?:diye\s+)?(?:yaz|gönder|mesaj at|mesaj gönder|at)$/) ||
-          w.match(/^(\S+?)(?:y?[ae])\s+(.+?)\s+(?:diye\s+)?(?:yaz|gönder|mesaj at|mesaj gönder|at)$/) ||
-          w.match(/^(.+?)['’]?(?:y?[ae])\s+(.+?)\s+(?:diye\s+)?(?:yaz|gönder|mesaj at|mesaj gönder|at)$/);
+      // Birden çok alıcı: "Ahmet'e ve Mehmet'e … yaz"
+      m = w.match(/^((?:[^\s'’]+['’](?:y?[ae]),?\s+(?:ve\s+)?)+[^\s'’]+['’](?:y?[ae]))\s+(.+?)\s+(?:diye\s+)?(?:yaz|gönder|mesaj at|mesaj gönder|at|söyle|ilet|bildir)$/);
+      if (m && /\s/.test(m[1])) return { action: 'whatsapp', who: m[1].split(/,?\s+(?:ve\s+)?/).map(function (x) { return x.replace(/['’].*$/, ''); }).join(' ve '), text: m[2] };
+      m = w.match(/^(.+?)['’](?:y?[ae])\s+(.+?)\s+(?:diye\s+)?(?:yaz|gönder|mesaj at|mesaj gönder|at|söyle|ilet|bildir)$/) ||
+          w.match(/^(\S+?)(?:y?[ae])\s+(.+?)\s+(?:diye\s+)?(?:yaz|gönder|mesaj at|mesaj gönder|at|söyle|ilet|bildir)$/) ||
+          w.match(/^(.+?)['’]?(?:y?[ae])\s+(.+?)\s+(?:diye\s+)?(?:yaz|gönder|mesaj at|mesaj gönder|at|söyle|ilet|bildir)$/);
       if (m) return { action: 'whatsapp', who: m[1], text: m[2] };
       m = w.match(/^(.+?)['’]?(?:y?[ae])\s+(?:mesaj\s+)?(?:yaz|at|gönder)$/);
       if (m) return { action: 'whatsapp', who: m[1], text: '' };
@@ -397,6 +411,7 @@
     switch (c.action) {
       case 'readMessages': { var po = mesajOku(c); if (po.baglam) sonOkunan = Object.assign({ zaman: Date.now() }, po.baglam); return po; }
       case 'replyMessage': return mesajaCevap(c);
+      case 'shareLocation': return konumPaylas(c);
       case 'markRead': return okunduYap();
       case 'callLog': return cagriGecmisi(c);
       case 'callBack': return geriAra(c);
@@ -410,6 +425,10 @@
         return { say: 'Tamam baba, ' + r.name + ' aranıyor.', run: function () { N.call(r.number); },
                  card: { type: 'phone', name: r.name, sub: 'Aranıyor · ' + r.number, actions: [{ label: 'Tekrar ara', act: 'call:' + r.number }, { label: 'WhatsApp', act: 'wa:' + r.number }] } };
       case 'whatsapp':
+        if (c.text && window.AsilBaglam && window.AsilBaglam.dolayli) c.text = window.AsilBaglam.dolayli(c.text);
+        var grupM = String(c.who || '').match(/^(.+?)\s+grub(?:u|un)$/);
+        if (grupM) return grupMesaji(grupM[1], c.text);
+        if (/\s+ve\s+|,\s*/.test(c.who || '')) return cokluMesaj(String(c.who).split(/\s*,\s*|\s+ve\s+/), c.text);
         r = pickContact(c.who);
         if (r.ambig) return secimPlani(r, 'whatsapp', c.text);
         if (r.ok && c.text && N.canReply && N.canReply('whatsapp', r.name)) {
@@ -419,7 +438,7 @@
         }
         if (r.locked) return LOCKED;
         if (!r.ok) return { say: 'Baba, rehberde ' + stripSuffix(c.who) + ' diye birini bulamadım.' };
-        return { say: 'Tamam baba, ' + r.name + ' için WhatsApp mesajını hazırlıyorum. Göndermek için sen bas.',
+        return { say: 'Tamam baba, ' + r.name + ' için WhatsApp mesajını hazırlıyorum' + (c.text ? ': «' + c.text + '»' : '') + '. Göndermek için sen bas.',
                  run: function () { N.whatsapp(r.number, c.text); },
                  card: { type: 'phone', name: r.name, sub: 'WhatsApp' + (c.text ? ' · “' + c.text + '”' : ''), actions: [{ label: 'WhatsApp\'ı aç', act: 'wa:' + r.number }, { label: 'Ara', act: 'call:' + r.number }] } };
       case 'openApp':
@@ -592,7 +611,7 @@
     return {
       say: ad + ({ whatsapp: " WhatsApp'tan", sms: ' SMS ile', telegram: " Telegram'dan", instagram: " Instagram'dan", messenger: " Messenger'dan" }[h.kanal] || '') + ' «' + metin + '» yazayım mı?',
       card: { type: 'phone', name: h.grup ? h.kisi + ' (grup)' : h.kisi, sub: (kanalAdi ? kanalAdi + ' · ' : '') + '«' + metin + '»', actions: [{ label: 'Gönder', act: 'say:Evet' }, { label: 'Vazgeç', act: 'say:Vazgeç' }] },
-      onay: { soz: 'Gönderiyorum{ A}.', kisi: h.kisi, run: function () { return gonder(h, metin); } },
+      onay: { soz: 'Gönderiyorum{ A}.', kisi: h.kisi, metin: metin, run: function () { return gonder(h, metin); }, duzenle: function (yeni) { return gonderPlani(h, yeni); } },
     };
   }
   /** Onaydan sonra çalışır. {say} döner: sohbet ekranı bunu gösterir. */
@@ -618,6 +637,85 @@
     sonOkunan = Object.assign({ zaman: Date.now() }, h);
     return gonderPlani(h, c.text.replace(/^["'«]|["'»]$/g, ''));
   }
+  // ---- Grup ve çoklu alıcı (WhatsApp)
+  function grupMesaji(grup, metin) {
+    var ad = bas1(grup);
+    if (!metin) return { say: ad + ' grubuna ne yazayım?', bekle: { tur: 'cevap_metin' }, baglam: { kisi: ad, kanal: 'whatsapp', grup: true } };
+    if (N.canReply && N.canReply('whatsapp', ad)) return gonderPlani({ kisi: ad, kanal: 'whatsapp', grup: true, anahtar: null }, metin);
+    return { say: 'Gruplara doğrudan yazamıyorum (grubun açık bildirimi yok). WhatsApp\'ı mesaj yazılı açıyorum; ' + ad + ' grubunu seçip göndere sen bas.',
+             run: function () { N.whatsapp('', metin); }, card: { type: 'phone', name: ad + ' (grup)', sub: 'WhatsApp · «' + metin + '»', actions: [] } };
+  }
+  function cokluMesaj(adlar, metin) {
+    var kisiler = [], yok = [];
+    for (var i = 0; i < adlar.length; i++) {
+      var r = pickContact(adlar[i]);
+      if (r.locked) return LOCKED;
+      if (r.ambig) return { say: 'Rehberde birden çok ' + stripSuffix(adlar[i]) + ' var: ' + r.ambig.map(function (x) { return x.name; }).join(', ') + '. Tam adını söyler misin?' };
+      if (!r.ok) yok.push(bas1(stripSuffix(adlar[i]))); else kisiler.push(r);
+    }
+    if (yok.length) return { say: 'Rehberde ' + yok.join(' ve ') + ' bulunamadı.' };
+    if (!metin) return { say: 'Ne yazayım?' };
+    var adStr = kisiler.map(function (k) { return k.name; }).join(', ').replace(/, ([^,]*)$/, ' ve $1');
+    return {
+      say: adStr + ' kişilerine WhatsApp\'tan «' + metin + '» göndereyim mi?',
+      card: { type: 'list', title: 'Alıcılar', rows: kisiler.map(function (k) { return { left: k.name, sub: k.number }; }), actions: [{ label: 'Gönder', act: 'say:Evet' }, { label: 'Vazgeç', act: 'say:Vazgeç' }] },
+      onay: { soz: 'Gönderiyorum{ A}.', metin: metin, run: function () {
+        var dogrudan = [], kalan = [];
+        kisiler.forEach(function (k) {
+          var ok = N.canReply && N.canReply('whatsapp', k.name) && parse(N.replyMessage(JSON.stringify({ kanal: 'whatsapp', sohbet: k.name, metin: metin }))).ok;
+          (ok ? dogrudan : kalan).push(k);
+        });
+        if (kalan.length === 1) N.whatsapp(kalan[0].number, metin);
+        else if (kalan.length > 1) N.whatsapp('', metin);   // WhatsApp paylaşımında birden çok sohbet seçilebilir
+        var parcalar = [];
+        if (dogrudan.length) parcalar.push(dogrudan.map(function (k) { return k.name; }).join(', ') + ' kişisine doğrudan gönderdim');
+        if (kalan.length === 1) parcalar.push(kalan[0].name + ' için WhatsApp\'ı mesaj yazılı açtım, göndere sen bas');
+        if (kalan.length > 1) parcalar.push('WhatsApp\'ı mesaj yazılı açtım; ' + kalan.map(function (k) { return k.name; }).join(', ') + ' sohbetlerini seçip gönder');
+        return { say: parcalar.join('; ') + '{ A}.' };
+      } },
+    };
+  }
+
+  // ---- Konum paylaşma: konum yalnız onaydan sonra alınır; harita bağlantısı mesajla gider
+  function konumAl(cb) {
+    var g = window.navigator && window.navigator.geolocation;
+    if (!g) return cb(null, 'yok');
+    g.getCurrentPosition(function (p) { cb({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }); },
+      function (e) { cb(null, e && e.code === 1 ? 'izin' : 'hata'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 120000 });
+  }
+  function konumMetni(k) { return '📍 Konumum: https://maps.google.com/?q=' + k.lat.toFixed(6) + ',' + k.lon.toFixed(6); }
+  function bildir(s) { try { if (window.AsilChat && window.AsilChat.toast) window.AsilChat.toast(s); } catch (e) {} }
+  function konumPaylas(c) {
+    var hedef = null;
+    if (c.to) {
+      var gm = String(c.to).match(/^(.+?)\s+grub(?:u|un)$/);
+      if (gm) hedef = { kisi: bas1(gm[1]), grup: true };
+      else {
+        var r = pickContact(c.to);
+        if (r.locked) return LOCKED;
+        if (r.ambig) return { say: 'Rehberde birden çok ' + stripSuffix(c.to) + ' var: ' + r.ambig.map(function (x) { return x.name; }).join(', ') + '. Tam adını söyler misin?' };
+        if (!r.ok) return { say: 'Rehberde ' + stripSuffix(c.to) + ' diye birini bulamadım.' };
+        hedef = { kisi: r.name, numara: r.number };
+      }
+    }
+    var kime = !hedef ? 'Konumunu paylaşmak için menüyü açayım mı?' : 'Konumunu ' + (hedef.grup ? hedef.kisi + ' grubuna' : B_EK(hedef.kisi, 'e')) + (c.channel === 'sms' ? ' SMS ile' : " WhatsApp'tan") + ' göndereyim mi?';
+    return {
+      say: kime,
+      card: { type: 'action', title: 'Konum paylaşımı', actions: [{ label: 'Gönder', act: 'say:Evet' }, { label: 'Vazgeç', act: 'say:Vazgeç' }] },
+      onay: { soz: 'Gönderiyorum{ A}.', run: function () {
+        konumAl(function (k, hata) {
+          if (!k) return bildir(hata === 'izin' ? 'Konum izni verilmedi' : 'Konum alınamadı; konum servisinin açık olduğundan emin ol');
+          var metin = konumMetni(k);
+          if (!hedef) return N.share(metin);
+          if (c.channel === 'sms' && hedef.numara) return N.openUrl('smsto:' + String(hedef.numara).replace(/[^\d+]/g, '') + '?body=' + encodeURIComponent(metin));
+          if (N.canReply && N.canReply('whatsapp', hedef.kisi) && parse(N.replyMessage(JSON.stringify({ kanal: 'whatsapp', sohbet: hedef.kisi, metin: metin }))).ok) return bildir('Konumunu gönderdim');
+          N.whatsapp(hedef.grup ? '' : (hedef.numara || hedef.kisi), metin);
+        });
+        return { say: 'Konumunu alıyorum{ A}; ' + (!hedef ? 'paylaşma menüsü birazdan açılacak.' : 'mesaj birazdan hazır olacak, göndermediysem gönder\'e sen bas.') };
+      } },
+    };
+  }
+
   function okunduYap() {
     var h = sonOkunan && Date.now() - sonOkunan.zaman < CEVAP_OMRU ? sonOkunan : null;
     if (!h) return { say: 'Hangi sohbeti okundu yapayım? Önce mesajı okuyayım.' };

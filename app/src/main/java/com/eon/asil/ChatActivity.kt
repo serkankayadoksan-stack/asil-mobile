@@ -35,6 +35,12 @@ class ChatActivity : AsilWebActivity() {
 
     override fun handleIntent(intent: Intent?) {
         if (intent == null) return
+        // Zamanlı mesaj bildirimi: komut sohbete yazılır, Aşil mesajı hazırlar ve göndermeden önce sorar
+        intent.getStringExtra(Reminders.EXTRA_KOMUT)?.let { k ->
+            intent.removeExtra(Reminders.EXTRA_KOMUT)
+            emitWhenReady("asil:komut", org.json.JSONObject().put("komut", k).toString())
+            return
+        }
         val wake = intent.getBooleanExtra(AsilWebActivity.EXTRA_WAKE, false)
         if (wake) intent.removeExtra(AsilWebActivity.EXTRA_WAKE)
         if (!wake && !isAssist(intent)) return

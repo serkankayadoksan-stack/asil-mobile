@@ -97,7 +97,7 @@
 
   // ---------- sık ses tanıma hataları (yalnız komut kelimeleri; isim/kategori değiştirilmez) ----------
   // Büyük/küçük harf duyarsız; yalnız komut ve marka kelimeleri (kişi adlarına dokunulmaz)
-  var ASR = [[/\b(?:vat|vats|wats|whats|vots|wots|uots)\s?(?:sap|app|ap)\b/gi, 'whatsapp'], [/\bwhatsap\b/gi, 'whatsapp'], [/\bvatsab/gi, 'whatsapp'],
+  var ASR = [[/\b(?:vat|vats|wats|whats|vots|wots|uots)\s?(?:sap|app|ap)\b/gi, 'WhatsApp'], [/\bwhatsap\b/gi, 'WhatsApp'], [/\bvatsab/gi, 'WhatsApp'],
              [/\byu\s?tu[pb]e?\b|\byoutub\b|\byutup\b/gi, 'youtube'], [/\binsta\b|\binsta\s?g[ıi]ram\b/gi, 'instagram'], [/\bharita lar\b/gi, 'haritalar'],
              [/\b(?:blu\s?tut|blu\s?tooth|bluetut|blutus)\b/gi, 'bluetooth'], [/\b(?:vay\s?fay|vayfay|vi\s?fi|wi\s?fi|vay fi)\b/gi, 'wifi'],
              [/\b(?:es\s?em\s?es|esemes|s\s?m\s?s)\b/gi, 'SMS'], [/\balarım\b/gi, 'alarm'], [/\bfener i\b/gi, 'feneri'],

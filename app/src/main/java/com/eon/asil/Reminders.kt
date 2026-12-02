@@ -26,6 +26,7 @@ object Reminders {
     private const val KEY = "list"
     private const val CH = "asil_reminders"
     const val EXTRA_ID = "rid"
+    const val EXTRA_KOMUT = "asil_komut"
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
 
@@ -106,13 +107,18 @@ object Reminders {
             ctx.getSystemService(NotificationManager::class.java)
                 .createNotificationChannel(NotificationChannel(CH, "Aşil hatırlatmaları", NotificationManager.IMPORTANCE_HIGH))
         }
-        val open = PendingIntent.getActivity(ctx, 3, Intent(ctx, ChatActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        // "📨 komut" = zamanlı mesaj (Aşama 4.3): dokununca Aşil mesajı hazırlar
+        val komut = if (text.startsWith("📨 ")) text.removePrefix("📨 ").trim() else null
+        val acIntent = Intent(ctx, ChatActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (komut != null) acIntent.putExtra(EXTRA_KOMUT, komut)
+        val open = PendingIntent.getActivity(ctx, if (komut != null) id.hashCode() else 3, acIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val baslik = if (komut != null) "Mesaj zamanı" else "Aşil hatırlatıyor"
+        val govde = if (komut != null) "Dokun, Aşil hazırlasın: $komut" else text
         val n = NotificationCompat.Builder(ctx, CH)
             .setSmallIcon(R.drawable.ic_stat_asil)
-            .setContentTitle("Aşil hatırlatıyor")
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentTitle(baslik)
+            .setContentText(govde)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(govde))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)

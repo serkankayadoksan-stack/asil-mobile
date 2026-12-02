@@ -51,6 +51,54 @@
   }
 
   var KANAL_RE = /(?:whats ?app|vatsap|wp)\S*|sms\S*|kısa mesaj\S*/;
+
+  // ---------------- Aşama 4.3: dolaylı anlatım, zamanlı mesaj, mesaj düzeltme ----------------
+  function uyum(kelime, dar) {   // son ünlüye göre ı/i/u/ü (dar) ya da a/e
+    var u = (low(kelime).match(/[aeıioöuü]/g) || ['e']).pop(), kalin = /[aıou]/.test(u), yuv = /[ouöü]/.test(u);
+    return dar ? (kalin ? (yuv ? 'u' : 'ı') : (yuv ? 'ü' : 'i')) : (kalin ? 'a' : 'e');
+  }
+  /** "geç kalacağımı" → "Geç kalacağım", "yolda olduğumu" → "Yoldayım", "geldiğimi" → "Geldim", "müsait olmadığımı" → "Müsait değilim" */
+  function dolayli(m) {
+    var s = temiz(m), r;
+    r = s.replace(/^(.+?)\s+olmadığımı$/i, function (_, a) { return a + ' değilim'; })
+      .replace(/^(.+?)\s+olduğumu$/i, function (_, a) { var w = a.split(' ').pop(); return a + (/[aeıioöuü]$/i.test(w) ? 'y' : '') + uyum(w, true) + 'm'; })
+      .replace(/(\S+?)([ae])c([ae])ğımı$|(\S+?)([ae])c([ae])ğimi$/i, function (x) { return x.replace(/ğ([ıi])m[ıi]$/, 'ğ$1m'); })
+      .replace(/(\S+)(d|t)(ı|i|u|ü)ğ(ı|i|u|ü)m(ı|i|u|ü)$/i, function (_, kok, d, u1) { return kok + d + u1 + 'm'; });
+    if (r === s) return s;
+    return r.charAt(0).toLocaleUpperCase('tr-TR') + r.slice(1);
+  }
+
+  var ZAMAN_SOZ = /^(?:yarın|bugün|bu|akşam\S*|sabah\S*|öğle\S*|gece\S*|saat|pazartesi\S*|salı\S*|çarşamba\S*|perşembe\S*|cuma\S*|cumartesi\S*|pazar\S*|haftaya|\d{1,2}[:.]\d{2}\S*|\d{1,2}['’](?:de|da|te|ta|e|a|ye|ya)|\d{1,2}|buçuk\S*|on|bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|dakika\S*|sonra)$/i;
+  /** "yarın 9'da Ahmet'e günaydın yaz" → { zaman: "yarın 9'da", komut: "Ahmet'e günaydın yaz" } */
+  function zamanliMesaj(t) {
+    var w = temiz(t).split(' '), kanal = [];
+    while (w.length && KANAL_RE.test(low(w[0]))) kanal.push(w.shift());
+    if (!/(?:yaz|gönder|mesaj at|söyle|ilet)$/i.test(w.join(' '))) return null;
+    var i = 0;
+    while (i < w.length && ZAMAN_SOZ.test(w[i])) i++;
+    if (i === 0 || i >= w.length - 1) return null;
+    var zaman = w.slice(0, i).join(' ');
+    if (!/(?:yarın|bugün|akşam|sabah|öğle|gece|pazartesi|salı|çarşamba|perşembe|cuma|pazar|haftaya|\d)/i.test(zaman)) return null;
+    if (!/['’](?:y?[ae])$/.test(w[i]) && !/^(?:anneme|babama|eşime|ablama|abime|kardeşime|oğluma|kızıma|teyzeme|dayıma|amcama|halama)$/i.test(w[i])) return null;
+    return { zaman: zaman, komut: kanal.concat(w.slice(i)).join(' ') };
+  }
+
+  /** Göndermeden önce mesajı düzeltme: "sonuna görüşürüz ekle", "başına merhaba ekle", "tamam yerine olur yaz", "mesajı değiştir: …" */
+  function metinDuzenle(eski, t) {
+    var l = temiz(t), m;
+    if ((m = l.match(/^(?:mesajın\s+)?sonuna\s+(.+?)\s+(?:ekle|yaz|koy)$/i))) return temiz(eski).replace(/[.!]+$/, '') + ' ' + m[1].replace(/^["'«]|["'»]$/g, '');
+    if ((m = l.match(/^(?:mesajın\s+)?başına\s+(.+?)\s+(?:ekle|yaz|koy)$/i))) return m[1].replace(/^["'«]|["'»]$/g, '') + ' ' + temiz(eski);
+    if ((m = l.match(/^["'«]?(.+?)["'»]?\s+yerine\s+["'«]?(.+?)["'»]?\s+(?:yaz|olsun|de|koy)$/i))) {
+      var i = low(eski).indexOf(low(m[1]));
+      if (i >= 0) return eski.slice(0, i) + m[2] + eski.slice(i + m[1].length);
+      return null;
+    }
+    if ((m = l.match(/^(?:hayır\s+)?(?:mesajı\s+)?(?:değiştir|düzelt|şöyle olsun|şöyle yaz|yeniden yaz)\s*[:,]?\s+(.+)$/i))) return m[1].replace(/^["'«]|["'»]$/g, '');
+    if ((m = l.match(/^(?:mesaj\s+)?["'«]?(.+?)["'»]?\s+olarak\s+(?:değiştir|düzelt)$/i))) return m[1];
+    if ((m = l.match(/^(?:hayır|yok),?\s+["'«](.+?)["'»]\s+(?:yaz|olsun)$/i))) return m[1];
+    if (/^son kelimeyi sil$/i.test(l)) { var p = temiz(eski).split(' '); return p.length > 1 ? p.slice(0, -1).join(' ') : null; }
+    return null;
+  }
   function kanalOf(t) { var m = low(t).match(KANAL_RE); return !m ? null : /sms|kısa/.test(m[0]) ? 'sms' : 'whatsapp'; }
 
   function mesajKomutu(kanal, kisi, metin) {
@@ -97,6 +145,10 @@
       var k = kanalOf(l) || (/^(?:wp|vatsap|whatsapp|watsap)/.test(l) ? 'whatsapp' : /^(?:mesaj|sms|normal|kısa)/.test(l) ? 'sms' : null);
       if (!k) return null;
       ctx.bekleyen = null;
+      if (b.coklu && b.coklu.length > 1) {
+        var ekli = b.coklu.map(function (a) { return ek(a, 'e'); }).join(' ve ');
+        return { metin: k === 'sms' ? ekli + ' SMS ile ' + b.metin + ' yaz' : "WhatsApp'tan " + ekli + ' ' + b.metin + ' yaz' };
+      }
       return { metin: mesajKomutu(k, b.kisi, b.metin) };
     }
     if (t.split(' ').length > (b.tur === 'mesaj_metin' ? 25 : 4) || (b.tur !== 'mesaj_metin' && KOMUT_GIBI.test(l))) { ctx.bekleyen = null; return null; }
@@ -204,9 +256,20 @@
     if (/^(?:rota|yol tarifi|navigasyon)(?:\s+(?:ayarla|oluştur|başlat|aç|ver))?$/.test(l)) return soruSor(ctx, 'Nereye gideceğiz{ A}?', { tur: 'rota' });
     if (/^(?:numara(?:sını)?\s+(?:ver|söyle|bul)|bir numara lazım)$/.test(l)) return soruSor(ctx, 'Kimin numarası{ A}?', { tur: 'rehber' });
     // "Ahmet'e geliyorum yaz" — kanal yok (telefon motoru bunu tanımaz): kanalı sor
-    if (!KANAL_RE.test(l) && (m = t.match(/^([^\s']+(?:\s+[^\s']+)?)['’](y?[ae])\s+(.+?)\s+(?:diye\s+)?(?:yaz|mesaj at|gönder|ilet|söyle)$/))) {
+    // Zamanlı mesaj: "yarın 9'da Ahmet'e günaydın yaz" → sohbet ekranı hatırlatma kurar, zamanı gelince mesajı hazırlar
+    var zm = zamanliMesaj(t);
+    if (zm) return { zamanli: zm };
+    // Grup: "ofis grubuna toplantı iptal yaz" → WhatsApp (gruplar SMS'te yok)
+    if ((m = t.match(/^(.+?)\s+grub(?:una|u['’]?na)\s+(.+?)\s+(?:diye\s+)?(?:yaz|mesaj at|gönder|ilet|söyle)$/i)) && !KANAL_RE.test(l))
+      return { metin: "WhatsApp'tan " + m[1] + ' grubuna ' + dolayli(m[2]) + ' yaz' };
+    // Birden çok alıcı: "Ahmet'e ve Mehmet'e toplantı iptal yaz"
+    if (!KANAL_RE.test(l) && (m = t.match(/^((?:[^\s']+['’](?:y?[ae]),?\s+(?:ve\s+)?)+[^\s']+['’](?:y?[ae]))\s+(.+?)\s+(?:diye\s+)?(?:yaz|mesaj at|gönder|ilet|söyle)$/))) {
+      var alicilar = m[1].split(/,?\s+(?:ve\s+)?/).map(function (x) { return bas(x.replace(/['’].*$/, '')); });
+      if (alicilar.length >= 2) return soruSor(ctx, "WhatsApp'tan mı göndereyim, SMS ile mi{ A}?", { tur: 'kanal', kisi: alicilar.join(' ve '), coklu: alicilar, metin: dolayli(m[2]) });
+    }
+    if (!KANAL_RE.test(l) && (m = t.match(/^([^\s']+(?:\s+[^\s']+)?)['’](y?[ae])\s+(.+?)\s+(?:diye\s+)?(?:yaz|mesaj at|gönder|ilet|söyle|bildir|haber ver)$/))) {
       if (!/^(?:takvim|hatırlat|not|listeye?|deftere?)/i.test(m[1])) {
-        var kk = bas(m[1]), mm = temiz(m[3]);
+        var kk = bas(m[1]), mm = dolayli(temiz(m[3]));
         if (ctx.kanal && guncelMi(ctx)) return { metin: mesajKomutu(ctx.kanal, kk, mm) };
         return soruSor(ctx, "WhatsApp'tan mı göndereyim, SMS ile mi{ A}?", { tur: 'kanal', kisi: kk, metin: mm });
       }
@@ -270,5 +333,5 @@
     ctx.bekleyen = null;
   }
 
-  root.AsilBaglam = { once: once, ogren: ogren, secimBekle: secimBekle, bekle: bekle, mesajBaglami: mesajBaglami, ek: ek, kok: kok, _komut: komut };
+  root.AsilBaglam = { once: once, ogren: ogren, secimBekle: secimBekle, bekle: bekle, mesajBaglami: mesajBaglami, dolayli: dolayli, zamanliMesaj: zamanliMesaj, metinDuzenle: metinDuzenle, ek: ek, kok: kok, _komut: komut };
 })(typeof window !== 'undefined' ? window : globalThis);

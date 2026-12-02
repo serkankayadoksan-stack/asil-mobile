@@ -387,4 +387,21 @@ export const VERI = {
     egitim: ['okundu olarak işaretle', 'okundu yap', 'mesajı okundu yap', 'hepsini okundu olarak işaretle', 'bunu okundu işaretle'],
     sinav: ['mesajları okundu yap', 'okundu işaretle'],
   },
+
+  // ---------------- Aşama 4.3: konum ve gelişmiş mesaj ----------------
+  konum_paylas: {
+    egitim: ['konumumu eşime gönder', "Ahmet'e konum at", 'konumumu paylaş', 'konum paylaş', 'nerede olduğumu annemle paylaş', "konumumu WhatsApp'tan Mehmet'e gönder",
+      'konumumu SMS ile babama gönder', 'ofis grubuna konum at', 'bulunduğum yeri eşime gönder', "Serhat'a konumumu gönder", 'konumumu Gökmen ile paylaş',
+      'anneme konumumu at', 'konumu kardeşime yolla', 'yerimi paylaş', "Aşil konumumu Zeynep'e gönder", "Kemal'e nerede olduğumu gönder", 'konumumu at',
+      "canlı konumumu eşime gönder", "Elif'e konum gönder", 'konumumu patronuma ilet'],
+    sinav: ["Burak'a konumumu yolla", 'konumumu gönder', 'nerede olduğumu babamla paylaş', 'aile grubuna konum at', "Selin'e konum at"],
+  },
+  mesaj_gelismis: {
+    egitim: [["WhatsApp'tan Ahmet'e ve Mehmet'e toplantı iptal yaz", 'whatsapp_mesaj'], ["WhatsApp'tan ofis grubuna toplantı iptal yaz", 'whatsapp_mesaj'],
+      ["WhatsApp'tan Ahmet'e geç kalacağımı söyle", 'whatsapp_mesaj'], ["WhatsApp'tan eşime yolda olduğumu söyle", 'whatsapp_mesaj'],
+      ["WhatsApp'tan Serhat'a, Gökmen'e ve Kemal'e yarın toplantı var yaz", 'whatsapp_mesaj'], ["WhatsApp'tan aile grubuna akşam geliyoruz yaz", 'whatsapp_mesaj'],
+      ["WhatsApp'tan anneme eve vardığımı bildir", 'whatsapp_mesaj'], ["WhatsApp'tan Ahmet'e müsait olmadığımı söyle", 'whatsapp_mesaj']],
+    sinav: [["WhatsApp'tan Zeynep'e ve Elif'e kahve içelim mi yaz", 'whatsapp_mesaj'], ["WhatsApp'tan site grubuna aidat yatırıldı yaz", 'whatsapp_mesaj'],
+      ["WhatsApp'tan patronuma toplantıda olduğumu söyle", 'whatsapp_mesaj']],
+  },
 };

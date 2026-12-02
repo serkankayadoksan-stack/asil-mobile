@@ -232,8 +232,18 @@
     if (!text || state.busy) return null;
     // Aşil'in kendi bulduğu kişiyi aramadan önce sorduğu onay ("En son Ahmet aradı. Arayayım mı?")
     var to = state.telOnay; state.telOnay = null;
-    if (to && Date.now() - to.at < 60000) {
+    if (to && Date.now() - to.at < 90000) {
       var tl = text.toLocaleLowerCase('tr-TR').replace(/[.!?]+$/, '').trim();
+      // Göndermeden önce mesajı düzeltme: "sonuna görüşürüz ekle", "tamam yerine olur yaz", "mesajı değiştir: …"
+      var BD = window.AsilBaglam, yeniMetin = to.duzenle && to.metin && BD && BD.metinDuzenle ? BD.metinDuzenle(to.metin, text) : null;
+      if (yeniMetin) {
+        var p2 = to.duzenle(yeniMetin);
+        state.telOnay = { run: p2.onay.run, soz: p2.onay.soz, metin: p2.onay.metin, duzenle: p2.onay.duzenle, at: Date.now() };
+        push({ role: 'user', text: text });
+        var md = { role: 'asil', text: personalize('Düzelttim{ A}. ' + p2.say), card: p2.card || null, src: 'phone' }; push(md); save();
+        if (fromVoice || state.voice) speak(md.text);
+        return null;
+      }
       if (/^(?:evet|ara|arayabilirsin|tamam|olur|onaylıyorum|evet ara|ara lütfen|hadi|gönder|evet gönder|gönderebilirsin|yolla|at)(?:\s+(?:aşil|lütfen))?$/.test(tl)) {
         push({ role: 'user', text: text });
         if (to.soz && /Gönder/.test(to.soz)) {   // gönderim: sonucu bekle, ne olduğunu söyle
@@ -267,12 +277,13 @@
     if (b && b.metin) komutMetni = b.metin;
     try {
       if (b && b.soru) r = { text: b.soru, src: 'local' };
+      else if (b && b.zamanli) r = zamanliMesajKur(b.zamanli);
       else { cikarim = !!(b && b.cikarim); r = await route(komutMetni); cikarim = false; }
       if (B && !(b && b.soru)) B.ogren(komutMetni, r, state.baglam);
       if (B && r.secim) B.secimBekle(state.baglam, r.secim);
       if (B && r.baglam && B.mesajBaglami) B.mesajBaglami(state.baglam, r.baglam);   // okunan mesaj → "ona tamam yaz"
       if (B && r.bekle && B.bekle) B.bekle(state.baglam, r.bekle);                   // köprünün sorusu ("ne yazayım?")   // "Rehberde 2 kişi var" → cevap seçimle tamamlanır
-      if (r.onay) { state.telOnay = { run: r.onay.run, soz: r.onay.soz, at: Date.now() }; r.run = null; }
+      if (r.onay) { state.telOnay = { run: r.onay.run, soz: r.onay.soz, metin: r.onay.metin, duzenle: r.onay.duzenle, at: Date.now() }; r.run = null; }
     }
     catch (e) { console.error(e); r = { text: 'Bir şeyler ters gitti{ A}. Tekrar dener misin?', src: 'local' }; }
     finally { live = null; }
@@ -339,6 +350,16 @@
     return { text: 'Tamam{ A}, ' + r.when + ' "' + r.text + '" diye hatırlatacağım.' + (r.guessed ? ' Saat söylemediğin için saati ' + r.when.split(' saat ')[1] + ' olarak kurdum.' : '') +
         (res.exact === false ? ' Telefonda tam saat izni kapalı olduğu için birkaç dakika sapabilir.' : ''), src: 'phone',
       card: { type: 'action', title: 'Hatırlatma', actions: [{ label: 'İptal et', act: 'remCancel:' + res.id }] } };
+  }
+  /** "yarın 9'da Ahmet'e günaydın yaz": zamanı gelince bildirim; dokununca Aşil mesajı hazırlar (gönderim yine onaylı) */
+  function zamanliMesajKur(z) {
+    var RM = window.AsilReminder, r = RM && RM.parse(z.zaman + ' hatırlat');
+    if (!r || r.kind === 'ask' || !r.at) return { text: 'Mesajı ne zaman göndereyim{ A}? Örneğin "yarın 9\'da Ahmet\'e günaydın yaz".', src: 'phone' };
+    if (!native || !N.addReminder) return { text: 'Zamanlı mesaj sadece telefon uygulamasında kurulabilir{ A}.', src: 'local' };
+    var res = parse(N.addReminder(r.at, '📨 ' + z.komut));
+    if (!res.ok) return { text: 'Zamanlı mesajı kuramadım{ A}.', src: 'phone' };
+    return { text: 'Tamam{ A}. ' + remWhen(r.at) + ' bildirim gelecek; dokununca "' + z.komut + '" mesajını hazırlarım, göndermeden önce sorarım.', src: 'phone',
+      card: { type: 'action', title: 'Zamanlı mesaj', actions: [{ label: 'İptal et', act: 'remCancel:' + res.id }] } };
   }
   function remWhen(ms) {
     var T = window.AsilTR, d = T.trNow(ms), now = T.trNow(Date.now()), tm = T.trNow(Date.now() + 864e5);
@@ -1123,6 +1144,8 @@
   P.on('asil:wake', function () { ready.then(function () { applyLock(); voiceMode(); }); });
   P.on('asil:assist', function () { ready.then(function () { applyLock(); voiceMode(); }); });
   P.on('asil:unlocked', function () { applyLock(); toast('Kilit açıldı'); });
+  // Zamanlı mesaj bildirimine dokunuldu: komutu sohbete yaz (gönderim yine onaylı)
+  P.on('asil:komut', function (d) { try { d = typeof d === 'string' ? JSON.parse(d) : d; } catch (e) {} var k = d && (d.komut || d); if (typeof k === 'string' && k) setTimeout(function () { handle(k); }, 400); });
   P.on('asil:perm', function (d) { try { d = typeof d === 'string' ? JSON.parse(d) : d; } catch (e) {} if (d && (d.izin === 'callLog' || d.izin === 'sms')) toast(d.ok ? 'İzin verildi; tekrar sorabilirsin' : 'İzin verilmedi'); });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) applyLock();
