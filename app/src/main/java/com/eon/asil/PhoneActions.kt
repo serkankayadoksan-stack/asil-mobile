@@ -6,7 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.CalendarContract
 import android.provider.CallLog
+import android.provider.AlarmClock
 import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.provider.Telephony
@@ -105,6 +107,75 @@ class PhoneActions(private val ctx: Context) {
             ctx.contentResolver.query(Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(numara)),
                 arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
         } catch (e: Exception) { null }
+    }
+
+    // ---------- Aşama 5: takvim (okuma + onaylı taşıma / silme) ----------
+    /** [since, until) aralığındaki etkinlikler (tekrarlananlar dahil, Instances). query: başlık/konum/açıklama içinde. */
+    fun calendarEvents(since: Long, until: Long, query: String, limit: Int): String {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED)
+            return JSONObject().put("ok", false).put("izin", false).put("error", "Takvim izni yok").toString()
+        val arr = JSONArray(); val q = norm(query)
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also { android.content.ContentUris.appendId(it, since); android.content.ContentUris.appendId(it, until) }.build()
+        try {
+            ctx.contentResolver.query(uri, arrayOf(CalendarContract.Instances.EVENT_ID, CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN,
+                CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION, CalendarContract.Instances.DESCRIPTION),
+                null, null, CalendarContract.Instances.BEGIN + " ASC")?.use { cur ->
+                while (cur.moveToNext() && arr.length() < limit.coerceIn(1, 50)) {
+                    val baslik = cur.getString(1) ?: "(başlıksız)"
+                    val yer = cur.getString(5) ?: ""; val acik = cur.getString(6) ?: ""
+                    val samanlik = norm("$baslik $yer $acik")
+                    if (q.isNotBlank() && !q.split(' ').filter { it.length >= 2 }.all { samanlik.contains(it) }) continue
+                    arr.put(JSONObject().put("id", cur.getLong(0)).put("baslik", baslik).put("bas", cur.getLong(2)).put("bit", cur.getLong(3))
+                        .put("tumGun", cur.getInt(4) == 1).put("yer", yer))
+                }
+            }
+        } catch (e: SecurityException) {
+            return JSONObject().put("ok", false).put("izin", false).put("error", "Takvim izni yok").toString()
+        }
+        return JSONObject().put("ok", true).put("list", arr).toString()
+    }
+
+    /** Etkinliği yeni zamana taşır (süre korunur). Onayı Aşil önceden alır. */
+    fun calendarMove(id: Long, newStart: Long): String {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.WRITE_CALENDAR) != PackageManager.PERMISSION_GRANTED)
+            return JSONObject().put("ok", false).put("izin", false).toString()
+        return try {
+            val u = android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id)
+            var bas = 0L; var bit = 0L; var tz = java.util.TimeZone.getDefault().id
+            ctx.contentResolver.query(u, arrayOf(CalendarContract.Events.DTSTART, CalendarContract.Events.DTEND, CalendarContract.Events.EVENT_TIMEZONE), null, null, null)?.use {
+                if (it.moveToFirst()) { bas = it.getLong(0); bit = it.getLong(1); tz = it.getString(2) ?: tz }
+            }
+            val sure = if (bit > bas) bit - bas else 3_600_000L
+            val v = android.content.ContentValues().apply {
+                put(CalendarContract.Events.DTSTART, newStart); put(CalendarContract.Events.DTEND, newStart + sure); put(CalendarContract.Events.EVENT_TIMEZONE, tz)
+            }
+            val n = ctx.contentResolver.update(u, v, null, null)
+            JSONObject().put("ok", n > 0).toString()
+        } catch (e: Exception) { JSONObject().put("ok", false).put("error", e.message ?: "hata").toString() }
+    }
+
+    /** Etkinliği siler. Onayı Aşil önceden alır. */
+    fun calendarDelete(id: Long): String {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.WRITE_CALENDAR) != PackageManager.PERMISSION_GRANTED)
+            return JSONObject().put("ok", false).put("izin", false).toString()
+        return try {
+            val n = ctx.contentResolver.delete(android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id), null, null)
+            JSONObject().put("ok", n > 0).toString()
+        } catch (e: Exception) { JSONObject().put("ok", false).put("error", e.message ?: "hata").toString() }
+    }
+
+    /** Etkinliği takvim uygulamasında açar */
+    fun calendarOpen(id: Long): String =
+        launch(Intent(Intent.ACTION_VIEW, android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id)), JSONObject())
+
+    // ---------- Aşama 5: alarm (saat uygulaması) ----------
+    fun showAlarms(): String = launch(Intent(AlarmClock.ACTION_SHOW_ALARMS), JSONObject())
+    /** Saat uygulamasındaki alarmı kapatır (saat+dakika ile ya da "sonraki"). Saat uygulaması onay ekranı gösterebilir. */
+    fun dismissAlarm(hour: Int, minute: Int): String {
+        val i = Intent(AlarmClock.ACTION_DISMISS_ALARM)
+        if (hour >= 0) i.putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_TIME).putExtra(AlarmClock.EXTRA_HOUR, hour).putExtra(AlarmClock.EXTRA_MINUTES, minute.coerceAtLeast(0))
+        else i.putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_NEXT)
+        return launch(i, JSONObject())
     }
 
     /** Rehbere kişi ekleme ekranını doldurup açar; kaydetmeye kullanıcı dokunur (yazma izni gerekmez). */

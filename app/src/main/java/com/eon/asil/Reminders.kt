@@ -56,6 +56,20 @@ object Reminders {
         return JSONArray(out).toString()
     }
 
+    /** Hatırlatmayı yeni zamana taşır (erteleme). Metin aynı kalır. */
+    fun move(ctx: Context, id: String, at: Long): String {
+        val a = load(ctx); var text: String? = null
+        for (i in 0 until a.length()) { val o = a.optJSONObject(i) ?: continue; if (o.optString("id") == id) text = o.optString("text") }
+        val t = text ?: return """{"ok":false,"error":"yok"}"""
+        cancel(ctx, id)
+        return add(ctx, at, t)
+    }
+
+    fun lastFired(ctx: Context): String {
+        val p = ctx.getSharedPreferences("asil_reminders", Context.MODE_PRIVATE)
+        return JSONObject().put("text", p.getString("son_metin", null) ?: JSONObject.NULL).put("at", p.getLong("son_zaman", 0)).toString()
+    }
+
     fun cancel(ctx: Context, id: String): Boolean {
         val a = load(ctx); val keep = JSONArray(); var hit = false
         for (i in 0 until a.length()) { val o = a.optJSONObject(i) ?: continue; if (o.optString("id") == id) hit = true else keep.put(o) }
@@ -78,6 +92,9 @@ object Reminders {
         for (i in 0 until a.length()) { val o = a.optJSONObject(i) ?: continue; if (o.optString("id") == id) item = o else keep.put(o) }
         store(ctx, keep)
         val text = item?.optString("text") ?: return
+        // "10 dakika ertele" için son çalan hatırlatma (yalnız bu telefonda)
+        ctx.getSharedPreferences("asil_reminders", Context.MODE_PRIVATE).edit()
+            .putString("son_metin", text).putLong("son_zaman", System.currentTimeMillis()).apply()
         notify(ctx, id, text)
     }
 

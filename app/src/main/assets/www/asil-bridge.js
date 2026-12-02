@@ -235,6 +235,74 @@
     return '';
   }
   var KANAL_EKI = /\s*(?:whats ?app|vatsap|wp|sms|kısa mesaj|telegram|instagram|messenger)\S*(?:\s+(?:ile|üzerinden|olarak))?\s*/g;
+  // ==================================================================
+  // Aşama 5 — zaman: günlük özet, takvim okuma / bulma / taşıma / silme, alarmlar
+  // ==================================================================
+  var GUNLER = 'pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar';
+  var ETK = '(?:toplantı|randevu|görüşme|etkinli[kğ]|buluşma|sunum|ziyaret|gösterim|yeme[kğ])';   // k→ğ yumuşaması: etkinliği, yemeği
+  /** Dönem: bugün / yarın / bu hafta / haftaya / gün adı / tarih → {since, until, etiket} */
+  function gunDonemi(t, now) {
+    now = now || Date.now();
+    var d = donem(t, now);
+    if (d) { if (!d.until) d.until = d.etiket === 'Bugün' ? d.since + GUN_MS : d.etiket === 'Bu hafta' ? d.since + 7 * GUN_MS : now; return d; }
+    if (/\byarın\w*/.test(t) && !/öbür gün|yarından sonra/.test(t)) return { since: gunBasi(now, -1), until: gunBasi(now, -2), etiket: 'Yarın' };
+    if (/öbür gün|yarından sonra/.test(t)) return { since: gunBasi(now, -2), until: gunBasi(now, -3), etiket: 'Öbür gün' };
+    if (/\b(?:haftaya|gelecek hafta|önümüzdeki hafta)\b/.test(t) && !new RegExp('(?:haftaya|gelecek hafta)\\s+(?:' + GUNLER + ')').test(t)) {
+      var dd = new Date(now), g = (dd.getDay() + 6) % 7; return { since: gunBasi(now, g - 7), until: gunBasi(now, g - 14), etiket: 'Gelecek hafta' };
+    }
+    if (/\bbu ay\b/.test(t)) { var a = new Date(now); a.setDate(1); a.setHours(0, 0, 0, 0); var b = new Date(a); b.setMonth(b.getMonth() + 1); return { since: a.getTime(), until: b.getTime(), etiket: 'Bu ay' }; }
+    var T = window.AsilTR, gm = t.match(new RegExp('(?:haftaya\\s+|gelecek\\s+)?(?:' + GUNLER + ')|\\d{1,2}\\s+(?:ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)'));
+    if (T && gm) { var x = T.date(gm[0], now); if (x) { var s = new Date(x.iso + 'T00:00:00').getTime(); return { since: s, until: s + GUN_MS, etiket: x.label }; } }
+    return null;
+  }
+  /** "3'e", "yarın 11'e", "cumaya", "bir saat sonraya", "30 dakika ileri" → yeni başlangıç (ms). eski: etkinliğin eski başlangıcı */
+  function yeniZaman(ifade, eski, now) {
+    now = now || Date.now();
+    var t = String(ifade || '').toLocaleLowerCase('tr-TR').trim(), m;
+    if ((m = t.match(/^(?:(\d+|bir|yarım)\s+(saat|dakika|gün))\s*(?:sonraya|ileri|ileriye|sonra)?$/)) || (m = t.match(/^(\d+|bir|yarım)\s+(saat|dakika|gün)$/))) {
+      var n = m[1] === 'bir' ? 1 : m[1] === 'yarım' ? 0.5 : +m[1];
+      return eski + n * ({ saat: 3600e3, dakika: 60e3, gün: GUN_MS })[m[2]];
+    }
+    // Yalnız gün: "cumaya", "yarına", "pazartesiye" → aynı saat
+    var gunYalin = t.replace(new RegExp('^((?:haftaya\\s+)?(?:' + GUNLER + '|yarın))(?:\\s+günü)?(?:ye|ya|e|a|na|ne)?$'), '$1');
+    if (new RegExp('^(?:haftaya\\s+)?(?:' + GUNLER + '|yarın)$').test(gunYalin)) {
+      var T = window.AsilTR, x = T && T.date(gunYalin, now);
+      if (x) { var e = new Date(eski), y = new Date(x.iso + 'T00:00:00'); y.setHours(e.getHours(), e.getMinutes(), 0, 0); return y.getTime(); }
+    }
+    var RM = window.AsilReminder;
+    if (!RM) return null;
+    var norm = t.replace(/(\d{1,2}(?:[:.]\d{2})?)['’]?(?:e|a|ye|ya)(?=\s|$)/g, "$1'de").replace(new RegExp('\\b(' + GUNLER + ')(?:ye|ya|e|a)\\b'), '$1');
+    var r = RM.parse(norm + ' hatırlat', now);
+    return r && r.at ? r.at : null;
+  }
+  function zamanKomutu(t) {
+    var m, g = t.replace(/[?]+$/, '').trim();
+    // Alarmlar (saat uygulaması)
+    if (/^(?:alarmlar(?:ım|ımı|ı)?|kurulu alarmlar(?:ı)?)(?:\s+(?:göster|neler|ne|listele|aç))?$/.test(g)) return { action: 'alarmList' };
+    if ((m = g.match(/^(?:(.+?)['’]?(?:deki|daki|teki|taki)\s+)?alarm(?:ı|ımı)?\s+(?:iptal et|kapat|sil|kaldır)$/))) return { action: 'alarmCancel', when: m[1] || null };
+    // Günlük özet
+    if (/^(?:bugün|yarın)?\s*(?:neler var|ne var|programım(?:\s+ne| nasıl)?|beni neler bekliyor|günüm nasıl(?: geçecek)?|ne işlerim var|işlerim neler)$|^(?:bugünkü|yarınki)\s+programım|^(?:bugün|yarın)?\s*programımda\s+(?:neler|ne)\s+var$|^(?:günlük\s+)?özet(?:imi|i)?\s+(?:ver|söyle|oku|çıkar)$|^günlük özet$|^günü özetle$/.test(g))
+      return { action: 'gunOzeti', gun: /yarın/.test(g) ? 1 : 0 };
+    // Takvimden silme / taşıma (onaylı)
+    if ((m = g.match(new RegExp('^(.*?)\\s*(' + ETK + '\\S*)\\s+(.+?)\\s+(?:al|taşı|ertele|kaydır|çek|yap)$'))) && !/hatırlat/.test(g)) {
+      var hedef = m[3].replace(/\s+(?:ileri|sonraya)$/, function (x) { return x; });
+      if (/^(?:iptal|sil)/.test(hedef)) return null;
+      return { action: 'calMove', query: (m[1] + ' ' + m[2]).trim(), to: hedef };
+    }
+    if ((m = g.match(new RegExp('^(?:takvimden\\s+)?(.*?)\\s*(' + ETK + '\\S*)\\s+(?:sil|iptal et|kaldır|iptal)$'))) || (m = g.match(/^takvimden\s+(.+?)['’]?(?:y?[ıiuü])?\s+(sil|kaldır)$/)))
+      return { action: 'calDelete', query: (m[1] + ' ' + (m[2] && !/^(?:sil|kaldır)$/.test(m[2]) ? m[2] : '')).trim() };
+    // Sonraki etkinlik
+    if (new RegExp('^(?:bir\\s+)?(?:sonraki|ilk|en yakın|sıradaki)\\s+(?:' + ETK + '\\S*)(?:\\s+(?:ne zaman|ne|nedir|kaçta|saat kaçta))?$').test(g)) return { action: 'calRead', next: true };
+    // Bul: "Gökmen ile toplantım ne zaman", "yarınki toplantı saat kaçta", "tapu randevusu ne zaman"
+    if ((m = g.match(new RegExp('^(.+?)\\s+(' + ETK + '\\S*)\\s+(?:ne zaman|saat kaçta|kaçta|hangi gün|nerede)$'))) ||
+        (m = g.match(new RegExp('^(' + ETK + '\\S*)\\s+(?:ne zaman|saat kaçta|kaçta)$'))))
+      return { action: 'calRead', query: m[2] ? m[1] + ' ' + m[2] : m[1], find: true, period: gunDonemi(g) };
+    // Oku: "bugün takvimimde ne var", "yarın toplantılarım", "bu hafta randevularım", "takvimimi oku"
+    if (/takvim(?:im|imi|imde|ime|de|e)?\b/.test(g) && /(?:ne var|neler var|göster|oku|neler|ne|boş muyum|bak)$/.test(g) || new RegExp('(?:' + ETK + ')(?:larım|lerim|larımı|lerimi|lar|ler)(?:\\s+(?:neler|ne|göster|oku|var mı))?$').test(g) || /\bboş muyum\b|\bmüsait miyim\b/.test(g))
+      return { action: 'calRead', period: gunDonemi(g), query: (g.match(new RegExp('(' + ETK + ')(?:lar|ler)')) || [])[1] || '', bos: /boş muyum|müsait miyim/.test(g) };
+    return null;
+  }
+
   // Aşama 4.3 — konum paylaşma: "konumumu eşime gönder", "Ahmet'e konum at", "nerede olduğumu annemle paylaş", "konumumu paylaş"
   function konumKomutu(t) {
     var m, kanal = /\bsms|kısa mesaj|mesajla/.test(t) ? 'sms' : 'whatsapp';
@@ -331,7 +399,7 @@
       .replace(/[.!?]+$/, '').replace(/\s+lütfen$/, '').replace(/\s+/g, ' ').trim();
     var m;
     if (NOT_CMD.test(t) || MULTI.test(t)) return null;
-    var rc = konumKomutu(t) || cevapKomutu(t) || mesajOkuKomutu(t) || rehberKomutu(t);
+    var rc = zamanKomutu(t) || konumKomutu(t) || cevapKomutu(t) || mesajOkuKomutu(t) || rehberKomutu(t);
     if (rc) return rc;
     if (/whats ?app|vatsap|watsap/.test(t)) {
       var w = t.replace(/(whats ?app|vatsap|watsap)(['’]?(tan|dan|ta|da))?/g, ' ').replace(/\s+/g, ' ').trim();
@@ -412,6 +480,12 @@
       case 'readMessages': { var po = mesajOku(c); if (po.baglam) sonOkunan = Object.assign({ zaman: Date.now() }, po.baglam); return po; }
       case 'replyMessage': return mesajaCevap(c);
       case 'shareLocation': return konumPaylas(c);
+      case 'gunOzeti': return gunOzeti(c);
+      case 'calRead': return takvimOku(c);
+      case 'calMove': return takvimTasi(c);
+      case 'calDelete': return takvimSil(c);
+      case 'alarmList': return N.showAlarms ? { say: 'Saat uygulamasındaki alarmlarını açıyorum.', run: function () { N.showAlarms(); } } : { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+      case 'alarmCancel': return alarmIptal(c);
       case 'markRead': return okunduYap();
       case 'callLog': return cagriGecmisi(c);
       case 'callBack': return geriAra(c);
@@ -716,6 +790,126 @@
     };
   }
 
+  // ---- Takvim (Aşama 5): okuma serbest, taşıma / silme HER ZAMAN onaylı
+  function takvim(since, until, q, limit) {
+    if (!N.calendarEvents) return { ok: false, eski: true };
+    return parse(N.calendarEvents(since, until, q || '', limit || 20));
+  }
+  var TAKVIM_IZIN = { type: 'action', title: 'İzin', actions: [{ label: 'İzin ver', act: 'perm:takvim' }] };
+  function takvimHatasi(r) {
+    if (r.locked) return LOCKED;
+    if (r.eski) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    if (r.izin === false) return { say: 'Takvimine bakabilmem için izin vermen gerekiyor. Takvim bilgilerin telefondan çıkmaz.', card: TAKVIM_IZIN };
+    return { say: 'Takvimi okuyamadım.' };
+  }
+  function etkSaati(e) { return e.tumGun ? 'tüm gün' : saatYaz(e.bas).replace(/^(?:dün )/, ''); }
+  function gunEtiketi(ms, now) {
+    now = now || Date.now();
+    var g0 = gunBasi(now), d = new Date(ms);
+    var hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    if (ms >= g0 && ms < g0 + GUN_MS) return 'bugün ' + hm;
+    if (ms >= g0 + GUN_MS && ms < g0 + 2 * GUN_MS) return 'yarın ' + hm;
+    return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' }) + ' ' + hm;
+  }
+  function etkKarti(l, baslik) {
+    return { type: 'list', title: baslik, rows: l.slice(0, 6).map(function (e) { return { left: e.baslik, sub: e.yer || '', right: e.tumGun ? 'tüm gün' : gunEtiketi(e.bas).replace(/^bugün /, ''), act: 'calOpen:' + e.id }; }),
+             more: l.length > 6 ? (l.length - 6) + ' etkinlik daha' : '' };
+  }
+  function sorguTemiz(q) {
+    return String(q || '').replace(/\b(?:yarınki|bugünkü|haftaki|sonraki|bu|benim|olan|ile|la|le|ki)\b/g, ' ')
+      .replace(new RegExp('\\b(?:' + GUNLER + ')(?:ki|yi|yı|ye|ya)?\\b', 'g'), ' ')
+      .replace(new RegExp('(' + ETK + ')\\S*', 'g'), '').replace(/['’]\S*/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function takvimOku(c) {
+    var now = Date.now(), p = c.period, q = sorguTemiz(c.query);
+    if (c.next) { var rn = takvim(now, now + 60 * GUN_MS, '', 1); if (!rn.ok) return takvimHatasi(rn); if (!rn.list.length) return { say: 'Önümüzdeki iki ayda takviminde etkinlik yok.' };
+      var e1 = rn.list[0]; return { say: 'Sıradaki etkinliğin ' + gunEtiketi(e1.bas) + ': ' + e1.baslik + (e1.yer ? ', ' + e1.yer : '') + '.', card: etkKarti(rn.list, 'Sıradaki') }; }
+    var since = p ? p.since : (c.find ? now - 3600e3 : gunBasi(now)), until = p ? p.until : (c.find ? now + 60 * GUN_MS : gunBasi(now) + (c.query ? 7 : 1) * GUN_MS);
+    var r = takvim(since, until, c.find ? q : '', 30);
+    if (!r.ok) return takvimHatasi(r);
+    var l = r.list;
+    if (c.query && !c.find) l = l.filter(function (e) { return new RegExp(c.query, 'i').test(e.baslik); }).concat([]).length ? l.filter(function (e) { return new RegExp(c.query, 'i').test(e.baslik); }) : l;
+    var et = p ? p.etiket : (c.query && !c.find ? 'Önümüzdeki 7 günde' : 'Bugün');
+    if (c.find) {
+      if (!l.length) return { say: (q ? '"' + q + '" ile ilgili ' : '') + 'yaklaşan bir etkinlik bulamadım.' };
+      return { say: l[0].baslik + ' ' + gunEtiketi(l[0].bas) + (l[0].yer ? ', ' + l[0].yer : '') + '.' + (l.length > 1 ? ' Buna benzeyen ' + (l.length - 1) + ' etkinlik daha var.' : ''), card: etkKarti(l, 'Bulunanlar') };
+    }
+    if (c.bos) {
+      if (!l.length) return { say: et + ' takviminde bir şey yok, boşsun.' };
+      return { say: et + ' ' + l.length + ' etkinliğin var: ' + l.slice(0, 3).map(function (e) { return etkSaati(e) + ' ' + e.baslik; }).join(', ') + '. Bunların dışında boşsun.', card: etkKarti(l, et) };
+    }
+    if (!l.length) return { say: et + ' takviminde ' + (c.query ? c.query + ' yok.' : 'bir şey yok.') };
+    var list = l.slice(0, 4).map(function (e) { return (p && p.until - p.since > GUN_MS || !p && c.query ? gunEtiketi(e.bas) : etkSaati(e)) + ' ' + e.baslik; }).join(', ');
+    return { say: et + ' ' + l.length + ' etkinliğin var: ' + list + (l.length > 4 ? ' ve diğerleri.' : '.'), card: etkKarti(l, et) };
+  }
+  function adayBul(query, p) {
+    var now = Date.now(), q = sorguTemiz(query);
+    var r = takvim(p ? p.since : now - 3600e3, p ? p.until : now + 60 * GUN_MS, q, 10);
+    if (!r.ok) return { hata: takvimHatasi(r) };
+    var l = r.list;
+    if (!l.length && q) { r = takvim(p ? p.since : now - 3600e3, p ? p.until : now + 60 * GUN_MS, '', 10); l = r.ok ? r.list.filter(function (e) { return new RegExp(ETK, 'i').test(e.baslik) || !q; }) : []; if (l.length !== 1) l = []; }
+    if (!l.length) return { hata: { say: (q ? '"' + q + '" ile ilgili ' : '') + 'bir etkinlik bulamadım.' } };
+    if (l.length > 1 && !(p && l.length <= 1)) return { hata: { say: l.length + ' etkinlik buldum: ' + l.slice(0, 3).map(function (e) { return e.baslik + ' (' + gunEtiketi(e.bas) + ')'; }).join(', ') + '. Hangisi? Gününü ya da adını söyler misin?', card: etkKarti(l, 'Hangisi?') } };
+    return { e: l[0] };
+  }
+  function takvimTasi(c) {
+    var b = adayBul(c.query, gunDonemi(c.query));
+    if (b.hata) return b.hata;
+    var e = b.e, yeni = yeniZaman(c.to, e.bas);
+    if (!yeni) return { say: e.baslik + ' etkinliğini ne zamana alayım? Örneğin "saat 3\'e" ya da "cumaya".' };
+    if (!N.calendarMove) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    return { say: e.baslik + ' (' + gunEtiketi(e.bas) + ') etkinliğini ' + gunEtiketi(yeni) + ' olarak taşıyayım mı?',
+             card: { type: 'action', title: e.baslik, actions: [{ label: 'Taşı', act: 'say:Evet' }, { label: 'Vazgeç', act: 'say:Vazgeç' }] },
+             onay: { soz: 'Gönderiyorum{ A}.', run: function () {
+               var r = parse(N.calendarMove(e.id, yeni));
+               if (r.izin === false) { if (N.requestCalendarPermission) N.requestCalendarPermission(); return { say: 'Takvimi değiştirmek için izin gerekiyor; izin verince tekrar söyle{ A}.' }; }
+               return { say: r.ok ? 'Taşıdım{ A}: ' + e.baslik + ', ' + gunEtiketi(yeni) + '.' : 'Taşıyamadım{ A}; bu etkinlik salt okunur bir takvimde olabilir.' };
+             } } };
+  }
+  function takvimSil(c) {
+    var b = adayBul(c.query, gunDonemi(c.query));
+    if (b.hata) return b.hata;
+    var e = b.e;
+    if (!N.calendarDelete) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    return { say: e.baslik + ' (' + gunEtiketi(e.bas) + ') etkinliğini takviminden sileyim mi?',
+             card: { type: 'action', title: e.baslik, actions: [{ label: 'Sil', act: 'say:Evet' }, { label: 'Vazgeç', act: 'say:Vazgeç' }] },
+             onay: { soz: 'Gönderiyorum{ A}.', run: function () {
+               var r = parse(N.calendarDelete(e.id));
+               if (r.izin === false) { if (N.requestCalendarPermission) N.requestCalendarPermission(); return { say: 'Takvimi değiştirmek için izin gerekiyor; izin verince tekrar söyle{ A}.' }; }
+               return { say: r.ok ? 'Sildim{ A}: ' + e.baslik + '.' : 'Silemedim{ A}; bu etkinlik salt okunur bir takvimde olabilir.' };
+             } } };
+  }
+  function alarmIptal(c) {
+    if (!N.dismissAlarm) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    var h = -1, mi = 0;
+    if (c.when) { var m = String(c.when).match(/(\d{1,2})(?:[:.](\d{2}))?/); if (m) { h = +m[1]; mi = m[2] ? +m[2] : 0; if (/akşam|gece/.test(c.when) && h < 12) h += 12; } }
+    return { say: (h >= 0 ? String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0') + ' alarmını' : 'Sıradaki alarmı') + ' saat uygulamasında kapatıyorum; onay isterse dokunman gerekebilir.',
+             run: function () { N.dismissAlarm(h, mi); } };
+  }
+  // ---- Günlük özet: takvim + hatırlatmalar + cevapsız aramalar + okunmamış mesajlar (hepsi telefonda)
+  function gunOzeti(c) {
+    if (N.isLocked && N.isLocked()) return LOCKED;
+    var now = Date.now(), bas = gunBasi(now, -(c.gun || 0)), bit = bas + GUN_MS, gun = c.gun ? 'Yarın' : 'Bugün', parca = [], kart = [];
+    var t = takvim(c.gun ? bas : now - 3600e3, bit, '', 20);
+    if (t.ok) {
+      if (t.list.length) { parca.push(t.list.length + ' etkinliğin var: ' + t.list.slice(0, 4).map(function (e) { return etkSaati(e) + ' ' + e.baslik; }).join(', ') + (t.list.length > 4 ? ' ve diğerleri' : '')); t.list.slice(0, 4).forEach(function (e) { kart.push({ left: e.baslik, sub: 'Takvim', right: etkSaati(e) }); }); }
+      else parca.push('takviminde ' + (c.gun ? '' : 'kalan ') + 'bir şey yok');
+    } else if (t.izin === false) parca.push('takvimine bakmak için izin gerekiyor');
+    try {
+      var rl = parse(N.listReminders ? N.listReminders() : '[]'); if (!Array.isArray(rl)) rl = [];
+      var hg = rl.filter(function (x) { return x.at >= (c.gun ? bas : now) && x.at < bit; });
+      if (hg.length) { parca.push(hg.length + ' hatırlatman var: ' + hg.slice(0, 3).map(function (x) { return saatYaz(x.at) + ' ' + String(x.text).replace(/^📨\s*/, 'mesaj: '); }).join(', ')); hg.slice(0, 3).forEach(function (x) { kart.push({ left: String(x.text).replace(/^📨\s*/, ''), sub: 'Hatırlatma', right: saatYaz(x.at) }); }); }
+    } catch (e) {}
+    if (!c.gun) {
+      var cg = N.callLog ? parse(N.callLog('cevapsiz', 10, gunBasi(now), '')) : null;
+      if (cg && cg.ok && cg.list.length) parca.push(cg.list.length + ' cevapsız araman var (' + cg.list.slice(0, 2).map(kimAdi).join(', ') + ')');
+      var ok = N.messages ? parse(N.messages(JSON.stringify({ okunmamis: true }))) : null;
+      if (ok && ok.ok && ok.erisim && ok.list.length) parca.push(ok.list.length + ' sohbette okunmamış mesajın var');
+    }
+    if (!parca.length) return { say: gun + ' için kayıtlı bir şey yok.' };
+    return { say: gun + ' ' + parca.join('; ') + '.', card: kart.length ? { type: 'list', title: gun, rows: kart } : null };
+  }
+
   function okunduYap() {
     var h = sonOkunan && Date.now() - sonOkunan.zaman < CEVAP_OMRU ? sonOkunan : null;
     if (!h) return { say: 'Hangi sohbeti okundu yapayım? Önce mesajı okuyayım.' };
@@ -814,6 +1008,7 @@
     on: on,
     parseCommand: parseCommand,
     _test: { prepare: prepare, donem: donem },
+    yeniZaman: function (ifade, eski) { return yeniZaman(ifade, eski); },
     prepare: function (c) { return native ? prepare(c) : null; },
     findContact: function (name) { return need() || tryNames(function (n) { return N.findContact(n); }, name); },
     call: function (who) { return need() || tryNames(function (n) { return N.call(n); }, who); },

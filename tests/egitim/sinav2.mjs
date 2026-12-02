@@ -47,3 +47,12 @@ Object.assign(SINAV2, {
   konum_paylas: ['konumumu oğluma gönder', "Mert'e nerede olduğumu at", 'bulunduğum yeri paylaş'],
   mesaj_gelismis: [["WhatsApp'tan Ali'ye ve Murat'a işe geç geleceğimi söyle", 'whatsapp_mesaj'], ["WhatsApp'tan futbol grubuna bu akşam yokum yaz", 'whatsapp_mesaj']],
 });
+// Aşama 5 kör sınavı
+Object.assign(SINAV2, {
+  gun_ozeti: ['bugün programımda neler var', 'günlük özetimi ver'],
+  takvim_oku: ['salı günü takvimimde ne var', 'Serhat ile toplantım saat kaçta', 'yarın öğleden sonra boş muyum', 'bu haftaki randevularım'],
+  takvim_tasi: ["Gökmen ile görüşmeyi 4'e al", 'tapu randevusunu bir gün ertele'],
+  takvim_sil: ['yarınki sunumu iptal et', 'takvimden toplantıyı sil'],
+  alarm_yonetim: [['alarmlarımı listele', 'alarm_liste'], ["6:45'teki alarmı kapat", 'alarm_iptal']],
+  hatirlatma_degistir: [['su içme hatırlatmasını sil', 'hatirlatma_iptal'], ['20 dakika ertele', 'hatirlatma_ertele']],
+});

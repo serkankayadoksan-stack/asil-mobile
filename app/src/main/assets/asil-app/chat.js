@@ -320,13 +320,20 @@
   // ------------------------------------------------------------ hatırlatma, alarm, takma ad
   function remReply(r, locked) {
     var RM = window.AsilReminder;
+    if (r.kind === 'move') return remMove(r, locked);
     if (r.kind === 'list' || r.kind === 'cancel') {
       if (!native || !N.listReminders) return { text: 'Hatırlatmalar sadece telefon uygulamasında çalışır{ A}.', src: 'local' };
       if (locked) return lockReply('Hatırlatma');
       var list = parse(N.listReminders()); if (!Array.isArray(list)) list = [];
       if (!list.length) return { text: 'Kurulu hatırlatman yok{ A}.', src: 'phone' };
       var fmt = function (x) { return remWhen(x.at) + ' — ' + x.text; };
-      if (r.kind === 'cancel' && (r.all || list.length === 1)) {
+      if (r.kind === 'cancel' && r.match) {   // "fatura hatırlatmasını sil"
+        var es = remBul(list, r.match);
+        if (!es.length) return { text: '"' + r.match + '" ile ilgili hatırlatma bulamadım{ A}.', src: 'phone', card: { type: 'list', title: 'Hatırlatmalar', rows: list.slice(0, 6).map(function (x) { return { left: x.text, right: remWhen(x.at) }; }) } };
+        if (es.length === 1) { N.cancelReminder(es[0].id); return { text: 'İptal ettim{ A}: ' + fmt(es[0]) + '.', src: 'phone' }; }
+        list = es;
+      }
+      if (r.kind === 'cancel' && !r.match && (r.all || list.length === 1)) {
         list.forEach(function (x) { N.cancelReminder(x.id); });
         return { text: list.length === 1 ? 'İptal ettim{ A}: ' + fmt(list[0]) + '.' : list.length + ' hatırlatmanın hepsini iptal ettim{ A}.', src: 'phone' };
       }
@@ -350,6 +357,37 @@
     return { text: 'Tamam{ A}, ' + r.when + ' "' + r.text + '" diye hatırlatacağım.' + (r.guessed ? ' Saat söylemediğin için saati ' + r.when.split(' saat ')[1] + ' olarak kurdum.' : '') +
         (res.exact === false ? ' Telefonda tam saat izni kapalı olduğu için birkaç dakika sapabilir.' : ''), src: 'phone',
       card: { type: 'action', title: 'Hatırlatma', actions: [{ label: 'İptal et', act: 'remCancel:' + res.id }] } };
+  }
+  /** Hatırlatmada metin araması (Türkçe harf ve ek farkını tolere eder) */
+  function remBul(list, q) {
+    var kat = function (s) { return String(s || '').toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, function (c) { return { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' }[c]; }); };
+    var w = kat(q).split(/\s+/).filter(function (x) { return x.length >= 3; }).map(function (x) { return x.slice(0, Math.max(3, x.length - 2)); });
+    return list.filter(function (x) { var t = kat(x.text); return w.length && w.every(function (k) { return t.indexOf(k) >= 0; }); });
+  }
+  /** Erteleme / taşıma: "hatırlatmayı yarına ertele", "fatura hatırlatmasını 5'e al", "10 dakika ertele" */
+  function remMove(r, locked) {
+    if (!native || !N.listReminders) return { text: 'Hatırlatmalar sadece telefon uygulamasında çalışır{ A}.', src: 'local' };
+    if (locked) return lockReply('Hatırlatma');
+    var list = parse(N.listReminders()); if (!Array.isArray(list)) list = [];
+    var hedef = r.match ? remBul(list, r.match) : list;
+    var YZ = window.AsilPhone && window.AsilPhone.yeniZaman;
+    // Az önce çalan hatırlatmayı ertele (listeden düşmüştür)
+    if (!r.match && r.snooze && N.lastFiredReminder) {
+      var lf = parse(N.lastFiredReminder());
+      if (lf && lf.text && Date.now() - lf.at < 30 * 60000) {
+        var at0 = YZ ? YZ(r.to, Date.now()) : Date.now() + 600000;
+        var res0 = parse(N.addReminder(at0, lf.text));
+        return res0.ok ? { text: 'Tamam{ A}, "' + lf.text.replace(/^📨\s*/, '') + '" hatırlatmasını ' + remWhen(at0) + ' için erteledim.', src: 'phone' } : { text: 'Erteleyemedim{ A}.', src: 'phone' };
+      }
+    }
+    if (!hedef.length) return { text: r.match ? '"' + r.match + '" ile ilgili hatırlatma bulamadım{ A}.' : 'Ertelenecek hatırlatma yok{ A}.', src: 'phone' };
+    if (hedef.length > 1) return { text: 'Hangi hatırlatmayı erteleyeyim{ A}? Adını söyler misin, örneğin "fatura hatırlatmasını yarına ertele".', src: 'phone',
+      card: { type: 'list', title: 'Hatırlatmalar', rows: hedef.slice(0, 6).map(function (x) { return { left: x.text, right: remWhen(x.at) }; }) } };
+    var x = hedef[0], at = YZ ? YZ(r.to, x.at) : null;
+    if (!at || at < Date.now()) return { text: '"' + x.text + '" hatırlatmasını ne zamana alayım{ A}? Örneğin "yarına" ya da "saat 5\'e".', src: 'phone' };
+    var res = parse(N.moveReminder(x.id, at));
+    return res.ok ? { text: 'Tamam{ A}, "' + x.text + '" hatırlatmasını ' + remWhen(at) + ' olarak değiştirdim.', src: 'phone', card: { type: 'action', title: 'Hatırlatma', actions: [{ label: 'İptal et', act: 'remCancel:' + res.id }] } }
+                  : { text: 'Değiştiremedim{ A}.', src: 'phone' };
   }
   /** "yarın 9'da Ahmet'e günaydın yaz": zamanı gelince bildirim; dokununca Aşil mesajı hazırlar (gönderim yine onaylı) */
   function zamanliMesajKur(z) {
@@ -903,6 +941,8 @@
     if (k === 'unlock') { if (native && N.unlock) N.unlock(); return; }
     if (k === 'perm' && v === 'callLog') { if (native && N.requestCallLogPermission) N.requestCallLogPermission(); return; }
     if (k === 'perm' && v === 'sms') { if (native && N.requestSmsPermission) N.requestSmsPermission(); return; }
+    if (k === 'perm' && v === 'takvim') { if (native && N.requestCalendarPermission) N.requestCalendarPermission(); return; }
+    if (k === 'calOpen' && native && N.calendarOpen) { N.calendarOpen(+v); return; }
     if (k === 'perm' && v === 'bildirim') { if (native && N.openNotificationAccess) N.openNotificationAccess(); return; }
     if (k === 'allowCloud') {
       try { localStorage.setItem('asil.chat.cloud', '1'); } catch (e) {}
@@ -1146,7 +1186,7 @@
   P.on('asil:unlocked', function () { applyLock(); toast('Kilit açıldı'); });
   // Zamanlı mesaj bildirimine dokunuldu: komutu sohbete yaz (gönderim yine onaylı)
   P.on('asil:komut', function (d) { try { d = typeof d === 'string' ? JSON.parse(d) : d; } catch (e) {} var k = d && (d.komut || d); if (typeof k === 'string' && k) setTimeout(function () { handle(k); }, 400); });
-  P.on('asil:perm', function (d) { try { d = typeof d === 'string' ? JSON.parse(d) : d; } catch (e) {} if (d && (d.izin === 'callLog' || d.izin === 'sms')) toast(d.ok ? 'İzin verildi; tekrar sorabilirsin' : 'İzin verilmedi'); });
+  P.on('asil:perm', function (d) { try { d = typeof d === 'string' ? JSON.parse(d) : d; } catch (e) {} if (d && (d.izin === 'callLog' || d.izin === 'sms' || d.izin === 'takvim')) toast(d.ok ? 'İzin verildi; tekrar sorabilirsin' : 'İzin verilmedi'); });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) applyLock();
     else if (!state.voice && window.AsilM1) window.AsilM1.close();

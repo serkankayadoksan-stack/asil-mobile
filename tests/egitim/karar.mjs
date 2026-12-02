@@ -41,7 +41,8 @@ const R = globalThis.AsilRouter, M = globalThis.AsilMotor, PH = globalThis.AsilP
 const P = (t) => { try { return telefonKomutuAyristir(t, { simdi: SIMDI }); } catch { return null; } };
 
 const KOPRU = { call: 'ara', whatsapp: 'whatsapp_mesaj', route: 'rota', music: 'muzik', openApp: 'uygulama_ac',
-  callLog: 'cagri_gecmisi', callBack: 'geri_ara', addContact: 'rehber_ekle', shareContact: 'numara_paylas', readMessages: 'mesaj_oku', replyMessage: 'mesaj_cevap', markRead: 'okundu', shareLocation: 'konum_paylas' };
+  callLog: 'cagri_gecmisi', callBack: 'geri_ara', addContact: 'rehber_ekle', shareContact: 'numara_paylas', readMessages: 'mesaj_oku', replyMessage: 'mesaj_cevap', markRead: 'okundu', shareLocation: 'konum_paylas',
+  gunOzeti: 'gun_ozeti', calRead: 'takvim_oku', calMove: 'takvim_tasi', calDelete: 'takvim_sil', alarmList: 'alarm_liste', alarmCancel: 'alarm_iptal' };
 const TUR = { alias: 'takma_ad', contacts: 'rehber', 'fin-elsewhere': 'finans', quick: 'hesap', hello: 'nezaket', thanks: 'nezaket', bye: 'nezaket',
   cancel: 'nezaket', help: 'yardim', cloud: 'sohbet', private: 'ozel', fragment: 'yarim', toolong: 'uzun', empty: 'bos' };
 
@@ -69,7 +70,7 @@ export function karar(metin) {
     }
     if (k.kind === 'remind') {
       const r = k.rem;
-      const e = r.kind === 'list' ? 'hatirlatma_liste' : r.kind === 'cancel' ? 'hatirlatma_iptal' : r.alarm || r.kind === 'alarm' ? 'alarm' : 'hatirlatma';
+      const e = r.kind === 'list' ? 'hatirlatma_liste' : r.kind === 'cancel' ? 'hatirlatma_iptal' : r.kind === 'move' ? 'hatirlatma_ertele' : r.alarm || r.kind === 'alarm' ? 'alarm' : 'hatirlatma';
       return { etiket: e, veri: r, yol: 'hatırlatma' };
     }
     if (mu === 'sonra' && ['cloud', 'private', 'fragment', 'toolong'].includes(k.kind)) return { ...motorEtiketi(metin), yol: 'motor-sonra' };

@@ -404,4 +404,43 @@ export const VERI = {
     sinav: [["WhatsApp'tan Zeynep'e ve Elif'e kahve içelim mi yaz", 'whatsapp_mesaj'], ["WhatsApp'tan site grubuna aidat yatırıldı yaz", 'whatsapp_mesaj'],
       ["WhatsApp'tan patronuma toplantıda olduğumu söyle", 'whatsapp_mesaj']],
   },
+
+  // ---------------- Aşama 5: zaman ----------------
+  gun_ozeti: {
+    egitim: ['bugün neler var', 'yarın neler var', 'bugün ne var', 'bugün programım ne', 'yarın programım nasıl', 'günüm nasıl geçecek', 'bugün beni neler bekliyor',
+      'bugünkü programım', 'yarınki programım', 'günlük özet', 'günü özetle', 'neler var', 'bugün ne işlerim var', 'işlerim neler', 'Aşil bugün neler var'],
+    sinav: ['yarın beni neler bekliyor', 'programım ne', 'bugün işlerim neler', 'yarın ne var'],
+  },
+  takvim_oku: {
+    egitim: ['bugün takvimimde ne var', 'yarın takvimimde neler var', 'takvimimi oku', 'takvimime bak', 'bu hafta toplantılarım', 'toplantılarım', 'randevularım neler',
+      'yarın toplantılarım var mı', 'sonraki toplantım ne zaman', 'bir sonraki randevum ne zaman', 'sıradaki etkinliğim ne', 'ilk toplantım saat kaçta',
+      'Gökmen ile görüşmem ne zaman', 'yarınki toplantı saat kaçta', 'tapu randevusu ne zaman', 'diş randevum ne zaman', 'yarın boş muyum', 'cuma müsait miyim',
+      'pazartesi takvimimde ne var', 'gelecek hafta toplantılarım', 'bu ay randevularım', 'haftaya takvimimde neler var', 'sunum ne zaman', 'ekip toplantısı saat kaçta',
+      'perşembe boş muyum'],
+    sinav: ['yarınki randevularım', 'en yakın toplantım ne zaman', 'noter randevusu saat kaçta', 'cumartesi takvimimde ne var', 'bugün müsait miyim'],
+  },
+  takvim_tasi: {
+    egitim: ["yarınki toplantıyı 3'e al", 'Gökmen ile toplantıyı cumaya taşı', 'toplantıyı bir saat ertele', "tapu randevusunu yarın 11'e al", 'sunumu pazartesiye taşı',
+      "ekip toplantısını 16:00'ya al", 'görüşmeyi yarına ertele', 'randevuyu 30 dakika ertele', "Serhat ile buluşmayı akşam 7'ye al", 'yemeği cumartesiye taşı',
+      'diş randevusunu haftaya cumaya taşı', 'toplantıyı yarım saat ileri al'],
+    sinav: ["noter randevusunu 2'ye al", 'ziyareti perşembeye taşı', 'toplantıyı 2 saat ertele', 'gösterimi yarına al'],
+  },
+  takvim_sil: {
+    egitim: ['yarınki toplantıyı iptal et', 'Gökmen ile görüşmeyi sil', 'tapu randevusunu iptal et', 'takvimden sunumu sil', 'yarınki etkinliği sil',
+      'ekip toplantısını kaldır', 'cuma toplantısını iptal et', 'diş randevusunu sil', 'yemeği iptal et', 'buluşmayı iptal et'],
+    sinav: ['noter randevusunu kaldır', 'takvimden ziyareti sil', 'pazartesi toplantısını iptal et'],
+  },
+  alarm_yonetim: {
+    egitim: [['alarmlarımı göster', 'alarm_liste'], ['alarmlar', 'alarm_liste'], ['kurulu alarmları göster', 'alarm_liste'], ['alarmlarım neler', 'alarm_liste'],
+      ["7'deki alarmı iptal et", 'alarm_iptal'], ['alarmı kapat', 'alarm_iptal'], ["sabah 6'daki alarmı sil", 'alarm_iptal'], ['alarmı iptal et', 'alarm_iptal'],
+      ["7:30'daki alarmı kapat", 'alarm_iptal']],
+    sinav: [['alarmlarımı aç', 'alarm_liste'], ["8'deki alarmı kaldır", 'alarm_iptal']],
+  },
+  hatirlatma_degistir: {
+    egitim: [['fatura hatırlatmasını sil', 'hatirlatma_iptal'], ['Ahmet hatırlatmasını iptal et', 'hatirlatma_iptal'], ['ilaç hatırlatıcısını kaldır', 'hatirlatma_iptal'],
+      ['hatırlatmayı yarına ertele', 'hatirlatma_ertele'], ["fatura hatırlatmasını 5'e al", 'hatirlatma_ertele'], ['10 dakika ertele', 'hatirlatma_ertele'],
+      ['ertele', 'hatirlatma_ertele'], ['yarım saat ertele', 'hatirlatma_ertele'], ['spor hatırlatmasını akşama ertele', 'hatirlatma_ertele'],
+      ['ilaç hatırlatmasını 1 saat ertele', 'hatirlatma_ertele'], ['5 dakika daha ertele', 'hatirlatma_ertele']],
+    sinav: [['toplantı hatırlatmasını sil', 'hatirlatma_iptal'], ['15 dakika ertele', 'hatirlatma_ertele'], ['kargo hatırlatmasını yarına ertele', 'hatirlatma_ertele']],
+  },
 };

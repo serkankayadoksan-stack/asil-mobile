@@ -11,7 +11,12 @@
   var SFX = "(?:['’]?(?:d[ae]|t[ae]|y[ae]|[ae]|ta|te))?";   // 3'te, 7'de, 15:30'da
 
   var TRIGGER = /hatırlat|hatırlatma kur|alarm kur|alarm ayarla|alarmı .*kur|alarmı? kur|alarm$|uyandır|uyar beni|beni uyar|^beni .*kaldır$/;
-  var LIST = /^(?:(?:bütün|tüm|kurulu|bekleyen)\s+)?(?:hatırlatmalar(?:ım|ımı)?|alarmlar(?:ım|ımı)?)(?:\s+(?:neler|ne|hangileri|göster|listele|var mı))?\s*\??$|(?:hangi|ne)\s+hatırlatma(?:lar)?(?:ım)?\s+var|hatırlat(?:ma|ıcı)lar(?:ım)?ı?\s+(?:göster|listele|oku)|kurduğum\s+(?:hatırlatma|hatırlatıcı|alarm)|ne(?:ler)?\s+hatırlatacaksın|^hatırlat(?:ma|ıcı)larım\s*\??$/;
+  // Alarmlar saat uygulamasında (köprü açar); burada yalnız Aşil hatırlatmaları
+  var LIST = /^(?:(?:bütün|tüm|kurulu|bekleyen)\s+)?(?:hatırlatmalar(?:ım|ımı)?)(?:\s+(?:neler|ne|hangileri|göster|listele|var mı))?\s*\??$|(?:hangi|ne)\s+hatırlatma(?:lar)?(?:ım)?\s+var|hatırlat(?:ma|ıcı)lar(?:ım)?ı?\s+(?:göster|listele|oku)|kurduğum\s+(?:hatırlatma|hatırlatıcı)|ne(?:ler)?\s+hatırlatacaksın|^hatırlat(?:ma|ıcı)larım\s*\??$/;
+  // Aşama 5: tek tek iptal ve erteleme
+  var CANCEL_ONE = /^(.+?)\s+hatırlat(?:ma|ıcı)s?(?:ını|ı|ini|i)\s+(?:iptal\s+et|sil|kaldır)$/;
+  var MOVE = /^(?:(.+?)\s+)?hatırlat(?:ma|ıcı)\S*\s+(.+?)\s+(?:ertele|al|kaydır|taşı)$/;
+  var SNOOZE = /^(?:(\d+|bir|yarım|on|beş|on beş|yirmi|otuz)\s+(dakika|saat)\s+)?(?:daha\s+)?ertele$/;
   var CANCEL = /hatırlat(?:ma|ıcı)(?:yı|ları|larımı|mı|ıları)?\s+(?:iptal\s+et|sil|kaldır|temizle)|(?:son|bütün|tüm)\s+hatırlat(?:ma|ıcı)\S*\s+(?:iptal|sil|kaldır|temizle)/;
 
   /** Saat ifadesi: {h, m, part, expr} ya da null */
@@ -69,10 +74,16 @@
    * @returns {null | {kind:'list'} | {kind:'cancel'} | {kind:'remind', at:number, text:string, when:string, guessed?:boolean}
    *   | {kind:'alarm', hour:number, minute:number, label:string, when:string} | {kind:'ask', text:string, missing:'time'|'text'}}
    */
+  function temizle(s) { return s ? String(s).replace(/\b(?:yarınki|bugünkü|akşamki|sabahki|son|benim|olan)\b/g, ' ').replace(/['’]\S*/g, '').replace(/\s+/g, ' ').trim() || null : null; }
+
   function parse(text, now) {
     var t = hourWords(low(text));
     if (!t) return null;
     if (LIST.test(t)) return { kind: 'list' };
+    var mm;
+    if ((mm = t.match(SNOOZE))) return { kind: 'move', match: null, to: mm[1] ? mm[1] + ' ' + mm[2] : '10 dakika', snooze: true };
+    if ((mm = t.match(MOVE)) && !/^(?:bütün|tüm)$/.test(mm[1] || '')) return { kind: 'move', match: temizle(mm[1]), to: mm[2] };
+    if ((mm = t.match(CANCEL_ONE)) && !/^(?:son|bütün|tüm|bu|o)$/.test(mm[1])) return { kind: 'cancel', all: false, match: temizle(mm[1]) };
     if (CANCEL.test(t)) return { kind: 'cancel', all: /bütün|tüm|hepsi|larımı|ları/.test(t) };
     if (!TRIGGER.test(t)) return null;
     if (/\?\s*$/.test(t) && !/hatırlatır\s+mısın|hatırlatabilir\s+misin|uyandırır\s+mısın/.test(t) && /(?:mi|mı|mu|mü)(?:sin|sın|sun|sün)?\s*\?$/.test(t)) return null;   // "hatırlatma kurabiliyor musun?" → bilgi sorusu

@@ -203,6 +203,22 @@ class AsilBridge(private val act: AsilWebActivity) {
     @JavascriptInterface fun addReminder(at: Double, text: String?): String = Reminders.add(act, at.toLong(), text ?: "")
     @JavascriptInterface fun listReminders(): String = Reminders.list(act)
     @JavascriptInterface fun cancelReminder(id: String?): Boolean = Reminders.cancel(act, id ?: "")
+    @JavascriptInterface fun moveReminder(id: String?, at: Double): String = Reminders.move(act, id ?: "", at.toLong())
+    @JavascriptInterface fun lastFiredReminder(): String = Reminders.lastFired(act)
+    // Aşama 5 — takvim ve alarm. Kilitliyken takvim içeriği okunmaz, değiştirilmez.
+    @JavascriptInterface fun calendarEvents(since: Double, until: Double, query: String?, limit: Int): String =
+        if (isLocked()) JSONObject().put("ok", false).put("locked", true).toString() else phone.calendarEvents(since.toLong(), until.toLong(), query ?: "", limit)
+    @JavascriptInterface fun calendarMove(id: Double, start: Double): String =
+        if (isLocked()) JSONObject().put("ok", false).put("locked", true).toString() else phone.calendarMove(id.toLong(), start.toLong())
+    @JavascriptInterface fun calendarDelete(id: Double): String =
+        if (isLocked()) JSONObject().put("ok", false).put("locked", true).toString() else phone.calendarDelete(id.toLong())
+    @JavascriptInterface fun calendarOpen(id: Double): String = phone.calendarOpen(id.toLong())
+    @JavascriptInterface fun requestCalendarPermission() {
+        val r = android.Manifest.permission.READ_CALENDAR; val w = android.Manifest.permission.WRITE_CALENDAR
+        act.izinIste(arrayOf(r, w), Runnable { act.emit("asil:perm", JSONObject().put("izin", "takvim").put("ok", act.hasPerm(r)).toString()) })
+    }
+    @JavascriptInterface fun showAlarms(): String = phone.showAlarms()
+    @JavascriptInterface fun dismissAlarm(hour: Int, minute: Int): String = phone.dismissAlarm(hour, minute)
     @JavascriptInterface fun setAlarm(hour: Int, minute: Int, label: String?): String = Reminders.setAlarm(act, hour, minute, label ?: "Aşil")
     @JavascriptInterface fun openChat() {
         act.runOnUiThread { act.startActivity(Intent(act, ChatActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }

@@ -12,7 +12,7 @@ const GECMIS = [
   { name: 'Zeynep', number: '05301234567', time: SIMDI - 26 * 3600e3, type: 'cevapsiz', duration: 0 },
 ];
 const norm = (s) => s.toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[c]);
-export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null, okunmamis = null, sms = null, smsIzin = true, cevapOk = true, cevaplanabilir = [], konum = { lat: 39.7767, lon: 30.5206, acc: 12 } } = {}) {
+export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null, okunmamis = null, sms = null, smsIzin = true, cevapOk = true, cevaplanabilir = [], konum = { lat: 39.7767, lon: 30.5206, acc: 12 }, etkinlikler = null, takvimIzin = true, hatirlatmalar = null } = {}) {
   const yapilan = [];
   const N = {
     isNative: () => true, listen() {}, stopListening() {}, speak() {}, pauseWake() {},
@@ -50,6 +50,17 @@ export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null
       return JSON.stringify({ ok: true, list: l });
     },
     isLocked: () => kilit,
+    calendarEvents(since, until, q) {
+      if (kilit) return JSON.stringify({ ok: false, locked: true });
+      if (!takvimIzin) return JSON.stringify({ ok: false, izin: false });
+      const qs = norm(q || '').split(' ').filter((w) => w.length >= 2);
+      return JSON.stringify({ ok: true, list: (etkinlikler || []).filter((e) => e.bas >= since && e.bas < until && qs.every((w) => norm(e.baslik + ' ' + (e.yer || '')).includes(w))).sort((a, b) => a.bas - b.bas) });
+    },
+    calendarMove: (id, bas) => { yapilan.push(['calMove', id, bas]); return '{"ok":true}'; },
+    calendarDelete: (id) => { yapilan.push(['calDelete', id]); return '{"ok":true}'; },
+    listReminders: () => JSON.stringify(hatirlatmalar || []),
+    showAlarms: () => { yapilan.push(['showAlarms']); return '{"ok":true}'; },
+    dismissAlarm: (h, m) => { yapilan.push(['dismissAlarm', h, m]); return '{"ok":true}'; },
     replyMessage(p) { const o = JSON.parse(p); yapilan.push(['reply', o.sohbet, o.metin, o.kanal, o.anahtar]); return JSON.stringify(cevapOk ? { ok: true } : { ok: false, neden: 'bildirim_yok' }); },
     canReply: (k, s) => cevaplanabilir.includes(s),
     markRead(p) { const o = JSON.parse(p); yapilan.push(['markRead', o.sohbet]); return '{"ok":true}'; },
@@ -65,7 +76,7 @@ export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null
   ctx.AsilChat = { toast: (t) => yapilan.push(['toast', t]) };
   ctx.window = ctx; ctx.globalThis = ctx;
   vm.createContext(ctx);
-  for (const f of ['asil-app/tr-words.js', 'asil-app/baglam.js', 'www/asil-bridge.js']) vm.runInContext(fs.readFileSync(A + f, 'utf8'), ctx, { filename: f });
+  for (const f of ['asil-app/tr-words.js', 'asil-app/reminders.js', 'asil-app/baglam.js', 'www/asil-bridge.js']) vm.runInContext(fs.readFileSync(A + f, 'utf8'), ctx, { filename: f });
   const P = ctx.AsilPhone;
   return { P, yapilan, hazirla: (t) => P._test.prepare(P.parseCommand(t)), ctx };
 }
