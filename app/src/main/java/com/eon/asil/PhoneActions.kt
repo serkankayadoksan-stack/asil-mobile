@@ -9,6 +9,7 @@ import android.net.Uri
 import android.provider.CallLog
 import android.provider.ContactsContract
 import android.provider.MediaStore
+import android.provider.Telephony
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
@@ -67,6 +68,43 @@ class PhoneActions(private val ctx: Context) {
             return JSONObject().put("ok", false).put("izin", false).put("error", "Arama geçmişi izni yok").toString()
         }
         return JSONObject().put("ok", true).put("list", arr).toString()
+    }
+
+    /**
+     * Gelen SMS'ler (yalnız okunur). since: ms (0 = sınırsız); who: ad/numara; query: metin içinde; unread: yalnız okunmamışlar.
+     * Gönderenin adı rehberden bulunur (önbellekli). Banka/kurum SMS'lerinde gönderen başlığı (ör. "AKBANK") olduğu gibi kalır.
+     */
+    fun smsInbox(limit: Int, since: Long, who: String, query: String, unread: Boolean): String {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED)
+            return JSONObject().put("ok", false).put("izin", false).put("error", "SMS izni yok").toString()
+        val arr = JSONArray(); val q = norm(query); val w = norm(who); val adlar = HashMap<String, String?>()
+        val sec = StringBuilder(); val args = ArrayList<String>()
+        if (since > 0) { sec.append(Telephony.Sms.DATE + " > ?"); args += since.toString() }
+        if (unread) { if (sec.isNotEmpty()) sec.append(" AND "); sec.append(Telephony.Sms.READ + " = 0") }
+        try {
+            ctx.contentResolver.query(Telephony.Sms.Inbox.CONTENT_URI, arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.READ),
+                if (sec.isEmpty()) null else sec.toString(), if (args.isEmpty()) null else args.toTypedArray(), Telephony.Sms.DATE + " DESC")?.use { cur ->
+                while (cur.moveToNext() && arr.length() < limit.coerceIn(1, 50)) {
+                    val adres = cur.getString(0) ?: ""; val govde = cur.getString(1) ?: ""
+                    val ad = adlar.getOrPut(adres) { kisiAdi(adres) }
+                    if (w.isNotBlank() && !norm(ad ?: "").contains(w) && !norm(adres).contains(w)) continue
+                    if (q.isNotBlank() && !norm(govde).contains(q)) continue
+                    arr.put(JSONObject().put("kanal", "sms").put("kisi", ad ?: adres).put("sohbet", ad ?: adres).put("numara", adres)
+                        .put("metin", govde).put("zaman", cur.getLong(2)).put("okunmamis", cur.getInt(3) == 0))
+                }
+            }
+        } catch (e: SecurityException) {
+            return JSONObject().put("ok", false).put("izin", false).put("error", "SMS izni yok").toString()
+        }
+        return JSONObject().put("ok", true).put("list", arr).toString()
+    }
+
+    private fun kisiAdi(numara: String): String? {
+        if (numara.none(Char::isDigit) || ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return null
+        return try {
+            ctx.contentResolver.query(Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(numara)),
+                arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+        } catch (e: Exception) { null }
     }
 
     /** Rehbere kişi ekleme ekranını doldurup açar; kaydetmeye kullanıcı dokunur (yazma izni gerekmez). */

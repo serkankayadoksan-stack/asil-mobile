@@ -41,7 +41,7 @@ const R = globalThis.AsilRouter, M = globalThis.AsilMotor, PH = globalThis.AsilP
 const P = (t) => { try { return telefonKomutuAyristir(t, { simdi: SIMDI }); } catch { return null; } };
 
 const KOPRU = { call: 'ara', whatsapp: 'whatsapp_mesaj', route: 'rota', music: 'muzik', openApp: 'uygulama_ac',
-  callLog: 'cagri_gecmisi', callBack: 'geri_ara', addContact: 'rehber_ekle', shareContact: 'numara_paylas' };
+  callLog: 'cagri_gecmisi', callBack: 'geri_ara', addContact: 'rehber_ekle', shareContact: 'numara_paylas', readMessages: 'mesaj_oku' };
 const TUR = { alias: 'takma_ad', contacts: 'rehber', 'fin-elsewhere': 'finans', quick: 'hesap', hello: 'nezaket', thanks: 'nezaket', bye: 'nezaket',
   cancel: 'nezaket', help: 'yardim', cloud: 'sohbet', private: 'ozel', fragment: 'yarim', toolong: 'uzun', empty: 'bos' };
 

@@ -359,4 +359,19 @@ export const VERI = {
       "Hasan'ın numarasını babama gönder", "Cem'in numarasını Emre'ye whatsapptan gönder", "Fatma'nın numarasını mesajla Büşra'ya gönder", "Can'ın numarasını paylaş"],
     sinav: ["Tolga'nın numarasını Gizem'e gönder", "elektrikçinin numarasını komşuya at", "Deniz'in numarasını paylaş", "Burak'ın numarasını SMS ile Selin'e yolla", "ofisin numarasını Mert'e ilet"],
   },
+
+  // ---------------- Aşama 4.1: gelen mesajları okuma ----------------
+  mesaj_oku: {
+    egitim: [
+      'son gelen mesajı oku', 'son mesajı oku', 'son mesajım ne', 'en son kim yazdı', 'son gelen mesaj kimden', "son WhatsApp mesajını oku", "son SMS'i oku",
+      'okunmamış mesajlarım', 'okunmamış mesajlar neler', 'yeni mesaj var mı', 'yeni mesajım var mı', 'mesajım var mı', 'kim yazdı', 'bana kim yazdı', 'kimler yazdı',
+      "WhatsApp'ta yeni mesaj var mı", 'Telegram\'da yeni mesaj var mı', 'Ahmet ne yazmış', 'Ahmet ne yazdı', 'Gökmen ne demiş', "Ahmet'in mesajını oku",
+      "Serhat'ın son mesajını oku", "Ahmet'ten mesaj var mı", "annemden mesaj var mı", "eşim bir şey yazdı mı", "Zeynep yazdı mı", "WhatsApp'ta Ahmet ne yazmış",
+      'ofis grubunda ne yazılmış', 'aile grubunda neler konuşulmuş', 'mesajlarımı oku', 'gelen mesajları oku', 'mesajları özetle', 'bugün gelen mesajları özetle',
+      'bugün kimler yazdı', 'dün kim yazdı', 'kod geldi mi', 'doğrulama kodu geldi mi', 'gelen kodu oku', 'bankadan SMS geldi mi', "Akbank'tan mesaj geldi mi",
+      'hepsini oku', 'devamını oku', 'Aşil son mesajı oku', 'Mehmet bana ne göndermiş', 'Kemal mesaj attı mı',
+    ],
+    sinav: ['en son gelen mesajı okur musun', 'okunmamışlar neler', 'babam ne yazmış', "Burak'tan gelen mesajı oku", 'WhatsApp mesajlarımı oku',
+      'site grubunda ne yazılmış', 'onay kodu geldi mi', 'kalanları oku', 'Selin bir şey yazdı mı', 'dün gelen mesajları oku'],
+  },
 };

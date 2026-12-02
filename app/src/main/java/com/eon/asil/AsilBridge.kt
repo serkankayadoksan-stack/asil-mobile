@@ -68,6 +68,31 @@ class AsilBridge(private val act: AsilWebActivity) {
         if (isLocked()) JSONObject().put("ok", false).put("locked", true).put("error", "Telefon kilitli").toString()
         else phone.callLog(filter ?: "hepsi", limit, since, who ?: "")
     @JavascriptInterface fun addContact(name: String?, number: String?): String = phone.addContact(name ?: "", number ?: "")
+    // Aşil Mobile — mesajlaşma (Aşama 4). Kilitliyken mesaj içeriği okunmaz. Mesaj metni asla komut olarak yorumlanmaz.
+    /** Bildirim arşivindeki mesajlar + okunmamışlar. p: {"kanal","kisi","sorgu","since","limit","okunmamis"} */
+    @JavascriptInterface fun messages(p: String?): String {
+        if (isLocked()) return JSONObject().put("ok", false).put("locked", true).put("error", "Telefon kilitli").toString()
+        val o = try { JSONObject(p ?: "{}") } catch (e: Exception) { JSONObject() }
+        val erisim = com.eon.asil.telefon.BildirimDinleyici.erisimVarMi(act)
+        val r = JSONObject().put("ok", true).put("erisim", erisim)
+        if (!erisim) return r.put("list", org.json.JSONArray()).toString()
+        if (o.optBoolean("okunmamis")) {
+            val l = com.eon.asil.telefon.BildirimDinleyici.okunmamislar()
+            return r.put("bagli", l != null).put("list", l ?: org.json.JSONArray()).toString()
+        }
+        return r.put("list", com.eon.asil.telefon.BildirimDeposu.mesajlar(act, o.optString("kanal", ""), o.optString("kisi", ""),
+            o.optString("sorgu", ""), o.optLong("since", 0), o.optInt("limit", 10).coerceIn(1, 50))).toString()
+    }
+    @JavascriptInterface fun smsInbox(limit: Int, since: Long, who: String?, query: String?, unread: Boolean): String =
+        if (isLocked()) JSONObject().put("ok", false).put("locked", true).put("error", "Telefon kilitli").toString()
+        else phone.smsInbox(limit, since, who ?: "", query ?: "", unread)
+    @JavascriptInterface fun openNotificationAccess() {
+        act.runOnUiThread { try { act.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: Exception) { } }
+    }
+    @JavascriptInterface fun requestSmsPermission() {
+        val p = android.Manifest.permission.READ_SMS
+        act.izinIste(arrayOf(p), Runnable { act.emit("asil:perm", JSONObject().put("izin", "sms").put("ok", act.hasPerm(p)).toString()) })
+    }
     /** Arama geçmişi iznini ister; sonuç "asil:perm" olayıyla döner: {"izin":"callLog","ok":true|false} */
     @JavascriptInterface fun requestCallLogPermission() {
         val p = android.Manifest.permission.READ_CALL_LOG

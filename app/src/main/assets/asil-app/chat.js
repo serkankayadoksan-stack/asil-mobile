@@ -262,7 +262,8 @@
       if (b && b.soru) r = { text: b.soru, src: 'local' };
       else { cikarim = !!(b && b.cikarim); r = await route(komutMetni); cikarim = false; }
       if (B && !(b && b.soru)) B.ogren(komutMetni, r, state.baglam);
-      if (B && r.secim) B.secimBekle(state.baglam, r.secim);   // "Rehberde 2 kişi var" → cevap seçimle tamamlanır
+      if (B && r.secim) B.secimBekle(state.baglam, r.secim);
+      if (B && r.baglam && B.mesajBaglami) B.mesajBaglami(state.baglam, r.baglam);   // okunan mesaj → "ona tamam yaz"   // "Rehberde 2 kişi var" → cevap seçimle tamamlanır
       if (r.onay) { state.telOnay = { run: r.onay.run, at: Date.now() }; r.run = null; }
     }
     catch (e) { console.error(e); r = { text: 'Bir şeyler ters gitti{ A}. Tekrar dener misin?', src: 'local' }; }
@@ -434,7 +435,7 @@
         // Kişiyi Aşil bağlamdan çıkardıysa ("onu ara", "hayır X'i") aramadan önce sorar
         if (plan && cikarim && k.cmd.action === 'call' && plan.run && plan.card && plan.card.name)
           return { text: plan.card.name + ' aransın mı{ A}?', src: 'phone', card: { type: 'phone', name: plan.card.name, sub: plan.card.sub ? plan.card.sub.replace(/^Aranıyor · /, '') : '', actions: [{ label: 'Ara', act: 'say:Evet' }, { label: 'Vazgeç', act: 'say:Vazgeç' }] }, onay: { run: plan.run } };
-        if (plan) return { text: plan.say, src: 'phone', run: plan.run, card: plan.card, secim: plan.secim, onay: plan.onay };
+        if (plan) return { text: plan.say, src: 'phone', run: plan.run, card: plan.card, secim: plan.secim, onay: plan.onay, baglam: plan.baglam };
         return route(text, true); // ör. böyle bir uygulama yok → normal akış
       }
       case 'contacts': {
@@ -872,6 +873,8 @@
     if (k === 'copy') return copy(v);
     if (k === 'unlock') { if (native && N.unlock) N.unlock(); return; }
     if (k === 'perm' && v === 'callLog') { if (native && N.requestCallLogPermission) N.requestCallLogPermission(); return; }
+    if (k === 'perm' && v === 'sms') { if (native && N.requestSmsPermission) N.requestSmsPermission(); return; }
+    if (k === 'perm' && v === 'bildirim') { if (native && N.openNotificationAccess) N.openNotificationAccess(); return; }
     if (k === 'allowCloud') {
       try { localStorage.setItem('asil.chat.cloud', '1'); } catch (e) {}
       toast('İzin verildi');
@@ -1112,7 +1115,7 @@
   P.on('asil:wake', function () { ready.then(function () { applyLock(); voiceMode(); }); });
   P.on('asil:assist', function () { ready.then(function () { applyLock(); voiceMode(); }); });
   P.on('asil:unlocked', function () { applyLock(); toast('Kilit açıldı'); });
-  P.on('asil:perm', function (d) { try { d = typeof d === 'string' ? JSON.parse(d) : d; } catch (e) {} if (d && d.izin === 'callLog') toast(d.ok ? 'İzin verildi; tekrar sorabilirsin' : 'İzin verilmedi'); });
+  P.on('asil:perm', function (d) { try { d = typeof d === 'string' ? JSON.parse(d) : d; } catch (e) {} if (d && (d.izin === 'callLog' || d.izin === 'sms')) toast(d.ok ? 'İzin verildi; tekrar sorabilirsin' : 'İzin verilmedi'); });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) applyLock();
     else if (!state.voice && window.AsilM1) window.AsilM1.close();

@@ -32,3 +32,8 @@ Object.assign(SINAV2, {
   rehber_ekle: ['0533 222 11 00 numarasını Boyacı olarak rehbere ekle', "Mert'i 0532 765 43 21 olarak kaydet"],
   numara_paylas: ["Serhat'ın numarasını Gökmen'e WhatsApp'tan at", "boyacının numarasını eşime gönder"],
 });
+// Aşama 4.1 kör sınavı
+Object.assign(SINAV2, {
+  mesaj_oku: ['son mesaj kimden geldi', 'okunmamış mesajım var mı', 'abim ne yazmış', "Kemal'in son mesajını okur musun", 'apartman grubunda neler yazılmış',
+    'güvenlik kodu geldi mi', 'diğerlerini de oku', "Instagram'da yeni mesaj var mı", 'kargodan mesaj var mı', 'bu hafta gelen mesajları özetle'],
+});

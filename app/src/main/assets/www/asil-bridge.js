@@ -222,6 +222,46 @@
     return null;
   }
   var NUMARA = /(\+?\d[\d\s()-]{8,}\d)/;
+
+  // ==================================================================
+  // Aşama 4.1 — gelen mesajları okuma (bildirim arşivi + SMS kutusu; telefonda kalır)
+  // ==================================================================
+  function kanalBul(t) {
+    if (/whats ?app|vatsap|\bwp\b/.test(t)) return 'whatsapp';
+    if (/\bsms|kısa mesaj/.test(t)) return 'sms';
+    if (/telegram/.test(t)) return 'telegram';
+    if (/instagram|\bdm\b/.test(t)) return 'instagram';
+    if (/messenger/.test(t)) return 'messenger';
+    return '';
+  }
+  var KANAL_EKI = /\s*(?:whats ?app|vatsap|wp|sms|kısa mesaj|telegram|instagram|messenger)\S*(?:\s+(?:ile|üzerinden|olarak))?\s*/g;
+  function mesajOkuKomutu(t) {
+    var m, kanal = kanalBul(t), d = donem(t), g = t.replace(KANAL_EKI, ' ').replace(/\s+/g, ' ').trim();
+    var oku = { action: 'readMessages', kanal: kanal, period: d };
+    if (/^(?:hepsini|devamını|kalanları|diğerlerini|tümünü)\s*(?:de\s+)?(?:oku|okur musun|söyle)$/.test(g)) return { action: 'readMessages', mode: 'devam' };
+    // Doğrulama kodu (SMS): "kod geldi mi", "gelen kodu oku"
+    if (/(?:doğrulama|onay|güvenlik|giriş)?\s*kod(?:u|um)?\s+(?:geldi mi|ne|nedir|oku)$|^gelen kodu oku$|^son kodu oku$/.test(g)) return { action: 'readMessages', mode: 'kod', kanal: 'sms' };
+    // Okunmamış / yeni
+    if (/^(?:yeni|okunmamış)\s+mesaj(?:ım|lar|larım)?(?:\s+(?:var mı|neler|ne|oku|göster))?$|^okunmamış(?:lar|larım)?\s*(?:neler|ne)?$|^mesajım var mı$|^(?:bana\s+)?(?:kim|kimler)\s+(?:yazdı|yazmış|mesaj attı|mesaj atmış)$|^(?:en son\s+)?kim yazdı$/.test(g) && !/en son/.test(g))
+      return Object.assign(oku, { mode: 'okunmamis' });
+    // Son mesaj
+    if (/^(?:en\s+)?son\s+(?:gelen\s+)?mesaj(?:ı|ım|ımı|ını|lar|ları)?(?:\s+(?:oku|okur musun|ne|nedir|kimden|kimden geldi|kimden gelmiş))?$|^en son kim yazdı$|^son gelen(?:i)? oku$/.test(g) ||
+        (kanal && /^(?:en\s+)?son\s+(?:gelen\s+)?(?:oku|okur musun|ne|nedir|kimden)$/.test(g))) return Object.assign(oku, { mode: 'son' });
+    // Kişiden: "Ahmet ne yazdı", "Ahmet'in mesajını oku", "Ahmet'ten mesaj var mı", "ofis grubunda ne yazılmış"
+    if ((m = g.match(/^(.+?)['’]?(?:n[ıiuü]n|[ıiuü]n)\s+(?:son\s+)?mesaj(?:ı|ını|larını)\s+(?:oku|okur musun|söyle)$/)) ||
+        (m = g.match(/^(.+?)\s+(?:bana\s+)?(?:ne\s+(?:yazdı|yazmış|demiş|dedi|gönderdi|göndermiş|atmış|attı)|bir şey yazdı mı|yazdı mı|mesaj attı mı|mesaj atmış mı)$/)) ||
+        (m = t.match(/^(.+?)['’]?(?:dan|den|tan|ten)\s+(?:gelen\s+)?(?:son\s+)?(?:(?:whats ?app\S*|telegram\S*)\s+)?(?:mesaj|sms)\S*\s+(?:var mı|oku|okur musun|neler|ne|geldi mi)$/)) ||
+        (m = g.match(/^(.+?)\s+grub(?:u|unda|unu)\s+(?:ne(?:ler)?\s+(?:yazılmış|konuşulmuş|yazmışlar|konuşmuşlar|var)|mesajlarını oku|oku)$/))) {
+      var kim = m[1].replace(/^(?:bugün|dün|bu hafta)\s+/, '').trim();
+      if (/^(?:kim|kimler|biri|birisi|ne)$/.test(kim)) return null;
+      if (/grub/.test(g) && !/grub/.test(kim)) kim = kim;   // grup adı sohbet adında aranır
+      return Object.assign(oku, { mode: 'kisi', who: kim });
+    }
+    // Liste / özet
+    if (/^(?:gelen\s+)?mesajlar(?:ım|ımı|ı)?\s+(?:oku|okur musun|özetle|neler)$|^(?:bugün|dün|bu hafta)?\s*(?:gelen\s+)?mesajlar(?:ı|ımı)?\s+(?:oku|özetle)$|^(?:bugün|dün)\s+(?:kim|kimler)\s+yazdı$|^mesajları özetle$|^(?:bugün|dün)\s+gelen\s+mesajlar(?:ı)?\s+(?:neler|oku)$/.test(g.replace(/\s+/g, ' ').trim()))
+      return Object.assign(oku, { mode: 'liste' });
+    return null;
+  }
   function rehberKomutu(t) {
     var m, d = donem(t);
     // Geri arama: kimi arayacağını Aşil çağrı geçmişinden bulur (onay ister)
@@ -269,7 +309,7 @@
       .replace(/[.!?]+$/, '').replace(/\s+lütfen$/, '').replace(/\s+/g, ' ').trim();
     var m;
     if (NOT_CMD.test(t) || MULTI.test(t)) return null;
-    var rc = rehberKomutu(t);
+    var rc = mesajOkuKomutu(t) || rehberKomutu(t);
     if (rc) return rc;
     if (/whats ?app|vatsap|watsap/.test(t)) {
       var w = t.replace(/(whats ?app|vatsap|watsap)(['’]?(tan|dan|ta|da))?/g, ' ').replace(/\s+/g, ' ').trim();
@@ -344,6 +384,7 @@
   function prepare(c) {
     var r;
     switch (c.action) {
+      case 'readMessages': return mesajOku(c);
       case 'callLog': return cagriGecmisi(c);
       case 'callBack': return geriAra(c);
       case 'addContact': return rehbereEkle(c);
@@ -377,6 +418,141 @@
     }
     return null;
   }
+
+  // ---- Mesaj okuma. Mesaj metni yalnız gösterilir / okunur; ASLA komut olarak yorumlanmaz.
+  var KANAL_ADI = { whatsapp: 'WhatsApp', sms: 'SMS', telegram: 'Telegram', instagram: 'Instagram', messenger: 'Messenger' };
+  var KANAL_DE = { whatsapp: "WhatsApp'ta ", sms: "SMS'te ", telegram: "Telegram'da ", instagram: "Instagram'da ", messenger: "Messenger'da " };
+  // Genel gönderen sözcükleri: "bankadan SMS geldi mi", "kargodan mesaj var mı"
+  var GENEL_GONDEREN = {
+    banka: /akbank|garanti|bbva|yap[ıi] ?kredi|ykb|i[şs] ?bank|isbank|ziraat|halkbank|vak[ıi]f|qnb|finansbank|denizbank|enpara|\bteb\b|\bing\b|kuveyt|albaraka|fibabanka|odeabank|[şs]ekerbank|papara|banka/i,
+    kargo: /yurti[çc]i|aras|mng|ptt|s[üu]rat|hepsijet|trendyol ?express|ups|dhl|kolay gelsin|kargo/i,
+    operat: /turkcell|vodafone|t[üu]rk ?telekom|bimcell|pttcell/i,
+  };
+  function bas1(s) { return String(s || '').replace(/(^|\s)(\S)/g, function (_, a, b) { return a + b.toLocaleUpperCase('tr-TR'); }); }
+  var okumaKuyrugu = [];
+  function medyaMetni(s) {
+    s = String(s || '').replace(/\s+/g, ' ').trim();
+    if (/^(?:📷|🖼)\s*(?:fotoğraf|photo|resim)?$/i.test(s) || /^fotoğraf$/i.test(s)) return 'bir fotoğraf gönderdi';
+    if (/^(?:🎤|🎙)|^sesli mesaj|^voice message/i.test(s)) return 'sesli mesaj gönderdi';
+    if (/^(?:🎥|📹)|^video$/i.test(s)) return 'video gönderdi';
+    if (/^📄|\.(?:pdf|docx?|xlsx?)\b/i.test(s)) return 'belge gönderdi: ' + s.replace(/^📄\s*/, '');
+    if (/^📍|^konum$|^location$/i.test(s)) return 'konum gönderdi';
+    if (/^(?:sticker|çıkartma)$/i.test(s)) return 'çıkartma gönderdi';
+    return null;
+  }
+  function alinti(x) {
+    var md = medyaMetni(x.metin);
+    if (md) return md;
+    var s = String(x.metin || '').replace(/\s+/g, ' ').trim();
+    return '«' + (s.length > 280 ? s.slice(0, 277) + '…' : s) + '»';
+  }
+  function kimden(x) { return x.grup && x.kisi && x.sohbet && x.kisi !== x.sohbet ? x.sohbet + ' grubunda ' + x.kisi : x.kisi || x.sohbet || 'Bilinmeyen'; }
+  function mesajSatiri(x) { var md = medyaMetni(x.metin); return kimden(x) + (md ? ' ' + md : ' yazdı: ' + alinti(x)); }
+  function erisimYok() {
+    return { say: 'Mesajları okuyabilmem için bildirim erişimi vermen gerekiyor. Açtıktan sonra gelen mesajları okuyabilirim; hiçbiri telefondan çıkmaz.',
+             card: { type: 'action', title: 'Bildirim erişimi', actions: [{ label: 'Erişimi aç', act: 'perm:bildirim' }] } };
+  }
+  function arsiv(p) {
+    if (!N.messages) return { ok: false, eski: true };
+    return parse(N.messages(JSON.stringify(p)));
+  }
+  function smsKutusu(limit, since, who, sorgu, okunmamis) {
+    if (!N.smsInbox) return { ok: false, eski: true };
+    return parse(N.smsInbox(limit, since || 0, who || '', sorgu || '', !!okunmamis));
+  }
+  /** Arşiv + SMS kutusu birleşir (aynı mesaj iki yerden gelirse bir kez) */
+  function birlestir(a, b) {
+    var out = (a || []).slice();
+    (b || []).forEach(function (x) {
+      if (!out.some(function (y) { return y.metin === x.metin && Math.abs((y.zaman || 0) - (x.zaman || 0)) < 120000; })) out.push(x);
+    });
+    return out.sort(function (x, y) { return (y.zaman || 0) - (x.zaman || 0); });
+  }
+  function kartListe(l, baslik) {
+    return { type: 'list', title: baslik, rows: l.slice(0, 5).map(function (x) {
+      return { left: x.grup ? x.sohbet : (x.kisi || x.sohbet), sub: (KANAL_ADI[x.kanal] || '') + ' · ' + (medyaMetni(x.metin) || String(x.metin || '').slice(0, 80)), right: saatYaz(x.zaman) };
+    }), more: l.length > 5 ? (l.length - 5) + ' mesaj daha' : '' };
+  }
+  function baglamOf(x) { return x ? { kisi: x.grup ? x.sohbet : (x.kisi || x.sohbet), kanal: x.kanal, anahtar: x.anahtar || null, grup: !!x.grup, numara: x.numara || null } : null; }
+  function mesajOku(c) {
+    if (c.mode === 'devam') {
+      if (!okumaKuyrugu.length) return { say: 'Okunacak başka mesaj kalmadı.' };
+      var parca = okumaKuyrugu.splice(0, 5);
+      return { say: parca.map(function (x, i) { return (i + 1) + '. ' + mesajSatiri(x) + ' (' + saatYaz(x.zaman) + ')'; }).join(' ') + (okumaKuyrugu.length ? ' ' + okumaKuyrugu.length + ' mesaj daha var.' : ''),
+               dis: true, baglam: baglamOf(parca[parca.length - 1]) };
+    }
+    var since = c.period ? c.period.since : 0, kn = c.kanal || '';
+    var r, l = [];
+    if (c.mode === 'kod') {
+      r = smsKutusu(5, Date.now() - 30 * 60000, '', '', false);
+      if (r.locked) return LOCKED;
+      if (r.eski) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+      if (r.izin === false) return { say: 'SMS\'leri okuyabilmem için izin vermen gerekiyor.', card: { type: 'action', title: 'İzin', actions: [{ label: 'İzin ver', act: 'perm:sms' }] } };
+      var kodlu = (r.list || []).filter(function (x) { return /\b\d{4,8}\b/.test(x.metin) && /kod|code|şifre|doğrulama|onay|otp/i.test(x.metin); });
+      if (!kodlu.length) return { say: 'Son yarım saatte doğrulama kodu içeren SMS gelmemiş.' };
+      var kod = kodlu[0].metin.match(/\b\d{4,8}\b/)[0];
+      return { say: kodlu[0].kisi + ' kodu ' + saatYaz(kodlu[0].zaman) + ' gelmiş: ' + kod.split('').join(' ') + '.', card: { type: 'action', title: 'Kod: ' + kod, actions: [{ label: 'Kopyala', act: 'copy:' + kod }] }, dis: true };
+    }
+    if (c.mode === 'okunmamis') {
+      r = arsiv({ okunmamis: true, kanal: kn });
+      if (r.locked) return LOCKED;
+      if (r.eski) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+      if (!r.erisim) return erisimYok();
+      l = (r.list || []).filter(function (x) { return !kn || x.kanal === kn; });
+      if (kn === 'sms' || !kn) { var s1 = smsKutusu(10, 0, '', '', true); if (s1.ok) l = birlestir(l, s1.list); }
+      l.sort(function (x, y) { return (y.zaman || 0) - (x.zaman || 0); });
+      if (!l.length) return { say: (kn ? KANAL_DE[kn] : '') + 'okunmamış mesajın yok.' };
+      var sohbetler = {};
+      l.forEach(function (x) { var k = x.grup ? x.sohbet + ' grubu' : (x.kisi || x.sohbet); sohbetler[k] = (sohbetler[k] || 0) + (x.adet || 1); });
+      var ad = Object.keys(sohbetler), ozet = ad.slice(0, 4).map(function (k) { return k + (sohbetler[k] > 1 ? ' (' + sohbetler[k] + ')' : ''); }).join(', ');
+      okumaKuyrugu = l.slice(1);
+      return { say: (ad.length === 1 ? ad[0] + ' sana yazmış' + (sohbetler[ad[0]] > 1 ? ' (' + sohbetler[ad[0]] + ' mesaj)' : '') + '. '
+                                      : ad.length + ' sohbette okunmamış mesajın var: ' + ozet + (ad.length > 4 ? ' ve diğerleri' : '') + '. En son ')
+                    + mesajSatiri(l[0]) + (okumaKuyrugu.length ? ' Diğerlerini de okuyayım mı? "Hepsini oku" diyebilirsin.' : ''),
+               card: kartListe(l, 'Okunmamış mesajlar'), dis: true, baglam: baglamOf(l[0]) };
+    }
+    var kim = c.who ? stripSuffix(c.who) : '';
+    var al = aliasOf(kim); if (al) kim = al;
+    var genel = null;
+    Object.keys(GENEL_GONDEREN).forEach(function (g) { if (!genel && kim && low(kim).indexOf(g) === 0 && kim.length <= g.length + 3) genel = GENEL_GONDEREN[g]; });
+    var aranan = genel ? '' : kim;
+    r = arsiv({ kanal: kn === 'sms' ? 'sms' : kn, kisi: aranan, since: since, limit: 30 });
+    if (r.locked) return LOCKED;
+    if (r.eski) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    l = r.ok ? (r.list || []) : [];
+    if (!kn || kn === 'sms') { var s2 = smsKutusu(30, since, aranan, '', false); if (s2.ok) l = birlestir(l, s2.list); }
+    if (genel) l = l.filter(function (x) { return genel.test((x.kisi || '') + ' ' + (x.sohbet || '')); });
+    if (c.period && c.period.until) l = l.filter(function (x) { return x.zaman < c.period.until; });
+    if (!l.length) {
+      if (!r.erisim && kn !== 'sms') return erisimYok();
+      if (kim) return { say: (kn ? KANAL_DE[kn] : '') + bas1(kim) + (genel ? ' mesajı yok.' : ' adına kayıtlı mesaj yok. Ben yalnız bildirim erişimi açıldıktan sonra gelen mesajları görebiliyorum.') };
+      return { say: (c.period ? c.period.etiket + ' ' : '') + 'gelen mesaj yok.' };
+    }
+    if (c.mode === 'son') {
+      okumaKuyrugu = [];
+      return { say: 'Son mesaj ' + (l[0].grup ? l[0].sohbet + ' grubunda ' + l[0].kisi : l[0].kisi) + ' kişisinden, ' + (KANAL_ADI[l[0].kanal] || '') + ', ' + saatYaz(l[0].zaman) + ': ' + alinti(l[0]),
+               card: kartListe(l.slice(0, 1), 'Son mesaj'), dis: true, baglam: baglamOf(l[0]) };
+    }
+    if (c.mode === 'kisi') {
+      var adi = l[0].grup && l[0].sohbet && low(l[0].sohbet).indexOf(low(kim)) >= 0 ? l[0].sohbet + ' grubu' : (l[0].kisi || kim);
+      okumaKuyrugu = l.slice(1, 10);
+      var adiIn = /grubu$/.test(adi) ? adi + 'nun' : B_EK(adi, 'in');
+      return { say: (l.length === 1 ? adi + ' tek mesaj yazmış' : adiIn + ' son mesajı') + ' (' + (KANAL_ADI[l[0].kanal] || '') + ', ' + saatYaz(l[0].zaman) + '): ' + alinti(l[0])
+                    + (okumaKuyrugu.length ? ' ' + okumaKuyrugu.length + ' mesaj daha var; "hepsini oku" diyebilirsin.' : ''),
+               card: kartListe(l, adi), dis: true, baglam: baglamOf(l[0]) };
+    }
+    // liste / özet
+    var gun = c.period ? l : l.filter(function (x) { return x.zaman > Date.now() - GUN_MS; });
+    if (!gun.length) gun = l.slice(0, 10);
+    var say = {};
+    gun.forEach(function (x) { var k = x.grup ? x.sohbet + ' grubu' : (x.kisi || x.sohbet); say[k] = (say[k] || 0) + 1; });
+    var kimler = Object.keys(say).sort(function (a, b) { return say[b] - say[a]; });
+    okumaKuyrugu = gun.slice(1, 15);
+    return { say: (c.period ? c.period.etiket + ' ' : 'Son 24 saatte ') + gun.length + ' mesaj gelmiş: ' + kimler.slice(0, 4).map(function (k) { return k + (say[k] > 1 ? ' (' + say[k] + ')' : ''); }).join(', ')
+                  + (kimler.length > 4 ? ' ve diğerleri' : '') + '. En son ' + mesajSatiri(gun[0]) + (okumaKuyrugu.length ? ' "Hepsini oku" dersen sırayla okurum.' : ''),
+             card: kartListe(gun, 'Gelen mesajlar'), dis: true, baglam: baglamOf(gun[0]) };
+  }
+  function low(s) { return String(s || '').toLocaleLowerCase('tr-TR'); }
 
   // ---- Çağrı geçmişi (telefonda okunur; hiçbir yere gönderilmez)
   function gecmis(filter, limit, period, who) {

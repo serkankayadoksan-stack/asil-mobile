@@ -173,6 +173,8 @@ final class Dizinleyici {
         List<JSONObject> l = BildirimDeposu.sonrakiler(c, son);
         for (JSONObject o : l) {
             long zaman = o.optLong("zaman");
+            // Derin aramanın WhatsApp kaynağı: yalnız WhatsApp bildirimleri (SMS kendi içerik sağlayıcısından dizinlenir)
+            if (!"whatsapp".equals(o.optString("kanal", "whatsapp"))) { enSon = Math.max(enSon, zaman); continue; }
             String kisi = o.optString("kisi");
             String metin = o.optString("metin");
             if (dz.ekle(db, "whatsapp", "bd:" + zaman + ":" + Integer.toHexString((kisi + metin).hashCode()), kisi, null, metin, null, zaman, "gelen", null)) n++;

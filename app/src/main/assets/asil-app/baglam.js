@@ -249,5 +249,14 @@
   /** Köprü "Rehberde 2 kişi var" diye sorduğunda: cevap ("ikincisi", "Kaya olan") bu seçimle tamamlanır */
   function secimBekle(ctx, secim) { if (ctx && secim && secim.adaylar && secim.adaylar.length) ctx.bekleyen = { tur: 'secim', zaman: Date.now(), eylem: secim.eylem, adaylar: secim.adaylar.slice(), metin: secim.metin || null }; }
 
-  root.AsilBaglam = { once: once, ogren: ogren, secimBekle: secimBekle, ek: ek, kok: kok, _komut: komut };
+  /** Okunan mesajdan bağlam: "ona tamam yaz", "cevap ver" bu sohbete gider (kanal ve bildirim anahtarıyla) */
+  function mesajBaglami(ctx, m) {
+    if (!ctx || !m || !m.kisi) return;
+    ctx.kisi = m.kisi; ctx.zaman = Date.now(); ctx.kanal = m.kanal === 'sms' ? 'sms' : m.kanal === 'whatsapp' ? 'whatsapp' : (ctx.kanal || null);
+    ctx.son = { eylem: 'oku', kisi: m.kisi, metin: null, kanal: ctx.kanal };
+    ctx.sonMesaj = { kisi: m.kisi, kanal: m.kanal, anahtar: m.anahtar || null, grup: !!m.grup, numara: m.numara || null, zaman: Date.now() };
+    ctx.bekleyen = null;
+  }
+
+  root.AsilBaglam = { once: once, ogren: ogren, secimBekle: secimBekle, mesajBaglami: mesajBaglami, ek: ek, kok: kok, _komut: komut };
 })(typeof window !== 'undefined' ? window : globalThis);
