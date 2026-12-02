@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.CallLog
 import android.provider.ContactsContract
 import android.provider.MediaStore
 import androidx.core.content.ContextCompat
@@ -23,6 +24,57 @@ class PhoneActions(private val ctx: Context) {
     fun findContact(target: String): String {
         val c = resolve(target) ?: return fail("Rehberde “$target” bulunamadı", candidates(target))
         return JSONObject().put("ok", true).put("name", c.name).put("number", c.number).toString()
+    }
+
+    /** Aşil Mobile: aynı adlı kişiler için puanlı aday listesi (4 = tam ad, 3 = ad/soyad, 2 = başı, 1 = içinde). Seçimi Aşil sorar. */
+    fun findContacts(target: String): String {
+        val arr = JSONArray()
+        scored(target).take(6).forEach { (s, c) -> arr.put(JSONObject().put("name", c.name).put("number", c.number).put("score", s)) }
+        return JSONObject().put("ok", arr.length() > 0).put("list", arr).toString()
+    }
+
+    /**
+     * Çağrı geçmişi (yalnız okunur, hiçbir yere gönderilmez).
+     * filter: hepsi | gelen | giden | cevapsiz ; since: bu zamandan sonrası (ms, 0 = sınırsız) ; who: ada/numaraya göre süz
+     */
+    fun callLog(filter: String, limit: Int, since: Long, who: String): String {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED)
+            return JSONObject().put("ok", false).put("izin", false).put("error", "Arama geçmişi izni yok").toString()
+        val arr = JSONArray()
+        val q = norm(who)
+        val sec = StringBuilder(); val args = ArrayList<String>()
+        if (since > 0) { sec.append(CallLog.Calls.DATE + " > ?"); args += since.toString() }
+        when (filter) {
+            "cevapsiz" -> { if (sec.isNotEmpty()) sec.append(" AND "); sec.append("(" + CallLog.Calls.TYPE + " = ? OR " + CallLog.Calls.TYPE + " = ?)"); args += CallLog.Calls.MISSED_TYPE.toString(); args += CallLog.Calls.REJECTED_TYPE.toString() }
+            "gelen" -> { if (sec.isNotEmpty()) sec.append(" AND "); sec.append("(" + CallLog.Calls.TYPE + " = ? OR " + CallLog.Calls.TYPE + " = ? OR " + CallLog.Calls.TYPE + " = ?)"); args += CallLog.Calls.INCOMING_TYPE.toString(); args += CallLog.Calls.MISSED_TYPE.toString(); args += CallLog.Calls.REJECTED_TYPE.toString() }
+            "giden" -> { if (sec.isNotEmpty()) sec.append(" AND "); sec.append(CallLog.Calls.TYPE + " = ?"); args += CallLog.Calls.OUTGOING_TYPE.toString() }
+        }
+        try {
+            ctx.contentResolver.query(CallLog.Calls.CONTENT_URI,
+                arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.DATE, CallLog.Calls.TYPE, CallLog.Calls.DURATION),
+                if (sec.isEmpty()) null else sec.toString(), if (args.isEmpty()) null else args.toTypedArray(), CallLog.Calls.DATE + " DESC")?.use { cur ->
+                while (cur.moveToNext() && arr.length() < limit.coerceIn(1, 50)) {
+                    val num = cur.getString(0) ?: ""
+                    val name = cur.getString(1)
+                    if (q.isNotBlank() && !(name != null && norm(name).split(' ').any { it.startsWith(q) || q.startsWith(it) && it.length >= 3 }) && !num.filter(Char::isDigit).endsWith(q.filter(Char::isDigit).ifBlank { "#" })) continue
+                    val type = when (cur.getInt(3)) {
+                        CallLog.Calls.OUTGOING_TYPE -> "giden"; CallLog.Calls.MISSED_TYPE -> "cevapsiz"; CallLog.Calls.REJECTED_TYPE -> "reddedilen"; else -> "gelen"
+                    }
+                    arr.put(JSONObject().put("name", name ?: JSONObject.NULL).put("number", num).put("time", cur.getLong(2)).put("type", type).put("duration", cur.getLong(4)))
+                }
+            }
+        } catch (e: SecurityException) {
+            return JSONObject().put("ok", false).put("izin", false).put("error", "Arama geçmişi izni yok").toString()
+        }
+        return JSONObject().put("ok", true).put("list", arr).toString()
+    }
+
+    /** Rehbere kişi ekleme ekranını doldurup açar; kaydetmeye kullanıcı dokunur (yazma izni gerekmez). */
+    fun addContact(name: String, number: String): String {
+        val i = Intent(ContactsContract.Intents.Insert.ACTION).setType(ContactsContract.RawContacts.CONTENT_TYPE)
+            .putExtra(ContactsContract.Intents.Insert.NAME, name)
+            .putExtra(ContactsContract.Intents.Insert.PHONE, number)
+        return launch(i, JSONObject().put("name", name).put("number", number))
     }
 
     /** Uygulamayı bulur, açmaz. */
@@ -120,7 +172,9 @@ class PhoneActions(private val ctx: Context) {
     private fun candidates(target: String): JSONArray =
         JSONArray().apply { search(target).take(5).forEach { put(JSONObject().put("name", it.name).put("number", it.number)) } }
 
-    private fun search(target: String): List<Contact> {
+    private fun search(target: String): List<Contact> = scored(target).map { it.second }
+
+    private fun scored(target: String): List<Pair<Int, Contact>> {
         if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return emptyList()
         val q = norm(target)
         if (q.isBlank()) return emptyList()
@@ -146,7 +200,7 @@ class PhoneActions(private val ctx: Context) {
                 if (s > 0 && seen.add(name + num.filter(Char::isDigit))) out += s to Contact(name, num)
             }
         }
-        return out.sortedByDescending { it.first }.map { it.second }
+        return out.sortedByDescending { it.first }
     }
 
     // ---------- Yardımcılar ----------

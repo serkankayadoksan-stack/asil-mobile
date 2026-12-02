@@ -19,7 +19,7 @@
     if ((m = raw.match(/^(.+?)\s+(?:dediğimde|deyince|dersem|diyince)\s+(.+?)\s+(?:anla|ara|kastediyorum|kastet|bul|olsun)$/i)))
       return { kind: 'set', alias: key(m[1]), target: cutSuffix(m[2]) };
     // "Mehmet Kaya'yı ortak olarak kaydet"
-    if ((m = raw.match(/^(.+?['’](?:y?[ıiuü]))\s+(.+?)\s+olarak\s+(?:kaydet|hatırla|bil|tanı)$/i)))
+    if (!/\d{3}/.test(raw) && (m = raw.match(/^(.+?['’](?:y?[ıiuü]))\s+(.+?)\s+olarak\s+(?:kaydet|hatırla|bil|tanı)$/i)))   // numara varsa rehbere ekleme
       return { kind: 'set', alias: key(m[2]), target: cutSuffix(m[1]) };
     return null;
   }

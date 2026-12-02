@@ -245,16 +245,16 @@ export const VERI = {
   },
   derin_arama: {
     egitim: [
-      'Geçen ay kimlerle fiyat konuştum?', 'Tapu belgelerini bul', 'Ahmet ile konuşmalarımı getir', 'geçen hafta kim aradı', 'kira sözleşmesini bul',
-      'dün gelen SMS\'leri göster', 'Serhat\'tan gelen SMS\'leri bul', 'son aramalarımı göster', 'bu hafta kimlerle konuştum', 'iskan belgesini bul',
+      'Geçen ay kimlerle fiyat konuştum?', 'Tapu belgelerini bul', 'Ahmet ile konuşmalarımı getir', ['geçen hafta kim aradı', 'cagri_gecmisi'], 'kira sözleşmesini bul',
+      'dün gelen SMS\'leri göster', 'Serhat\'tan gelen SMS\'leri bul', ['son aramalarımı göster', 'cagri_gecmisi'], 'bu hafta kimlerle konuştum', 'iskan belgesini bul',
       'ruhsat fotoğrafını bul', 'Gökmen ile en son ne konuştuk', 'geçen ay gelen mesajlarda komisyon geçenleri bul', 'kimlerle toplantı konuştum',
-      'tapu geçen mesajları bul', 'Mehmet\'in gönderdiği belgeyi bul', 'sözleşme PDF\'ini bul', 'fatura belgelerini bul', 'dün kimleri aradım',
-      'bugün gelen mesajları göster', 'geçen hafta gelen SMS\'leri bul', 'Ahmet beni en son ne zaman aradı', 'ekim ayındaki mesajlarda daire geçenleri bul',
+      'tapu geçen mesajları bul', 'Mehmet\'in gönderdiği belgeyi bul', 'sözleşme PDF\'ini bul', 'fatura belgelerini bul', ['dün kimleri aradım', 'cagri_gecmisi'],
+      'bugün gelen mesajları göster', 'geçen hafta gelen SMS\'leri bul', ['Ahmet beni en son ne zaman aradı', 'cagri_gecmisi'], 'ekim ayındaki mesajlarda daire geçenleri bul',
       'kiracıyla konuşmalarımı getir', 'son 7 günde kimlerle konuştum', 'bana gönderilen tapu fotoğraflarını bul', 'teklif geçen mesajları bul',
       'banka SMS\'lerini bul', 'Zeynep\'le geçen ay ne konuştuk', 'telefondaki sözleşmeleri bul',
     ],
-    sinav: ['geçen ay kimlerle kira konuştum', 'iskan fotoğrafını bul', 'Selin ile konuşmalarımı getir', 'dün kim aradı', 'kat irtifakı belgesini bul',
-      'Burak\'tan gelen SMS\'leri göster', 'bu ay kimlerle görüştüm', 'teklif PDF\'ini bul', 'son aramalarımı listele', 'noter belgesini bul'],
+    sinav: ['geçen ay kimlerle kira konuştum', 'iskan fotoğrafını bul', 'Selin ile konuşmalarımı getir', ['dün kim aradı', 'cagri_gecmisi'], 'kat irtifakı belgesini bul',
+      'Burak\'tan gelen SMS\'leri göster', 'bu ay kimlerle görüştüm', 'teklif PDF\'ini bul', ['son aramalarımı listele', 'cagri_gecmisi'], 'noter belgesini bul'],
   },
   hafiza: {
     egitim: [
@@ -325,5 +325,38 @@ export const VERI = {
     egitim: [['merhaba', 'nezaket'], ['teşekkürler', 'nezaket'], ['sağ ol', 'nezaket'], ['görüşürüz', 'nezaket'], ['vazgeç', 'nezaket'], ['günaydın', 'nezaket'],
       ['neler yapabilirsin', 'yardim'], ['nelere ulaşabiliyorsun', 'yardim'], ['hey aşil', 'nezaket'], ['konuşmayı bitir', 'nezaket']],
     sinav: [['selam', 'nezaket'], ['çok sağ ol', 'nezaket'], ['ne işe yarıyorsun', 'yardim'], ['iyi geceler', 'nezaket']],
+  },
+
+  // ---------------- Aşama 3: arama ve rehber ----------------
+  cagri_gecmisi: {
+    egitim: [
+      'cevapsız aramalarım', 'cevapsız aramalarım neler', 'kaç cevapsız aramam var', 'cevapsız arama var mı', 'bugün cevapsız aramam var mı',
+      'en son kim aradı', 'beni kim aradı', 'bugün kimler aradı', 'dün kim aradı', 'bu hafta kimler aradı', 'son aramalarım', 'arama geçmişimi göster',
+      'son aramaları göster', 'kimi aradım', 'en son kimi aradım', 'bugün kimleri aradım', 'giden aramalarım', 'gelen aramalar', 'arayanlar kimler',
+      'Ahmet beni aradı mı', 'Gökmen ne zaman aradı', 'Serhat en son ne zaman aradı', 'annem aradı mı', 'Mehmet bugün aradı mı', 'çağrı geçmişi',
+      'son 3 günde kim aradı', 'geçen hafta kimler aradı', 'Aşil cevapsız aramalarım neler', 'dün cevapsız aramam var mı', 'aramalarımı göster',
+    ],
+    sinav: ['bugün beni kimler aradı', 'cevapsız çağrılarım', 'Zeynep aradı mı', 'en son kimi aramıştım', 'son gelen aramalar', 'kaç cevapsız var',
+      'dün kimleri aradım', 'Burak beni ne zaman aradı', 'arama geçmişi', 'bu hafta cevapsız aramalarım'],
+  },
+  geri_ara: {
+    egitim: ['en son arayanı geri ara', 'beni arayanı geri ara', 'geri ara', 'arayanı ara', 'son arayanı ara', 'cevapsız aramayı geri ara', 'son cevapsız aramayı geri ara',
+      'cevapsız arayanı ara', 'cevapsız aramaya dön', 'cevapsız aramalara dön', 'geri dön', 'geri dönüş yap', 'geri arama yap', 'son arananı tekrar ara',
+      'aradığım kişiyi tekrar ara', 'son numarayı tekrar ara', 'en son arayan kişiyi geri ara', 'arayan numarayı geri ara', 'son aradığımı tekrar ara', 'geri arar mısın'],
+    sinav: ['en son beni arayanı ara', 'cevapsız çağrıya dön', 'arananı yeniden ara', 'son arayanı geri arar mısın', 'son numarayı ara'],
+  },
+  rehber_ekle: {
+    egitim: ['0532 111 22 33 numarasını Ahmet olarak kaydet', "Ahmet'i 0532 111 22 33 olarak rehbere ekle", 'rehbere Mehmet 0533 444 55 66 ekle',
+      '0544 123 45 67 numarasını Kemal Usta adıyla kaydet', "Serhat'ı 05321234567 olarak kaydet", '0505 999 88 77 rehbere kaydet', 'yeni kişi ekle',
+      'rehbere ekle', 'rehbere kişi ekle', "Zeynep'i 0530 111 00 00 olarak kişilere ekle", 'rehbere Ali Usta 0542 222 33 44 olarak kaydet',
+      '0212 555 66 77 numarasını Ofis olarak kaydet', 'numara kaydet', "Büşra'yı 0555 444 33 22 numarasıyla rehbere ekle", '+90 532 111 22 33 numarasını Can olarak kaydet'],
+    sinav: ['0536 777 88 99 numarasını Tesisatçı olarak kaydet', "Deniz'i 0538 123 12 12 olarak rehbere kaydet", 'yeni numara ekle', 'rehbere Gizem 0531 000 11 22 ekle', '0222 333 44 55 kişilere ekle'],
+  },
+  numara_paylas: {
+    egitim: ["Ahmet'in numarasını Mehmet'e gönder", "Gökmen'in numarasını Serhat'a at", "annemin numarasını eşime gönder", "ustanın numarasını Ali'ye yolla",
+      "Kemal'in numarasını WhatsApp'tan Zeynep'e gönder", "Zeynep'in numarasını SMS ile Ayşe'ye gönder", "Murat'ın telefon numarasını Burak'a ilet",
+      "noterin numarasını kiracıya gönder", "Ahmet'in numarasını paylaş", "Selin'in numarasını Elif'e gönder", "muhasebecinin numarasını ortağıma at",
+      "Hasan'ın numarasını babama gönder", "Cem'in numarasını Emre'ye whatsapptan gönder", "Fatma'nın numarasını mesajla Büşra'ya gönder", "Can'ın numarasını paylaş"],
+    sinav: ["Tolga'nın numarasını Gizem'e gönder", "elektrikçinin numarasını komşuya at", "Deniz'in numarasını paylaş", "Burak'ın numarasını SMS ile Selin'e yolla", "ofisin numarasını Mert'e ilet"],
   },
 };

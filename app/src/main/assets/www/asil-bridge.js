@@ -205,6 +205,53 @@
   }
 
   /** Cümleyi çözer ama hiçbir şey yapmaz. null = telefon komutu değil. */
+  // ==================================================================
+  // Aşama 3 — arama ve rehber: çağrı geçmişi, geri arama, rehbere ekleme, numara paylaşma
+  // ==================================================================
+  var GUN_MS = 864e5;
+  function gunBasi(now, geri) { var d = new Date(now); d.setHours(0, 0, 0, 0); return d.getTime() - (geri || 0) * GUN_MS; }
+  /** "bugün", "dün", "bu hafta", "son 3 gün" → {since, until, etiket} */
+  function donem(t, now) {
+    now = now || Date.now();
+    var m;
+    if (/\bbugün\b/.test(t)) return { since: gunBasi(now), etiket: 'Bugün' };
+    if (/\bdün\b/.test(t)) return { since: gunBasi(now, 1), until: gunBasi(now), etiket: 'Dün' };
+    if (/\bbu hafta\b/.test(t)) { var d = new Date(now), g = (d.getDay() + 6) % 7; return { since: gunBasi(now, g), etiket: 'Bu hafta' }; }
+    if ((m = t.match(/\bson (\d+) gün/))) return { since: now - (+m[1]) * GUN_MS, etiket: 'Son ' + m[1] + ' günde' };
+    if (/\bgeçen hafta\b/.test(t)) { var d2 = new Date(now), g2 = (d2.getDay() + 6) % 7; return { since: gunBasi(now, g2 + 7), until: gunBasi(now, g2), etiket: 'Geçen hafta' }; }
+    return null;
+  }
+  var NUMARA = /(\+?\d[\d\s()-]{8,}\d)/;
+  function rehberKomutu(t) {
+    var m, d = donem(t);
+    // Geri arama: kimi arayacağını Aşil çağrı geçmişinden bulur (onay ister)
+    if (/^(?:(?:en\s+)?son\s+)?(?:beni\s+)?(?:arayanı|arayan kişiyi|arayan numarayı)\s+(?:geri\s+)?(?:ara|arar mısın|arasana|dön)$/.test(t) ||
+        /^(?:geri\s+(?:ara|dön|dönüş yap(?:alım)?|arayalım)|geri arama yap|geri arar mısın)$/.test(t)) return { action: 'callBack', filter: 'gelen' };
+    if (/^(?:(?:en\s+)?son\s+)?cevapsız\s+(?:aramayı|arayanı|aramaya|çağrıyı|çağrıya)\s+(?:geri\s+)?(?:ara|dön|arar mısın)$|^cevapsız\s+aramalara?\s+dön$/.test(t)) return { action: 'callBack', filter: 'cevapsiz' };
+    if (/^(?:(?:en\s+)?son\s+)?(?:arananı|aradığım kişiyi|aradığımı|aradığım numarayı)\s+(?:tekrar\s+|yeniden\s+|bir daha\s+)?ara$|^son numarayı (?:tekrar\s+)?ara$/.test(t)) return { action: 'callBack', filter: 'giden' };
+    // Numara paylaşma: "Ahmet'in numarasını Mehmet'e gönder" (kanal belirtilmezse WhatsApp)
+    if ((m = t.match(/^(.+?)['’]?(?:n[ıiuü]n|[ıiuü]n)\s+(?:telefon\s+)?numarasını\s+(?:(whats ?app\S*|vatsap\S*|sms\s+ile|sms\S*|mesajla)\s+)?(.+?)['’]?(?:y?[ae])\s+(?:(whats ?app\S*|vatsap\S*|sms\s+ile|sms\S*|mesajla)\s+)?(?:gönder|at|yolla|ilet|paylaş|yaz)$/)))
+      return { action: 'shareContact', who: m[1], to: m[3], channel: /sms|mesajla/.test((m[2] || '') + ' ' + (m[4] || '')) ? 'sms' : 'whatsapp' };
+    if ((m = t.match(/^(.+?)['’]?(?:n[ıiuü]n|[ıiuü]n)\s+(?:telefon\s+)?numarasını\s+paylaş$/))) return { action: 'shareContact', who: m[1], to: null, channel: 'share' };
+    // Rehbere ekleme: "0532 111 22 33 numarasını Ahmet olarak kaydet", "Ahmet'i 0532… olarak rehbere ekle"
+    if ((m = t.match(/^(.+?)\s+(?:numarasını|numarayı)\s+(.+?)\s+(?:olarak|adıyla|ismiyle)\s+(?:rehbere\s+|kişilere\s+)?(?:kaydet|ekle)$/)) && NUMARA.test(m[1]))
+      return { action: 'addContact', number: m[1].match(NUMARA)[1].replace(/[\s()-]/g, ''), name: m[2] };
+    if ((m = t.match(/^(.+?)['’]?(?:y?[ıiuü])?\s+(\+?\d[\d\s()-]{8,}\d)\s+(?:olarak|numarasıyla|numarası ile)\s+(?:rehbere\s+|kişilere\s+)?(?:kaydet|ekle)$/)))
+      return { action: 'addContact', name: m[1], number: m[2].replace(/[\s()-]/g, '') };
+    if ((m = t.match(/^(?:rehbere|kişilere)\s+(.+?)\s+(\+?\d[\d\s()-]{8,}\d)\s+(?:olarak\s+)?(?:kaydet|ekle)$/))) return { action: 'addContact', name: m[1], number: m[2].replace(/[\s()-]/g, '') };
+    if ((m = t.match(/^(.+?)\s+(?:rehbere|kişilere)\s+(?:kaydet|ekle)$/)) && NUMARA.test(m[1])) return { action: 'addContact', name: null, number: m[1].match(NUMARA)[1].replace(/[\s()-]/g, '') };
+    if (/^(?:rehbere\s+)?(?:yeni\s+)?(?:kişi|numara)\s+(?:ekle|kaydet)$|^rehbere\s+(?:birini\s+)?ekle$/.test(t)) return { action: 'addContact', name: null, number: null };
+    // Çağrı geçmişi
+    if (/whats ?app|vatsap|sms|mesaj/.test(t)) return null;
+    if (/cevapsız\s+(?:arama|çağrı)|kaç\s+cevapsız/.test(t) && !/\b(?:ara|dön)$/.test(t)) return { action: 'callLog', filter: 'cevapsiz', period: d };
+    if ((m = t.match(/^(.+?)\s+(?:beni\s+)?(?:aradı mı|en son ne zaman aradı|ne zaman aradı|beni aradı)\??$/)) && !/^(?:kim|kimler|biri|birisi)$/.test(m[1]))
+      return { action: 'callLog', filter: 'gelen', who: m[1].replace(/^(?:bugün|dün|bu hafta)\s+/, ''), period: d };
+    if (/(?:^|\s)(?:en son\s+)?kim(?:ler)?\s+(?:aradı|aramış)|(?:^|\s)beni kim(?:ler)? (?:aradı|aramış)|arayanlar\S*|(?:gelen|son gelen) aramalar\S*/.test(t)) return { action: 'callLog', filter: 'gelen', last: /en son/.test(t), period: d };
+    if (/(?:^|\s)(?:en son\s+)?kim(?:i|leri)\s+(?:aradım|aramıştım|aramışım)|aradığım (?:kişiler|numaralar)|giden aramalar\S*/.test(t)) return { action: 'callLog', filter: 'giden', last: /en son/.test(t), period: d };
+    if (/^(?:son\s+)?aramalar(?:ım|ımı)?(?:\s+(?:neler|göster|listele|oku))?$|arama geçmiş\S*|son aramalar\S*|çağrı geçmiş\S*/.test(t)) return { action: 'callLog', filter: 'hepsi', period: d };
+    return null;
+  }
+
   /** Latin harfli marka adları (Instagram, WiFi) İngilizce küçültülür; Türkçe kural "ınstagram" yapıyordu. */
   function lower(s) {
     return String(s || '').replace(/[A-Za-z][A-Za-z'’]*/g, function (w) { return /I/.test(w) && /[a-z]/.test(w) ? w.toLowerCase() : w; }).toLocaleLowerCase('tr-TR');
@@ -222,6 +269,8 @@
       .replace(/[.!?]+$/, '').replace(/\s+lütfen$/, '').replace(/\s+/g, ' ').trim();
     var m;
     if (NOT_CMD.test(t) || MULTI.test(t)) return null;
+    var rc = rehberKomutu(t);
+    if (rc) return rc;
     if (/whats ?app|vatsap|watsap/.test(t)) {
       var w = t.replace(/(whats ?app|vatsap|watsap)(['’]?(tan|dan|ta|da))?/g, ' ').replace(/\s+/g, ' ').trim();
       // Önce kesme işaretli ad ("Ayşe Tan'a …"): iki kelimelik adlar bölünmesin; yoksa ilk kelimenin eki
@@ -253,18 +302,62 @@
   var LOCKED = { say: 'Baba, rehbere bakabilmem için önce telefonun kilidini açman gerekiyor.',
     card: { type: 'action', title: 'Telefon kilitli', button: 'Kilidi aç', action: 'unlock' } };
 
+  function saatYaz(ms, now) {
+    var d = new Date(ms), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    var g0 = gunBasi(now || Date.now());
+    if (ms >= g0) return hm;
+    if (ms >= g0 - GUN_MS) return 'dün ' + hm;
+    return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) + ' ' + hm;
+  }
+  function kimAdi(x) { return x.name || x.number || 'Gizli numara'; }
+  var B_EK = function (ad, hal) { var B = window.AsilBaglam; return B && B.ek ? B.ek(ad, hal) : ad + (hal === 'i' ? "'ı" : hal === 'e' ? "'a" : "'ın"); };
+
+  /** Rehberden tek kişi seçer; aynı puanda birden çok farklı ad varsa {ambig:[…]} döner (Aşil hangisi diye sorar). */
+  function pickContact(who) {
+    if (!N.findContacts) return tryNames(function (n) { return N.findContact(n); }, who);
+    var al = aliasOf(who), denenen = [];
+    if (al) denenen.push(al);
+    var first = stripSuffix(who); denenen.push(first);
+    if (!/['’]/.test(who)) { var alt = softStrip(first); if (alt && alt !== first && alt.length >= 2) denenen.push(alt); }
+    for (var i = 0; i < denenen.length; i++) {
+      var r = parse(N.findContacts(denenen[i]));
+      if (r.locked) return r;
+      if (!r.ok || !r.list || !r.list.length) continue;
+      var top = r.list[0].score, adlar = [], tops = [];
+      r.list.forEach(function (x) { if (x.score === top && adlar.indexOf(x.name) < 0) { adlar.push(x.name); tops.push(x); } });
+      if (tops.length >= 2 && top < 4) return { ok: false, ambig: tops.slice(0, 3) };
+      return { ok: true, name: r.list[0].name, number: r.list[0].number };
+    }
+    return { ok: false };
+  }
+  function secimPlani(r, eylem, metin) {
+    var adlar = r.ambig.map(function (x) { return x.name; });
+    var liste = adlar.length === 2 ? adlar[0] + ' ve ' + adlar[1] : adlar.slice(0, -1).join(', ') + ' ve ' + adlar[adlar.length - 1];
+    var komut = function (ad) { return eylem === 'ara' ? B_EK(ad, 'i') + ' ara' : "WhatsApp'tan " + B_EK(ad, 'e') + ' ' + (metin ? metin + ' yaz' : 'mesaj at'); };
+    return { say: 'Rehberde ' + adlar.length + ' kişi var: ' + liste + '. ' + (eylem === 'ara' ? 'Hangisini arayayım?' : 'Hangisine yazayım?'),
+             card: { type: 'list', title: 'Hangisi?', rows: r.ambig.map(function (x) { return { left: x.name, sub: x.number }; }),
+                     actions: adlar.map(function (ad) { return { label: ad, act: 'say:' + komut(ad) }; }) },
+             secim: { eylem: eylem === 'ara' ? 'ara' : 'whatsapp', adaylar: adlar, metin: metin || null } };
+  }
+
   /** Komutu kontrol eder; Aşil'in söyleyeceği cevabı ve (varsa) sonra yapılacak eylemi döner. */
   function prepare(c) {
     var r;
     switch (c.action) {
+      case 'callLog': return cagriGecmisi(c);
+      case 'callBack': return geriAra(c);
+      case 'addContact': return rehbereEkle(c);
+      case 'shareContact': return numaraPaylas(c);
       case 'call':
-        r = tryNames(function (n) { return N.findContact(n); }, c.who);
+        r = pickContact(c.who);
+        if (r.ambig) return secimPlani(r, 'ara');
         if (r.locked) return LOCKED;
         if (!r.ok) return { say: 'Baba, rehberde ' + stripSuffix(c.who) + ' diye birini bulamadım.' };
         return { say: 'Tamam baba, ' + r.name + ' aranıyor.', run: function () { N.call(r.number); },
                  card: { type: 'phone', name: r.name, sub: 'Aranıyor · ' + r.number, actions: [{ label: 'Tekrar ara', act: 'call:' + r.number }, { label: 'WhatsApp', act: 'wa:' + r.number }] } };
       case 'whatsapp':
-        r = tryNames(function (n) { return N.findContact(n); }, c.who);
+        r = pickContact(c.who);
+        if (r.ambig) return secimPlani(r, 'whatsapp', c.text);
         if (r.locked) return LOCKED;
         if (!r.ok) return { say: 'Baba, rehberde ' + stripSuffix(c.who) + ' diye birini bulamadım.' };
         return { say: 'Tamam baba, ' + r.name + ' için WhatsApp mesajını hazırlıyorum. Göndermek için sen bas.',
@@ -285,6 +378,81 @@
     return null;
   }
 
+  // ---- Çağrı geçmişi (telefonda okunur; hiçbir yere gönderilmez)
+  function gecmis(filter, limit, period, who) {
+    if (!N.callLog) return { ok: false, eski: true };
+    var r = parse(N.callLog(filter, limit, period ? period.since : 0, who || ''));
+    if (r.ok && period && period.until) r.list = r.list.filter(function (x) { return x.time < period.until; });
+    return r;
+  }
+  var IZIN_KARTI = { type: 'action', title: 'İzin', actions: [{ label: 'İzin ver', act: 'perm:callLog' }] };
+  function gecmisHatasi(r) {
+    if (r.locked) return LOCKED;
+    if (r.eski) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    if (r.izin === false) return { say: 'Arama geçmişine bakabilmem için izin vermen gerekiyor. Kayıtlar telefondan çıkmaz.', card: IZIN_KARTI };
+    return { say: 'Arama geçmişini okuyamadım.' };
+  }
+  function cagriGecmisi(c) {
+    var p = c.period, kim = c.who ? stripSuffix(c.who) : '';
+    var r = gecmis(c.filter, c.last ? 1 : 10, p, kim);
+    if (!r.ok) return gecmisHatasi(r);
+    var l = r.list, ne = c.filter === 'cevapsiz' ? 'cevapsız araman' : c.filter === 'giden' ? 'aradığın' : c.filter === 'gelen' ? 'seni arayan' : 'arama';
+    var ön = p ? p.etiket + ' ' : '';
+    if (!l.length) {
+      if (kim) return { say: (p ? p.etiket.toLocaleLowerCase('tr-TR') + ' ' : '') + 'arama geçmişinde ' + kim + ' görünmüyor.'.replace(/^./, function (x) { return x; }) };
+      return { say: (ön || '') + (c.filter === 'cevapsiz' ? 'cevapsız araman yok.' : c.filter === 'giden' ? 'kimseyi aramamışsın.' : c.filter === 'gelen' ? 'seni arayan olmamış.' : 'arama kaydı yok.') };
+    }
+    var satirlar = l.slice(0, 5).map(function (x) {
+      return { left: kimAdi(x), sub: { cevapsiz: 'Cevapsız', reddedilen: 'Reddedilen', giden: 'Giden', gelen: 'Gelen' }[x.type] || '', right: saatYaz(x.time),
+               act: x.number ? 'call:' + x.number : null };
+    });
+    var kart = { type: 'list', title: c.filter === 'cevapsiz' ? 'Cevapsız aramalar' : 'Arama geçmişi', rows: satirlar,
+                 actions: l[0].number ? [{ label: kimAdi(l[0]) + ' ara', act: 'call:' + l[0].number }] : [] };
+    if (kim) return { say: kimAdi(l[0]) + ' seni en son ' + saatYaz(l[0].time) + ' aradı' + (l[0].type === 'cevapsiz' ? ', cevapsız kalmış.' : '.'), card: kart };
+    if (c.last) return { say: 'En son ' + (c.filter === 'giden' ? kimAdi(l[0]) + ' kişisini aradın, ' : kimAdi(l[0]) + ' aradı, ') + saatYaz(l[0].time) + (l[0].type === 'cevapsiz' ? ', cevapsız.' : '.'), card: kart };
+    var adlar = l.slice(0, 3).map(function (x) { return kimAdi(x) + ' (' + saatYaz(x.time) + ')'; }).join(', ');
+    var sayi = l.length >= 10 ? '10\'dan fazla' : String(l.length);
+    if (c.filter === 'cevapsiz') return { say: (ön ? ön : '') + sayi + ' cevapsız araman var: ' + adlar + (l.length > 3 ? ' ve diğerleri.' : '.'), card: kart };
+    return { say: (ön ? ön + 'son ' : 'Son ') + (c.filter === 'giden' ? 'aradıkların: ' : c.filter === 'gelen' ? 'seni arayanlar: ' : 'aramalar: ') + adlar + (l.length > 3 ? ' ve diğerleri.' : '.'), card: kart };
+  }
+  function geriAra(c) {
+    var r = gecmis(c.filter, 1, null, '');
+    if (!r.ok) return gecmisHatasi(r);
+    var x = r.list[0];
+    if (!x || !x.number) return { say: c.filter === 'cevapsiz' ? 'Geri dönülecek cevapsız arama bulamadım.' : 'Arama geçmişinde numara bulamadım.' };
+    var ad = kimAdi(x), soz = c.filter === 'giden' ? 'En son ' + ad + ' kişisini aradın' : 'En son ' + ad + ' aradı';
+    // Kişiyi Aşil kendisi buldu → aramadan önce onay
+    return { say: soz + ' (' + saatYaz(x.time) + (x.type === 'cevapsiz' ? ', cevapsız' : '') + '). Arayayım mı?',
+             card: { type: 'phone', name: ad, sub: x.number, actions: [{ label: 'Ara', act: 'call:' + x.number }, { label: 'Vazgeç', act: 'say:Vazgeç' }] },
+             onay: { kisi: ad, run: function () { N.call(x.number); } } };
+  }
+  function rehbereEkle(c) {
+    if (!c.number) return { say: c.name ? c.name + ' için numarayı söyler misin? Örneğin "' + c.name + '\'ı 0532 123 45 67 olarak kaydet".' : 'Kimi ekleyeyim? Örneğin "Ahmet\'i 0532 123 45 67 olarak rehbere kaydet".' };
+    var ad = c.name ? c.name.replace(/['’].*$/, '').replace(/(?:^|\s)\S/g, function (x) { return x.toLocaleUpperCase('tr-TR'); }) : '';
+    if (!N.addContact) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    return { say: (ad ? ad + ' (' + c.number + ')' : c.number) + ' için rehber ekranını açıyorum. Kaydet\'e dokunman yeterli.',
+             run: function () { N.addContact(ad, c.number); },
+             card: { type: 'phone', name: ad || c.number, sub: 'Rehbere ekle · ' + c.number, actions: [] } };
+  }
+  function numaraPaylas(c) {
+    var k = pickContact(c.who);
+    if (k.locked) return LOCKED;
+    if (k.ambig) { var pl = secimPlani(k, 'ara'); pl.say = pl.say.replace('Hangisini arayayım?', 'Hangisinin numarasını göndereyim?'); pl.card.actions = []; pl.secim = null; return pl; }
+    if (!k.ok) return { say: 'Rehberde ' + stripSuffix(c.who) + ' diye birini bulamadım.' };
+    var metin = k.name + ': ' + k.number;
+    if (c.channel === 'share' || !c.to) return { say: k.name + ' numarasını paylaşmak için menüyü açıyorum.', run: function () { N.share(metin); } };
+    var t = pickContact(c.to);
+    if (t.locked) return LOCKED;
+    if (t.ambig) return { say: 'Rehberde birden çok ' + stripSuffix(c.to) + ' var: ' + t.ambig.map(function (x) { return x.name; }).join(', ') + '. Tam adını söyler misin?' };
+    if (!t.ok) return { say: 'Rehberde ' + stripSuffix(c.to) + ' diye birini bulamadım.' };
+    if (c.channel === 'sms') return { say: t.name + ' için SMS hazırlıyorum: "' + metin + '". Göndermek için sen bas.',
+      run: function () { N.openUrl('smsto:' + t.number.replace(/[^\d+]/g, '') + '?body=' + encodeURIComponent(metin)); },
+      card: { type: 'phone', name: t.name, sub: 'SMS · ' + metin, actions: [] } };
+    return { say: t.name + ' için WhatsApp mesajını hazırlıyorum: "' + metin + '". Göndermek için sen bas.',
+      run: function () { N.whatsapp(t.number, metin); },
+      card: { type: 'phone', name: t.name, sub: 'WhatsApp · ' + metin, actions: [{ label: 'WhatsApp\'ı aç', act: 'wa:' + t.number }] } };
+  }
+
   function runCommand(c) {
     switch (c.action) {
       case 'call': return AsilPhone.call(c.who);
@@ -299,6 +467,7 @@
     available: native,
     on: on,
     parseCommand: parseCommand,
+    _test: { prepare: prepare, donem: donem },
     prepare: function (c) { return native ? prepare(c) : null; },
     findContact: function (name) { return need() || tryNames(function (n) { return N.findContact(n); }, name); },
     call: function (who) { return need() || tryNames(function (n) { return N.call(n); }, who); },

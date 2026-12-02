@@ -79,6 +79,11 @@ export const DIYALOG_EGITIM = [
   [["Ahmet'i ara", { etiket: 'ara' }], ['feneri aç', { etiket: 'fener' }], ['onu ara', { etiket: 'ara', kisi: 'ahmet yılmaz' }]],
   [["Ahmet'i ara", { etiket: 'ara' }], ['bugün hava nasıl', { etiket: 'hava' }]],
   [["Ahmet'i ara", { etiket: 'ara' }], ['hayır', { etiket: 'nezaket' }]],
+  // --- Aşama 3: bağlam yokken geri / tekrar arama çağrı geçmişine gider ---
+  [['geri ara', { etiket: 'geri_ara' }]],
+  [['tekrar ara', { etiket: 'geri_ara' }]],
+  [["Burak'ı ara", { etiket: 'ara' }], ['geri ara', { etiket: 'ara', kisi: 'burak öz' }]],
+  [['cevapsız aramalarım', { etiket: 'cagri_gecmisi' }], ['cevapsız aramayı geri ara', { etiket: 'geri_ara' }]],
 ];
 
 export const DIYALOG_SINAV = [

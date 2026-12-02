@@ -62,6 +62,17 @@ class AsilBridge(private val act: AsilWebActivity) {
 
     @JavascriptInterface fun findContact(target: String?): String = lockedByName(target) ?: phone.findContact(target ?: "")
     @JavascriptInterface fun findApp(name: String?): String = phone.findApp(name ?: "")
+    // Aşil Mobile — arama ve rehber (Aşama 3). Kilitliyken rehber ve çağrı geçmişi okunmaz.
+    @JavascriptInterface fun findContacts(target: String?): String = lockedByName(target) ?: phone.findContacts(target ?: "")
+    @JavascriptInterface fun callLog(filter: String?, limit: Int, since: Long, who: String?): String =
+        if (isLocked()) JSONObject().put("ok", false).put("locked", true).put("error", "Telefon kilitli").toString()
+        else phone.callLog(filter ?: "hepsi", limit, since, who ?: "")
+    @JavascriptInterface fun addContact(name: String?, number: String?): String = phone.addContact(name ?: "", number ?: "")
+    /** Arama geçmişi iznini ister; sonuç "asil:perm" olayıyla döner: {"izin":"callLog","ok":true|false} */
+    @JavascriptInterface fun requestCallLogPermission() {
+        val p = android.Manifest.permission.READ_CALL_LOG
+        act.izinIste(arrayOf(p), Runnable { act.emit("asil:perm", JSONObject().put("izin", "callLog").put("ok", act.hasPerm(p)).toString()) })
+    }
     @JavascriptInterface fun call(target: String?): String = lockedByName(target) ?: phone.call(target ?: "")
     @JavascriptInterface fun whatsapp(target: String?, text: String?): String =
         (if (target.isNullOrBlank()) null else lockedByName(target)) ?: phone.whatsapp(target ?: "", text ?: "")

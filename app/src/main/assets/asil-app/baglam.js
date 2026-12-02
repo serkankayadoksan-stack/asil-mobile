@@ -77,6 +77,22 @@
     if (!b || Date.now() - b.zaman > SORU_OMRU) { ctx.bekleyen = null; return null; }
     var l = low(t);
     if (IPTAL.test(l)) { ctx.bekleyen = null; return { soru: 'Tamam{ A}, vazgeçtim.', iptal: true }; }
+    if (b.tur === 'secim') {
+      // "ikincisi", "ilki", "Kaya olan", "Ahmet Kaya", "sonuncusu"
+      var sira = [/\b(?:birinci|ilk|1\.?)\S*|^bir$/, /\b(?:ikinci|2\.?)\S*|^iki$/, /\b(?:üçüncü|3\.?)\S*|^üç$/];
+      var sec = null;
+      b.adaylar.forEach(function (a, i) { if (!sec && sira[i] && sira[i].test(l)) sec = a; });
+      if (!sec && /\bson(?:uncu|ki)\S*/.test(l)) sec = b.adaylar[b.adaylar.length - 1];
+      if (!sec) {
+        var kel = l.replace(/['’]\S*/g, '').split(/\s+/).filter(function (w) { return w.length >= 3 && !/^(?:olan|olanı|olanını|kişi|kişiyi|bey|hanım)$/.test(w); });
+        var es = b.adaylar.filter(function (a) { var al = low(a).split(/\s+/); return kel.some(function (w) { return al.some(function (x) { return x === w || x.indexOf(w) === 0 && w.length >= 4; }); }); });
+        var ozgun = es.filter(function (a) { var al = low(a).split(/\s+/); return kel.some(function (w) { return b.adaylar.filter(function (z) { return low(z).split(/\s+/).indexOf(w) >= 0; }).length === 1 && al.indexOf(w) >= 0; }); });
+        if (ozgun.length === 1) sec = ozgun[0]; else if (es.length === 1) sec = es[0];
+      }
+      if (!sec) { if (t.split(' ').length > 4 || KOMUT_GIBI.test(l)) { ctx.bekleyen = null; return null; } return { soru: 'Hangisini kastettiğini anlayamadım{ A}: ' + b.adaylar.join(', ') + '?' }; }
+      ctx.bekleyen = null;
+      return { metin: komut(b.eylem, sec, b.metin, b.eylem === 'whatsapp' ? 'whatsapp' : null) };
+    }
     if (b.tur === 'kanal') {
       var k = kanalOf(l) || (/^(?:wp|vatsap|whatsapp|watsap)/.test(l) ? 'whatsapp' : /^(?:mesaj|sms|normal|kısa)/.test(l) ? 'sms' : null);
       if (!k) return null;
@@ -135,7 +151,7 @@
       }
       if (yeniKisi || yeniKanal) {
         var s = ctx.son, ys = komut(yeniKanal ? 'mesaj' : s.eylem, yeniKisi ? bas(yeniKisi) : s.kisi, s.metin, yeniKanal || s.kanal);
-        if (ys) return { metin: ys, duzeltme: true };
+        if (ys) return { metin: ys, duzeltme: true, cikarim: true };
       }
     }
 
@@ -150,10 +166,12 @@
       var eylem = zamirAra ? 'ara' : zamirMesaj ? 'mesaj' : 'rehber';
       if (!kisi) {
         if (eylem === 'ara' && /^(?:tekrar|bir daha|yeniden|geri)\s/.test(l) && ctx.sonArama && guncelMi({ zaman: ctx.sonArama.zaman })) kisi = ctx.sonArama.kisi;
+        else if (eylem === 'ara' && /^geri\s/.test(l)) return { metin: 'en son arayanı geri ara' };
+        else if (eylem === 'ara' && /^(?:tekrar|bir daha|yeniden)\s/.test(l)) return { metin: 'son arananı tekrar ara' };
         else return soruSor(ctx, 'Kimi kastettiğini bilemedim{ A}. Adını söyler misin?',
           eylem === 'ara' ? { tur: 'ara' } : eylem === 'rehber' ? { tur: 'rehber' } : { tur: 'mesaj_kisi', kanal: zamirMesaj[1] ? kanalOf(zamirMesaj[1]) : null, metin: temiz(zamirMesaj[2]) || null });
       }
-      if (eylem === 'ara') return { metin: ek(kisi, 'i') + ' ara' };
+      if (eylem === 'ara') return { metin: ek(kisi, 'i') + ' ara', cikarim: true };
       if (eylem === 'rehber') return { metin: ek(kisi, 'in') + ' numarası ne' };
       var kn = zamirMesaj[1] ? kanalOf(zamirMesaj[1]) : (ctx.kanal || null), mt = temiz(zamirMesaj[2]).replace(/^mesaj\s*/, '') || null;
       if (!mt) return soruSor(ctx, ek(kisi, 'e') + ' ne yazayım{ A}?', { tur: 'mesaj_metin', kisi: kisi, kanal: kn });
@@ -228,5 +246,8 @@
     ctx.bekleyen = null;
   }
 
-  root.AsilBaglam = { once: once, ogren: ogren, ek: ek, kok: kok, _komut: komut };
+  /** Köprü "Rehberde 2 kişi var" diye sorduğunda: cevap ("ikincisi", "Kaya olan") bu seçimle tamamlanır */
+  function secimBekle(ctx, secim) { if (ctx && secim && secim.adaylar && secim.adaylar.length) ctx.bekleyen = { tur: 'secim', zaman: Date.now(), eylem: secim.eylem, adaylar: secim.adaylar.slice(), metin: secim.metin || null }; }
+
+  root.AsilBaglam = { once: once, ogren: ogren, secimBekle: secimBekle, ek: ek, kok: kok, _komut: komut };
 })(typeof window !== 'undefined' ? window : globalThis);

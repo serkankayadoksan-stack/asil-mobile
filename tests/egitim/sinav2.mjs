@@ -17,7 +17,7 @@ export const SINAV2 = {
   ses_seviyesi: ['sesi biraz yükselt', 'sesi yüzde 40 yap', 'telefonu sessize al lütfen'],
   ayar_paneli: ['bluetoothu açar mısın', 'konumu kapat', 'wifi ayarlarını aç'],
   hava: ['yarın yağmur var mı', 'Eskişehir\'de hava kaç derece', 'bugün mont lazım mı'],
-  derin_arama: ['Tolga ile konuşmalarımı getir', 'dün kimleri aradım', 'tapu fotoğraflarını bul'],
+  derin_arama: ['Tolga ile konuşmalarımı getir', ['dün kimleri aradım', 'cagri_gecmisi'], 'tapu fotoğraflarını bul'],
   hafiza: ['Tolga müşterim', 'annemin adı Hatice', 'benim hakkımda ne biliyorsun'],
   rehber: ["Tolga'nın numarası ne", "patronun telefonu", "Gizem numarasını ver"],
   hesap: ['300 çarpı 15', "5000'in yüzde 10'u", '3 dönüm kaç metrekare'],
@@ -25,3 +25,10 @@ export const SINAV2 = {
   sohbet: ['Eskişehir nerede', 'bana bir tavsiye ver', 'en iyi telefon hangisi', 'aramalar neden kesilir', 'feneri kim icat etti', 'WhatsApp nasıl çalışır',
     'kamera nasıl çalışır', 'alarm sesi nasıl değiştirilir'],
 };
+// Aşama 3 kör sınavı
+Object.assign(SINAV2, {
+  cagri_gecmisi: ['beni en son kim aradı', 'kaç tane cevapsız aramam var', 'Kemal bugün aradı mı', 'dün kimler aramış', 'son aramaları listele'],
+  geri_ara: ['son arayanı geri arar mısın', 'cevapsız aramayı ara', 'geri dönüş yapalım'],
+  rehber_ekle: ['0533 222 11 00 numarasını Boyacı olarak rehbere ekle', "Mert'i 0532 765 43 21 olarak kaydet"],
+  numara_paylas: ["Serhat'ın numarasını Gökmen'e WhatsApp'tan at", "boyacının numarasını eşime gönder"],
+});

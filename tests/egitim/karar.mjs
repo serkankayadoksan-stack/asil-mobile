@@ -40,7 +40,8 @@ export const SIMDI = new Date(2026, 10, 26, 11, 30); // 26 Kasım 2026 Perşembe
 const R = globalThis.AsilRouter, M = globalThis.AsilMotor, PH = globalThis.AsilPhone;
 const P = (t) => { try { return telefonKomutuAyristir(t, { simdi: SIMDI }); } catch { return null; } };
 
-const KOPRU = { call: 'ara', whatsapp: 'whatsapp_mesaj', route: 'rota', music: 'muzik', openApp: 'uygulama_ac' };
+const KOPRU = { call: 'ara', whatsapp: 'whatsapp_mesaj', route: 'rota', music: 'muzik', openApp: 'uygulama_ac',
+  callLog: 'cagri_gecmisi', callBack: 'geri_ara', addContact: 'rehber_ekle', shareContact: 'numara_paylas' };
 const TUR = { alias: 'takma_ad', contacts: 'rehber', 'fin-elsewhere': 'finans', quick: 'hesap', hello: 'nezaket', thanks: 'nezaket', bye: 'nezaket',
   cancel: 'nezaket', help: 'yardim', cloud: 'sohbet', private: 'ozel', fragment: 'yarim', toolong: 'uzun', empty: 'bos' };
 

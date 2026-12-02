@@ -230,6 +230,22 @@
   async function handle(text, fromVoice) {
     text = String(text || '').trim();
     if (!text || state.busy) return null;
+    // Aşil'in kendi bulduğu kişiyi aramadan önce sorduğu onay ("En son Ahmet aradı. Arayayım mı?")
+    var to = state.telOnay; state.telOnay = null;
+    if (to && Date.now() - to.at < 60000) {
+      var tl = text.toLocaleLowerCase('tr-TR').replace(/[.!?]+$/, '').trim();
+      if (/^(?:evet|ara|arayabilirsin|tamam|olur|onaylıyorum|evet ara|ara lütfen|hadi)(?:\s+(?:aşil|lütfen))?$/.test(tl)) {
+        push({ role: 'user', text: text }); var mo = { role: 'asil', text: personalize('Arıyorum{ A}.'), src: 'phone' }; push(mo); save();
+        var go = function () { try { to.run(); } catch (e) {} };
+        if (fromVoice || state.voice) return speak(mo.text).then(go);
+        setTimeout(go, 600); return null;
+      }
+      if (/^(?:hayır|yok|vazgeç|vazgeçtim|arama|iptal|dur|boş ver)(?:\s+(?:aşil|lütfen))?$/.test(tl)) {
+        push({ role: 'user', text: text }); var mn = { role: 'asil', text: personalize('Tamam{ A}, aramadım.'), src: 'phone' }; push(mn); save();
+        if (fromVoice || state.voice) speak(mn.text);
+        return null;
+      }
+    }
     state.busy = true; setSub('Düşünüyor…');
     push({ role: 'user', text: text });
     var pending = push({ role: 'asil', text: '', pending: true });
@@ -244,8 +260,10 @@
     if (b && b.metin) komutMetni = b.metin;
     try {
       if (b && b.soru) r = { text: b.soru, src: 'local' };
-      else r = await route(komutMetni);
+      else { cikarim = !!(b && b.cikarim); r = await route(komutMetni); cikarim = false; }
       if (B && !(b && b.soru)) B.ogren(komutMetni, r, state.baglam);
+      if (B && r.secim) B.secimBekle(state.baglam, r.secim);   // "Rehberde 2 kişi var" → cevap seçimle tamamlanır
+      if (r.onay) { state.telOnay = { run: r.onay.run, at: Date.now() }; r.run = null; }
     }
     catch (e) { console.error(e); r = { text: 'Bir şeyler ters gitti{ A}. Tekrar dener misin?', src: 'local' }; }
     finally { live = null; }
@@ -399,6 +417,7 @@
     iptalEt: function () {}
   };
 
+  var cikarim = false;   // bu komuttaki kişi bağlamdan çıkarıldı mı (onay gerekir)
   async function route(text, skipPhone) {
     var locked = isLocked();
     var M = window.AsilMotor, mu = M ? M.ustlenir(text) : null;
@@ -412,7 +431,10 @@
     switch (k.kind) {
       case 'phone': {
         var plan = P.prepare && P.prepare(k.cmd);
-        if (plan) return { text: plan.say, src: 'phone', run: plan.run, card: plan.card };
+        // Kişiyi Aşil bağlamdan çıkardıysa ("onu ara", "hayır X'i") aramadan önce sorar
+        if (plan && cikarim && k.cmd.action === 'call' && plan.run && plan.card && plan.card.name)
+          return { text: plan.card.name + ' aransın mı{ A}?', src: 'phone', card: { type: 'phone', name: plan.card.name, sub: plan.card.sub ? plan.card.sub.replace(/^Aranıyor · /, '') : '', actions: [{ label: 'Ara', act: 'say:Evet' }, { label: 'Vazgeç', act: 'say:Vazgeç' }] }, onay: { run: plan.run } };
+        if (plan) return { text: plan.say, src: 'phone', run: plan.run, card: plan.card, secim: plan.secim, onay: plan.onay };
         return route(text, true); // ör. böyle bir uygulama yok → normal akış
       }
       case 'contacts': {
@@ -849,6 +871,7 @@
     if (k === 'wa' && native) return N.whatsapp(v, '');
     if (k === 'copy') return copy(v);
     if (k === 'unlock') { if (native && N.unlock) N.unlock(); return; }
+    if (k === 'perm' && v === 'callLog') { if (native && N.requestCallLogPermission) N.requestCallLogPermission(); return; }
     if (k === 'allowCloud') {
       try { localStorage.setItem('asil.chat.cloud', '1'); } catch (e) {}
       toast('İzin verildi');
@@ -1089,6 +1112,7 @@
   P.on('asil:wake', function () { ready.then(function () { applyLock(); voiceMode(); }); });
   P.on('asil:assist', function () { ready.then(function () { applyLock(); voiceMode(); }); });
   P.on('asil:unlocked', function () { applyLock(); toast('Kilit açıldı'); });
+  P.on('asil:perm', function (d) { try { d = typeof d === 'string' ? JSON.parse(d) : d; } catch (e) {} if (d && d.izin === 'callLog') toast(d.ok ? 'İzin verildi; tekrar sorabilirsin' : 'İzin verilmedi'); });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) applyLock();
     else if (!state.voice && window.AsilM1) window.AsilM1.close();
