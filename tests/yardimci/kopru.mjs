@@ -12,7 +12,7 @@ const GECMIS = [
   { name: 'Zeynep', number: '05301234567', time: SIMDI - 26 * 3600e3, type: 'cevapsiz', duration: 0 },
 ];
 const norm = (s) => s.toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[c]);
-export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null, okunmamis = null, sms = null, smsIzin = true } = {}) {
+export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null, okunmamis = null, sms = null, smsIzin = true, cevapOk = true, cevaplanabilir = [] } = {}) {
   const yapilan = [];
   const N = {
     isNative: () => true, listen() {}, stopListening() {}, speak() {}, pauseWake() {},
@@ -49,6 +49,10 @@ export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null
       const l = (sms || []).filter((x) => x.zaman > since && (!who || norm(x.kisi).includes(norm(who))) && (!unread || x.okunmamis)).sort((a, b) => b.zaman - a.zaman).slice(0, limit);
       return JSON.stringify({ ok: true, list: l });
     },
+    isLocked: () => kilit,
+    replyMessage(p) { const o = JSON.parse(p); yapilan.push(['reply', o.sohbet, o.metin, o.kanal, o.anahtar]); return JSON.stringify(cevapOk ? { ok: true } : { ok: false, neden: 'bildirim_yok' }); },
+    canReply: (k, s) => cevaplanabilir.includes(s),
+    markRead(p) { const o = JSON.parse(p); yapilan.push(['markRead', o.sohbet]); return '{"ok":true}'; },
     call: (n) => { yapilan.push(['call', n]); return '{"ok":true}'; },
     whatsapp: (n, t) => { yapilan.push(['whatsapp', n, t]); return '{"ok":true}'; },
     addContact: (a, n) => { yapilan.push(['addContact', a, n]); return '{"ok":true}'; },

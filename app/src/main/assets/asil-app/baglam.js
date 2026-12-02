@@ -103,6 +103,7 @@
     if (b.tur === 'ara') { ctx.bekleyen = null; return { metin: ek(kok(t), 'i') + ' ara' }; }
     if (b.tur === 'rehber') { ctx.bekleyen = null; return { metin: ek(kok(t), 'in') + ' numarası ne' }; }
     if (b.tur === 'rota') { ctx.bekleyen = null; return { metin: temiz(t) + ' rota ayarla' }; }
+    if (b.tur === 'cevap_metin') { ctx.bekleyen = null; return { metin: 'cevap ver: ' + temiz(t).replace(/\s+(?:yaz|de)$/i, '') }; }
     if (b.tur === 'mesaj_kisi') {
       var kisi = kok(t);
       if (b.metin) { ctx.bekleyen = null; return { metin: mesajKomutu(b.kanal || 'whatsapp', kisi, b.metin) }; }
@@ -161,6 +162,15 @@
     var zamirNo = /^(?:onun\s+)?(?:numarası|telefon numarası|telefonu)(?:\s+(?:ne|nedir|kaç|neydi))?$/.test(l) && /^onun|numarası (ne|nedir|neydi)$|^numarası$/.test(l);
     var ayni = l.match(/^(?:aynısını|aynı mesajı|bunu|onu|bu mesajı)\s+(.+?)\s+(?:de|da)\s+(?:gönder|yaz|at|ilet)$/);
     var tekrarEt = /^(?:tekrar et|tekrarla|bir daha yap|aynısını yap|son komutu tekrarla)$/.test(l);
+
+    // Az önce okunan mesaja cevap ("ona tamam yaz", "geliyorum de"): bildirimden doğrudan, onaylı (köprü)
+    var sm = ctx.sonMesaj && Date.now() - ctx.sonMesaj.zaman < 15 * 60000 && ctx.kisi === ctx.sonMesaj.kisi ? ctx.sonMesaj : null;
+    if (sm && zamirMesaj && !zamirMesaj[1]) {
+      var cm = temiz(zamirMesaj[2]).replace(/^mesaj\s*/, '');
+      if (!cm) return soruSor(ctx, (sm.grup ? sm.kisi + ' grubuna' : ek(sm.kisi, 'e')) + ' ne yazayım{ A}?', { tur: 'cevap_metin' });
+      return { metin: 'cevap ver: ' + cm };
+    }
+    if (sm && (m = t.match(/^(.{1,80}?)\s+de$/i)) && !KOMUT_GIBI.test(low(m[1])) && !/^(?:sen|bana|ona|o|ben|bu|şu)$/i.test(m[1])) return { metin: 'cevap ver: ' + temiz(m[1]) };
 
     if (zamirAra || zamirMesaj || zamirNo) {
       var eylem = zamirAra ? 'ara' : zamirMesaj ? 'mesaj' : 'rehber';
@@ -247,6 +257,8 @@
   }
 
   /** Köprü "Rehberde 2 kişi var" diye sorduğunda: cevap ("ikincisi", "Kaya olan") bu seçimle tamamlanır */
+  /** Köprü bir şey sorduğunda (ör. "Ahmet'e ne yazayım?") cevabı bekle */
+  function bekle(ctx, b) { if (ctx && b && b.tur) ctx.bekleyen = Object.assign({ zaman: Date.now() }, b); }
   function secimBekle(ctx, secim) { if (ctx && secim && secim.adaylar && secim.adaylar.length) ctx.bekleyen = { tur: 'secim', zaman: Date.now(), eylem: secim.eylem, adaylar: secim.adaylar.slice(), metin: secim.metin || null }; }
 
   /** Okunan mesajdan bağlam: "ona tamam yaz", "cevap ver" bu sohbete gider (kanal ve bildirim anahtarıyla) */
@@ -258,5 +270,5 @@
     ctx.bekleyen = null;
   }
 
-  root.AsilBaglam = { once: once, ogren: ogren, secimBekle: secimBekle, mesajBaglami: mesajBaglami, ek: ek, kok: kok, _komut: komut };
+  root.AsilBaglam = { once: once, ogren: ogren, secimBekle: secimBekle, bekle: bekle, mesajBaglami: mesajBaglami, ek: ek, kok: kok, _komut: komut };
 })(typeof window !== 'undefined' ? window : globalThis);

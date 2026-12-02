@@ -235,6 +235,17 @@
     return '';
   }
   var KANAL_EKI = /\s*(?:whats ?app|vatsap|wp|sms|kısa mesaj|telegram|instagram|messenger)\S*(?:\s+(?:ile|üzerinden|olarak))?\s*/g;
+  // Aşama 4.2 — cevaplama: "cevap ver: tamam", "tamam diye cevap ver", "Ahmet'e cevap yaz: geliyorum", "okundu olarak işaretle"
+  function cevapKomutu(t) {
+    var m;
+    if (/^(?:hepsini |bunu |mesajı |mesajları )?okundu(?:\s+olarak)?\s+(?:işaretle|işaretler misin|yap|yapar mısın)$/.test(t)) return { action: 'markRead' };
+    if ((m = t.match(/^(?:(\S+(?:\s+\S+)?)['’](?:y?[ae])\s+)?(.+?)\s+(?:diye|olarak)\s+(?:cevap\s+(?:ver|yaz|gönder)|yanıt\s+ver|cevapla|yanıtla)$/)))
+      return { action: 'replyMessage', who: m[1] ? m[1].replace(/['’]$/, '') : null, text: m[2] };
+    if ((m = t.match(/^(?:(\S+(?:\s+\S+)?)['’]?(?:y?[ae])\s+)?(?:cevap\s+(?:ver|yaz|gönder|at)|yanıt\s+(?:ver|yaz|gönder)|cevapla|yanıtla)(?:\s*[:,]\s*|\s+)?(.*)$/)) && !/^(?:nasıl|ne)\b/.test(t))
+      return { action: 'replyMessage', who: m[1] ? m[1].replace(/['’]$/, '') : null, text: (m[2] || '').replace(/^(?:olarak|şunu|şöyle)\s+/, '').trim() || null };
+    return null;
+  }
+
   function mesajOkuKomutu(t) {
     var m, kanal = kanalBul(t), d = donem(t), g = t.replace(KANAL_EKI, ' ').replace(/\s+/g, ' ').trim();
     var oku = { action: 'readMessages', kanal: kanal, period: d };
@@ -309,7 +320,7 @@
       .replace(/[.!?]+$/, '').replace(/\s+lütfen$/, '').replace(/\s+/g, ' ').trim();
     var m;
     if (NOT_CMD.test(t) || MULTI.test(t)) return null;
-    var rc = mesajOkuKomutu(t) || rehberKomutu(t);
+    var rc = cevapKomutu(t) || mesajOkuKomutu(t) || rehberKomutu(t);
     if (rc) return rc;
     if (/whats ?app|vatsap|watsap/.test(t)) {
       var w = t.replace(/(whats ?app|vatsap|watsap)(['’]?(tan|dan|ta|da))?/g, ' ').replace(/\s+/g, ' ').trim();
@@ -384,7 +395,9 @@
   function prepare(c) {
     var r;
     switch (c.action) {
-      case 'readMessages': return mesajOku(c);
+      case 'readMessages': { var po = mesajOku(c); if (po.baglam) sonOkunan = Object.assign({ zaman: Date.now() }, po.baglam); return po; }
+      case 'replyMessage': return mesajaCevap(c);
+      case 'markRead': return okunduYap();
       case 'callLog': return cagriGecmisi(c);
       case 'callBack': return geriAra(c);
       case 'addContact': return rehbereEkle(c);
@@ -399,6 +412,11 @@
       case 'whatsapp':
         r = pickContact(c.who);
         if (r.ambig) return secimPlani(r, 'whatsapp', c.text);
+        if (r.ok && c.text && N.canReply && N.canReply('whatsapp', r.name)) {
+          var pd = gonderPlani({ kisi: r.name, kanal: 'whatsapp', anahtar: null, grup: false }, c.text);
+          pd.say = pd.say.replace(/ yazayım mı\?$/, ' göndereyim mi? WhatsApp\'ı açmadan gönderebilirim.');
+          return pd;
+        }
         if (r.locked) return LOCKED;
         if (!r.ok) return { say: 'Baba, rehberde ' + stripSuffix(c.who) + ' diye birini bulamadım.' };
         return { say: 'Tamam baba, ' + r.name + ' için WhatsApp mesajını hazırlıyorum. Göndermek için sen bas.',
@@ -553,6 +571,60 @@
              card: kartListe(gun, 'Gelen mesajlar'), dis: true, baglam: baglamOf(gun[0]) };
   }
   function low(s) { return String(s || '').toLocaleLowerCase('tr-TR'); }
+
+  // ---- Cevaplama (Aşama 4.2): her gönderim onaylıdır; mümkünse bildirimden doğrudan, değilse uygulama yazılı açılır
+  var sonOkunan = null, CEVAP_OMRU = 15 * 60000;
+  function cevapHedefi(who) {
+    if (!who) return sonOkunan && Date.now() - sonOkunan.zaman < CEVAP_OMRU ? sonOkunan : null;
+    var kim = stripSuffix(who), al = aliasOf(kim); if (al) kim = al;
+    var u = arsiv({ okunmamis: true });
+    var es = u && u.ok ? (u.list || []).filter(function (x) { return low((x.kisi || '') + ' ' + (x.sohbet || '')).indexOf(low(kim)) >= 0; }) : [];
+    if (es.length) return baglamOf(es[0]);
+    var a = arsiv({ kisi: kim, limit: 1 });
+    if (a && a.ok && a.list && a.list.length) return baglamOf(a.list[0]);
+    var sk = smsKutusu(1, 0, kim, '', false);
+    if (sk && sk.ok && sk.list && sk.list.length) return baglamOf(sk.list[0]);
+    return { kisi: bas1(kim), kanal: null, anahtar: null, grup: false, numara: null, bilinmiyor: true };
+  }
+  function gonderPlani(h, metin) {
+    var kanalAdi = KANAL_ADI[h.kanal] || '';
+    var ad = h.grup ? h.kisi + ' grubuna' : B_EK(h.kisi, 'e');
+    return {
+      say: ad + ({ whatsapp: " WhatsApp'tan", sms: ' SMS ile', telegram: " Telegram'dan", instagram: " Instagram'dan", messenger: " Messenger'dan" }[h.kanal] || '') + ' «' + metin + '» yazayım mı?',
+      card: { type: 'phone', name: h.grup ? h.kisi + ' (grup)' : h.kisi, sub: (kanalAdi ? kanalAdi + ' · ' : '') + '«' + metin + '»', actions: [{ label: 'Gönder', act: 'say:Evet' }, { label: 'Vazgeç', act: 'say:Vazgeç' }] },
+      onay: { soz: 'Gönderiyorum{ A}.', kisi: h.kisi, run: function () { return gonder(h, metin); } },
+    };
+  }
+  /** Onaydan sonra çalışır. {say} döner: sohbet ekranı bunu gösterir. */
+  function gonder(h, metin) {
+    var r = N.replyMessage ? parse(N.replyMessage(JSON.stringify({ anahtar: h.anahtar || '', kanal: h.kanal || '', sohbet: h.kisi, metin: metin }))) : { ok: false };
+    if (r.ok) return { say: 'Gönderdim{ A}.' };
+    if (r.locked) return { say: 'Göndermek için önce telefonun kilidini açman gerekiyor{ A}.' };
+    // Doğrudan olmadı (bildirim kapanmış / süresi dolmuş): uygulamayı mesaj yazılı aç, gönder'e kullanıcı basar
+    if (h.kanal === 'sms' && h.numara) { N.openUrl('smsto:' + String(h.numara).replace(/[^\d+]/g, '') + '?body=' + encodeURIComponent(metin)); return { say: 'Bildirim kapandığı için doğrudan gönderemedim; SMS\'i yazılı açtım, göndere sen bas{ A}.' }; }
+    if (h.grup || !h.kisi) { N.whatsapp('', metin); return { say: 'Bildirim kapandığı için doğrudan gönderemedim. WhatsApp\'ı mesaj yazılı açtım; sohbeti seçip göndere sen bas{ A}.' }; }
+    var w = parse(N.whatsapp(h.kisi, metin));
+    if (w.ok) return { say: 'Bildirim kapandığı için doğrudan gönderemedim; WhatsApp\'ı mesaj yazılı açtım, göndere sen bas{ A}.' };
+    N.whatsapp('', metin);
+    return { say: h.kisi + ' rehberde yok; WhatsApp\'ı mesaj yazılı açtım, sohbeti seçip göndere sen bas{ A}.' };
+  }
+  function mesajaCevap(c) {
+    if (N.isLocked && N.isLocked()) return LOCKED;
+    var h = cevapHedefi(c.who);
+    if (!h) return { say: 'Kime cevap vereyim? Önce "son gelen mesajı oku" diyebilirsin.' };
+    if (h.bilinmiyor && !c.text) return { say: B_EK(h.kisi, 'e') + ' ne yazayım?', bekle: { tur: 'cevap_metin' }, baglam: h };
+    if (!c.text) return { say: (h.grup ? h.kisi + ' grubuna' : B_EK(h.kisi, 'e')) + ' ne yazayım?', bekle: { tur: 'cevap_metin' }, baglam: h };
+    if (h.bilinmiyor) h.kanal = 'whatsapp';
+    sonOkunan = Object.assign({ zaman: Date.now() }, h);
+    return gonderPlani(h, c.text.replace(/^["'«]|["'»]$/g, ''));
+  }
+  function okunduYap() {
+    var h = sonOkunan && Date.now() - sonOkunan.zaman < CEVAP_OMRU ? sonOkunan : null;
+    if (!h) return { say: 'Hangi sohbeti okundu yapayım? Önce mesajı okuyayım.' };
+    if (!N.markRead) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    var r = parse(N.markRead(JSON.stringify({ anahtar: h.anahtar || '', kanal: h.kanal || '', sohbet: h.kisi })));
+    return { say: r.ok ? h.kisi + ' sohbetini okundu olarak işaretledim.' : 'Bu uygulama bildirimden okundu işaretlemeye izin vermiyor.' };
+  }
 
   // ---- Çağrı geçmişi (telefonda okunur; hiçbir yere gönderilmez)
   function gecmis(filter, limit, period, who) {

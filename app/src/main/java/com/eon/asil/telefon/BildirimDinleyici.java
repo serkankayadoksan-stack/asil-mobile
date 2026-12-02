@@ -1,7 +1,10 @@
 package com.eon.asil.telefon;
 
 import android.app.Notification;
+import android.app.PendingIntent;
+import android.app.RemoteInput;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.service.notification.NotificationListenerService;
@@ -13,7 +16,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * İSTEĞE BAĞLI bildirim dinleyicisi (Aşil Mobile — mesajlaşma).
@@ -41,6 +46,104 @@ public class BildirimDinleyici extends NotificationListenerService {
     }
 
     private static volatile BildirimDinleyici aktif;
+
+    /** Aşama 4.2: sohbet başına son "yanıtla" eylemi (bildirim kapansa da bir süre kullanılabilir). Yalnız bellekte. */
+    private static final class Cevap { final Notification.Action eylem; final Notification.Action okundu; final long zaman;
+        Cevap(Notification.Action e, Notification.Action o, long z) { eylem = e; okundu = o; zaman = z; } }
+    private static final Map<String, Cevap> CEVAPLAR = new ConcurrentHashMap<>();
+    private static final long CEVAP_OMRU = 6L * 60 * 60 * 1000;   // 6 saat
+
+    static String katla(String s) {
+        return s == null ? "" : s.toLowerCase(new Locale("tr", "TR")).replace('ş', 's').replace('ı', 'i').replace('ğ', 'g')
+            .replace('ü', 'u').replace('ö', 'o').replace('ç', 'c').replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").trim();
+    }
+    private static String anahtar(String kanal, String sohbet) { return kanal + "|" + katla(sohbet); }
+
+    /** Bildirimdeki yanıtla (RemoteInput) ve okundu eylemlerini bulur; WearableExtender eylemleri de denenir. */
+    private static Notification.Action[] eylemler(Notification n) {
+        Notification.Action yanit = null, okundu = null;
+        java.util.List<Notification.Action> l = new java.util.ArrayList<>();
+        if (n.actions != null) java.util.Collections.addAll(l, n.actions);
+        try { l.addAll(new Notification.WearableExtender(n).getActions()); } catch (Exception ignored) { }
+        for (Notification.Action a : l) {
+            if (a == null) continue;
+            int sem = android.os.Build.VERSION.SDK_INT >= 28 ? a.getSemanticAction() : 0;
+            String ad = a.title == null ? "" : katla(a.title.toString());
+            RemoteInput[] ri = a.getRemoteInputs();
+            if (ri != null && ri.length > 0 && (yanit == null || sem == Notification.Action.SEMANTIC_ACTION_REPLY)) yanit = a;
+            else if ((ri == null || ri.length == 0) && okundu == null && (sem == 2 /* MARK_AS_READ */ || ad.contains("okundu") || ad.contains("mark as read") || ad.equals("read"))) okundu = a;
+        }
+        return new Notification.Action[] { yanit, okundu };
+    }
+
+    private static void eylemSakla(StatusBarNotification sbn) {
+        String kanal = KANAL.get(sbn.getPackageName());
+        Notification n = sbn.getNotification();
+        if (kanal == null || n == null || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0 || n.extras == null) return;
+        Notification.Action[] e = eylemler(n);
+        if (e[0] == null) return;
+        CharSequence sb = n.extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE);
+        if (sb == null) sb = n.extras.getCharSequence(Notification.EXTRA_TITLE);
+        String sohbet = temizBaslik(sb);
+        if (sohbet == null) return;
+        Cevap c = new Cevap(e[0], e[1], System.currentTimeMillis());
+        CEVAPLAR.put(anahtar(kanal, sohbet), c);
+        CEVAPLAR.put("#" + sbn.getKey(), c);
+    }
+
+    private static Cevap bul(String bildirimAnahtari, String kanal, String sohbet) {
+        long simdi = System.currentTimeMillis();
+        CEVAPLAR.entrySet().removeIf(x -> simdi - x.getValue().zaman > CEVAP_OMRU);
+        if (bildirimAnahtari != null && !bildirimAnahtari.isEmpty()) { Cevap c = CEVAPLAR.get("#" + bildirimAnahtari); if (c != null) return c; }
+        if (sohbet == null || sohbet.isEmpty()) return null;
+        String k = katla(sohbet);
+        if (kanal != null && !kanal.isEmpty()) { Cevap c = CEVAPLAR.get(kanal + "|" + k); if (c != null) return c; }
+        // Kanal bilinmiyorsa ya da ad kısmen söylendiyse ("Ahmet" → "Ahmet Yılmaz"): tek eşleşme varsa o
+        Cevap tek = null; int adet = 0;
+        for (Map.Entry<String, Cevap> x : CEVAPLAR.entrySet()) {
+            if (x.getKey().startsWith("#")) continue;
+            String[] p = x.getKey().split("\\|", 2);
+            if (kanal != null && !kanal.isEmpty() && !kanal.equals(p[0])) continue;
+            if (p[1].equals(k) || p[1].startsWith(k + " ") || (" " + p[1] + " ").contains(" " + k + " ")) { tek = x.getValue(); adet++; }
+        }
+        return adet == 1 ? tek : null;
+    }
+
+    /** Bu sohbete bildirimden doğrudan cevap verilebilir mi? */
+    public static boolean cevaplanabilir(String kanal, String sohbet) { return bul(null, kanal, sohbet) != null; }
+
+    /** Bildirimin "yanıtla" alanını doldurup gönderir (uygulama açılmaz). {ok, neden} */
+    public static JSONObject cevapla(Context ctx, String bildirimAnahtari, String kanal, String sohbet, String metin) {
+        JSONObject o = new JSONObject();
+        try {
+            Cevap c = bul(bildirimAnahtari, kanal, sohbet);
+            if (c == null) return o.put("ok", false).put("neden", "bildirim_yok");
+            RemoteInput[] ri = c.eylem.getRemoteInputs();
+            Intent i = new Intent();
+            Bundle b = new Bundle();
+            for (RemoteInput r : ri) b.putCharSequence(r.getResultKey(), metin);
+            RemoteInput.addResultsToIntent(ri, i, b);
+            c.eylem.actionIntent.send(ctx, 0, i);
+            return o.put("ok", true);
+        } catch (PendingIntent.CanceledException e) {
+            try { return o.put("ok", false).put("neden", "suresi_doldu"); } catch (Exception x) { return o; }
+        } catch (Exception e) {
+            try { return o.put("ok", false).put("neden", "hata"); } catch (Exception x) { return o; }
+        }
+    }
+
+    /** Sohbeti okundu olarak işaretler (uygulama bu eylemi sunuyorsa). */
+    public static JSONObject okunduYap(Context ctx, String bildirimAnahtari, String kanal, String sohbet) {
+        JSONObject o = new JSONObject();
+        try {
+            Cevap c = bul(bildirimAnahtari, kanal, sohbet);
+            if (c == null || c.okundu == null) return o.put("ok", false).put("neden", "eylem_yok");
+            c.okundu.actionIntent.send(ctx, 0, new Intent());
+            return o.put("ok", true);
+        } catch (Exception e) {
+            try { return o.put("ok", false).put("neden", "hata"); } catch (Exception x) { return o; }
+        }
+    }
 
     public static boolean erisimVarMi(Context c) {
         return NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.getPackageName());
@@ -113,6 +216,7 @@ public class BildirimDinleyici extends NotificationListenerService {
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
+        try { eylemSakla(sbn); } catch (Exception ignored) { }
         JSONArray l = coz(sbn, true);
         for (int i = 0; i < l.length(); i++) {
             JSONObject o = l.optJSONObject(i);
@@ -136,6 +240,8 @@ public class BildirimDinleyici extends NotificationListenerService {
                 if (son == null || sistemMesaji(son.optString("metin"))) continue;
                 son.put("adet", l.length());
                 son.put("anahtar", sbn.getKey());
+                try { eylemSakla(sbn); } catch (Exception ignored) { }
+                son.put("cevaplanabilir", bul(sbn.getKey(), null, null) != null);
                 out.put(son);
             }
         } catch (Exception ignored) { }

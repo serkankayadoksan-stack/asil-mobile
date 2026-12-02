@@ -37,3 +37,8 @@ Object.assign(SINAV2, {
   mesaj_oku: ['son mesaj kimden geldi', 'okunmamış mesajım var mı', 'abim ne yazmış', "Kemal'in son mesajını okur musun", 'apartman grubunda neler yazılmış',
     'güvenlik kodu geldi mi', 'diğerlerini de oku', "Instagram'da yeni mesaj var mı", 'kargodan mesaj var mı', 'bu hafta gelen mesajları özetle'],
 });
+// Aşama 4.2 kör sınavı
+Object.assign(SINAV2, {
+  mesaj_cevap: ['cevap yaz: birazdan arıyorum', "Selin'e cevap ver: evet", 'tamamdır diye yanıtla', 'cevapla: yarın konuşuruz'],
+  okundu: ['okundu olarak işaretler misin'],
+});

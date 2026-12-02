@@ -73,5 +73,5 @@ test('okuduktan sonra "ona tamam yaz" o sohbete gider', () => {
   const { hazirla, ctx } = k(); const B = ctx.AsilBaglam;
   const c = {};
   B.mesajBaglami(c, hazirla('Ahmet ne yazmış').baglam);
-  assert.equal(B.once('ona tamam yaz', c).metin, "WhatsApp'tan Ahmet Yılmaz'a tamam yaz");
+  assert.equal(B.once('ona tamam yaz', c).metin, 'cevap ver: tamam');   // 4.2: okunan mesaja cevap (bildirimden, onaylı)
 });

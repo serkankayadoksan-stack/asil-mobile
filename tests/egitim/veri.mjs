@@ -374,4 +374,17 @@ export const VERI = {
     sinav: ['en son gelen mesajı okur musun', 'okunmamışlar neler', 'babam ne yazmış', "Burak'tan gelen mesajı oku", 'WhatsApp mesajlarımı oku',
       'site grubunda ne yazılmış', 'onay kodu geldi mi', 'kalanları oku', 'Selin bir şey yazdı mı', 'dün gelen mesajları oku'],
   },
+
+  // ---------------- Aşama 4.2: cevaplama ----------------
+  mesaj_cevap: {
+    egitim: ['cevap ver: tamam', 'cevap ver', 'cevapla', 'yanıtla', 'cevap yaz: geliyorum', 'cevap yaz akşam görüşürüz', 'tamam diye cevap ver', 'geliyorum diye cevapla',
+      'olur diye yanıtla', "Ahmet'e cevap ver: tamam", "Ahmet'e cevap yaz: geliyorum", "Ahmet'e tamam diye cevap ver", 
+      'yanıtla 5 dakikaya oradayım', 'cevap gönder: teşekkürler', "Serhat'a cevap ver", "Ahmet Yılmaz'a cevap yaz: olur", 'cevap ver yoldayım', 'yanıt yaz: tamamdır',
+      'hemen geliyorum diye cevap ver'],
+    sinav: ['cevap yaz: on dakikaya oradayım', "Zeynep'e cevap ver: tamam canım", 'teşekkür ederim diye yanıtla', 'yanıt ver', "Kemal'e olur diye cevap ver"],
+  },
+  okundu: {
+    egitim: ['okundu olarak işaretle', 'okundu yap', 'mesajı okundu yap', 'hepsini okundu olarak işaretle', 'bunu okundu işaretle'],
+    sinav: ['mesajları okundu yap', 'okundu işaretle'],
+  },
 };

@@ -86,6 +86,20 @@ class AsilBridge(private val act: AsilWebActivity) {
     @JavascriptInterface fun smsInbox(limit: Int, since: Long, who: String?, query: String?, unread: Boolean): String =
         if (isLocked()) JSONObject().put("ok", false).put("locked", true).put("error", "Telefon kilitli").toString()
         else phone.smsInbox(limit, since, who ?: "", query ?: "", unread)
+    /** Aşama 4.2: bildirimden doğrudan cevap (uygulama açılmaz). p: {"anahtar","kanal","sohbet","metin"}. Kilitliyken gönderilmez. */
+    @JavascriptInterface fun replyMessage(p: String?): String {
+        if (isLocked()) return JSONObject().put("ok", false).put("locked", true).put("error", "Telefon kilitli").toString()
+        val o = try { JSONObject(p ?: "{}") } catch (e: Exception) { JSONObject() }
+        val metin = o.optString("metin", "").trim()
+        if (metin.isEmpty()) return JSONObject().put("ok", false).put("neden", "metin_yok").toString()
+        return com.eon.asil.telefon.BildirimDinleyici.cevapla(act, o.optString("anahtar", ""), o.optString("kanal", ""), o.optString("sohbet", ""), metin).toString()
+    }
+    @JavascriptInterface fun canReply(kanal: String?, sohbet: String?): Boolean =
+        com.eon.asil.telefon.BildirimDinleyici.cevaplanabilir(kanal ?: "", sohbet ?: "")
+    @JavascriptInterface fun markRead(p: String?): String {
+        val o = try { JSONObject(p ?: "{}") } catch (e: Exception) { JSONObject() }
+        return com.eon.asil.telefon.BildirimDinleyici.okunduYap(act, o.optString("anahtar", ""), o.optString("kanal", ""), o.optString("sohbet", "")).toString()
+    }
     @JavascriptInterface fun openNotificationAccess() {
         act.runOnUiThread { try { act.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: Exception) { } }
     }
