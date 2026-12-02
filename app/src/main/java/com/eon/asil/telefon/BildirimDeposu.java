@@ -21,7 +21,7 @@ import java.util.Locale;
  * Mesaj bildirim arşivi (WhatsApp, SMS, Telegram, Instagram, Messenger): uygulamanın özel klasöründe JSON satırları,
  * en fazla 3000 mesaj. Eski kayıtlarda "kanal" yoktur → WhatsApp sayılır.
  */
-final class BildirimDeposu {
+public final class BildirimDeposu {
     private static final String DOSYA = "asil_whatsapp_bildirimleri.jsonl";
     private static final int AZAMI = 3000;
     private static final Object KILIT = new Object();
@@ -100,7 +100,7 @@ final class BildirimDeposu {
      * Okuma sorgusu (yeniden eskiye). kanal: "" = hepsi; kisi: gönderen veya sohbet adı içinde; sorgu: metin içinde;
      * since: bu zamandan sonra (0 = sınırsız).
      */
-    static JSONArray mesajlar(Context c, String kanal, String kisi, String sorgu, long since, int limit) {
+    public static JSONArray mesajlar(Context c, String kanal, String kisi, String sorgu, long since, int limit) {
         JSONArray sonuc = new JSONArray();
         synchronized (KILIT) {
             try {

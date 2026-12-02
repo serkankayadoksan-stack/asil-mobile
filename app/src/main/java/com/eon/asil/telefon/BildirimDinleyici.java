@@ -42,7 +42,7 @@ public class BildirimDinleyici extends NotificationListenerService {
 
     private static volatile BildirimDinleyici aktif;
 
-    static boolean erisimVarMi(Context c) {
+    public static boolean erisimVarMi(Context c) {
         return NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.getPackageName());
     }
 
@@ -122,7 +122,7 @@ public class BildirimDinleyici extends NotificationListenerService {
     }
 
     /** Okunmamış: panelde duran mesaj bildirimleri (sohbet başına son mesaj + adet). Dinleyici bağlı değilse null. */
-    static JSONArray okunmamislar() {
+    public static JSONArray okunmamislar() {
         BildirimDinleyici d = aktif;
         if (d == null) return null;
         JSONArray out = new JSONArray();
