@@ -224,7 +224,10 @@
     if (NOT_CMD.test(t) || MULTI.test(t)) return null;
     if (/whats ?app|vatsap|watsap/.test(t)) {
       var w = t.replace(/(whats ?app|vatsap|watsap)(['’]?(tan|dan|ta|da))?/g, ' ').replace(/\s+/g, ' ').trim();
-      m = w.match(/^(.+?)['’]?(?:y?[ae])\s+(.+?)\s+(?:diye\s+)?(?:yaz|gönder|mesaj at|mesaj gönder|at)$/);
+      // Önce kesme işaretli ad ("Ayşe Tan'a …"): iki kelimelik adlar bölünmesin; yoksa ilk kelimenin eki
+      m = w.match(/^(.+?)['’](?:y?[ae])\s+(.+?)\s+(?:diye\s+)?(?:yaz|gönder|mesaj at|mesaj gönder|at)$/) ||
+          w.match(/^(\S+?)(?:y?[ae])\s+(.+?)\s+(?:diye\s+)?(?:yaz|gönder|mesaj at|mesaj gönder|at)$/) ||
+          w.match(/^(.+?)['’]?(?:y?[ae])\s+(.+?)\s+(?:diye\s+)?(?:yaz|gönder|mesaj at|mesaj gönder|at)$/);
       if (m) return { action: 'whatsapp', who: m[1], text: m[2] };
       m = w.match(/^(.+?)['’]?(?:y?[ae])\s+(?:mesaj\s+)?(?:yaz|at|gönder)$/);
       if (m) return { action: 'whatsapp', who: m[1], text: '' };

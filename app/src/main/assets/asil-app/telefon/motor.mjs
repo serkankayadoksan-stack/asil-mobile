@@ -188,6 +188,8 @@ globalThis.AsilMotor = {
   ustlenir,
   bekliyor,
   isle: (metin) => asil.isle(metin),
+  /** Telefon komutunu yalnız çözer (bağlam öğrenmek için; hiçbir şey yapmaz) */
+  ayristir: (metin) => tip(metin),
   onayla: (id, kabul) => asil.onayla(id, kabul),
   iptalEt() { asil.planIptal(); telefon.iptalEt(); hafiza.iptalEt?.(); },
   /** "eşim", "annem" gibi ilişki sözcüğünü hafızadaki ada çevirir (yoksa null) */

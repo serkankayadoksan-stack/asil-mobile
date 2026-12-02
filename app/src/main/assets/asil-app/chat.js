@@ -12,7 +12,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var CAT = '/assets/asil/';
 
-  var state = { chats: [], cur: null, busy: false, voice: false, locked: false, quotaUntil: 0, remDraft: null };
+  var state = { chats: [], cur: null, busy: false, voice: false, locked: false, quotaUntil: 0, remDraft: null, baglam: {} };
 
   // ------------------------------------------------------------ yardımcılar
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -235,7 +235,18 @@
     var pending = push({ role: 'asil', text: '', pending: true });
     var r, q = (fromVoice || state.voice) ? speechQueue() : null;
     live = { el: pending, q: q }; activeQ = q;
-    try { r = await route(text); }
+    // Bağlam: ses tanıma düzeltmesi, "onu ara", "hayır X'i", eksik bilgide soru (baglam.js; tamamen telefonda)
+    var B = window.AsilBaglam, komutMetni = text, b = null;
+    try {
+      var mesgul = !!(state.remDraft || (window.AsilMotor && window.AsilMotor.bekliyor && window.AsilMotor.bekliyor()));
+      b = B ? B.once(text, state.baglam, { mesgul: mesgul }) : null;
+    } catch (e) { console.error(e); b = null; }
+    if (b && b.metin) komutMetni = b.metin;
+    try {
+      if (b && b.soru) r = { text: b.soru, src: 'local' };
+      else r = await route(komutMetni);
+      if (B && !(b && b.soru)) B.ogren(komutMetni, r, state.baglam);
+    }
     catch (e) { console.error(e); r = { text: 'Bir şeyler ters gitti{ A}. Tekrar dener misin?', src: 'local' }; }
     finally { live = null; }
     r.text = personalize(r.text);

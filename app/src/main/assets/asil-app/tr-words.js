@@ -96,8 +96,13 @@
   }
 
   // ---------- sık ses tanıma hataları (yalnız komut kelimeleri; isim/kategori değiştirilmez) ----------
-  var ASR = [[/\bvat ?sap/g, 'whatsapp'], [/\bwats ?app/g, 'whatsapp'], [/\bvotsap/g, 'whatsapp'], [/\byu ?tup/g, 'youtube'],
-             [/\binsta\b/g, 'instagram'], [/\bharita lar\b/g, 'haritalar']];
+  // Büyük/küçük harf duyarsız; yalnız komut ve marka kelimeleri (kişi adlarına dokunulmaz)
+  var ASR = [[/\b(?:vat|vats|wats|whats|vots|wots|uots)\s?(?:sap|app|ap)\b/gi, 'whatsapp'], [/\bwhatsap\b/gi, 'whatsapp'], [/\bvatsab/gi, 'whatsapp'],
+             [/\byu\s?tu[pb]e?\b|\byoutub\b|\byutup\b/gi, 'youtube'], [/\binsta\b|\binsta\s?g[ıi]ram\b/gi, 'instagram'], [/\bharita lar\b/gi, 'haritalar'],
+             [/\b(?:blu\s?tut|blu\s?tooth|bluetut|blutus)\b/gi, 'bluetooth'], [/\b(?:vay\s?fay|vayfay|vi\s?fi|wi\s?fi|vay fi)\b/gi, 'wifi'],
+             [/\b(?:es\s?em\s?es|esemes|s\s?m\s?s)\b/gi, 'SMS'], [/\balarım\b/gi, 'alarm'], [/\bfener i\b/gi, 'feneri'],
+             [/\bspoti\s?fay\b|\bspotifay\b/gi, 'Spotify'], [/\btelegıram\b/gi, 'Telegram'], [/\bsahibinden\s?\.?\s?com\b/gi, 'sahibinden'],
+             [/\b(?:jimeyl|cimeyl|ci meyl)\b/gi, 'Gmail'], [/\byoutube müzük\b/gi, 'YouTube Müzik']];
   function fixAsr(text) {
     var t = String(text || '');
     ASR.forEach(function (r) { t = t.replace(r[0], r[1]); });

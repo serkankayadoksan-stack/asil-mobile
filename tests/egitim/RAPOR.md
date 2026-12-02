@@ -31,3 +31,8 @@ Toplam: eğitim **677/677 (%100)**, sınav **227/227 (%100)**, sınav-2 **72/72 
 | finans | 10/10 | %100 | 5/5 | %100 |
 | sohbet | 20/20 | %100 | 6/6 | %100 |
 | nezaket | 10/10 | %100 | 4/4 | %100 |
+
+## Aşama 2 — diyaloglar
+- EĞİTİM: 42/42 senaryo
+- SINAV: 12/12 senaryo
+- KÖR SINAV: 10/10 senaryo
