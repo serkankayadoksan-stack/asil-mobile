@@ -351,15 +351,19 @@ export function telefonAsistaniOlustur(o) {
       }
       case 'ses_seviyesi': {
         try {
-          await e.sesSeviyesi({ yon: k.yon });
-          return yanit('cevap', { ac: 'Sesi açtım.', artir: 'Sesi artırdım.', azalt: 'Sesi kıstım.', sessiz: 'Medya sesini kapattım.' }[k.yon], { komut: k });
+          await e.sesSeviyesi({ yon: k.yon, kanal: k.kanal || 'medya', yuzde: k.yuzde });
+          const zil = k.kanal === 'zil';
+          const s = { ac: 'Sesi açtım.', artir: 'Sesi artırdım.', azalt: 'Sesi kıstım.', sessiz: zil ? 'Zil sesini kapattım.' : 'Medya sesini kapattım.',
+            titresim: 'Telefonu titreşime aldım.', en_yuksek: 'Sesi sonuna kadar açtım.', en_dusuk: 'Sesi en aza indirdim.', seviye: `Sesi yüzde ${k.yuzde} yaptım.` }[k.yon];
+          return yanit('cevap', s || 'Sesi ayarladım.', { komut: k });
         } catch (h) { return hataYaniti(h); }
       }
       case 'ayar_paneli': {
-        const ad = { wifi: 'Wi-Fi', bluetooth: 'Bluetooth', internet: 'İnternet' }[k.tur];
+        const ad = { wifi: 'Wi-Fi', bluetooth: 'Bluetooth', internet: 'İnternet', ucak: 'Uçak modu', konum: 'Konum', nfc: 'NFC', ekran: 'Ekran', hotspot: 'Erişim noktası' }[k.tur] || 'Ayar';
         try {
           await e.ayarPaneli({ tur: k.tur });
-          return yanit('cevap', `Android, uygulamaların ${ad} ayarını kendi başına değiştirmesine izin vermiyor. ${ad} panelini açtım, ${k.istek === 'kapat' ? 'kapatmak' : 'açmak'} için düğmeye dokunman yeterli.`, { komut: k });
+          if (k.istek === 'ayar' || k.tur === 'ekran') return yanit('cevap', `${ad} ayarlarını açtım.`, { komut: k });
+          return yanit('cevap', `Android, uygulamaların ${ad} ayarını kendi başına değiştirmesine izin vermiyor. ${ad} ayarını açtım, ${k.istek === 'kapat' ? 'kapatmak' : 'açmak'} için düğmeye dokunman yeterli.`, { komut: k });
         } catch (h) { return hataYaniti(h); }
       }
       case 'derin_arama': {

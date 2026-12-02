@@ -5,7 +5,7 @@
 import { normal, katla } from './metin.mjs';
 import { tarihSaatCoz } from './tarih-saat.mjs';
 
-const AYIRICI = /(\s*[,;]\s*|\s+ve\s+|\s+ayrıca\s+|\s+sonra da\s+|\s+ardından\s+|\s+bir de\s+)/;
+const AYIRICI = /(\s*[,;]\s*|\s+ve\s+|\s+ayrıca\s+|\s+sonra da\s+|\s+daha sonra\s+|\s+ardından\s+|\s+bir de\s+|\s+sonra\s+)/;
 
 /** Finans motorunun anlayacağı türden tam bir cümle mi? (fiil veya soru içerir) */
 export function finansGorevi(f) {

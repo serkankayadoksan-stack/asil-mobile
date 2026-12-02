@@ -26,6 +26,8 @@
     opts = opts || {};
     var raw = String(text || '').toLocaleLowerCase('tr-TR').replace(/[?!.]+$/, '').trim();
     var t = TR ? TR.numbers(raw) : raw;
+    // "250 bin" → 250000, "2 milyon" → 2000000, "1,5 milyon" → 1500000
+    t = t.replace(/(\d+(?:[.,]\d+)?)\s*(bin|milyon|1000000|1000)(?=$|[\s'’]|[uüıi]n(?=\s|$))/g, function (_, a, b) { return String(Math.round(parseFloat(a.replace(',', '.')) * (b === 'bin' || b === '1000' ? 1e3 : 1e6))); });
     var now = TR ? TR.trNow(opts.now) : new Date(opts.now || Date.now());
     var m;
 

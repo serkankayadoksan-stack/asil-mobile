@@ -19,7 +19,9 @@ const ILISKILER = {
 };
 const ILISKI_KALIP = Object.keys(ILISKILER).sort((a, b) => b.length - a.length).join('|');
 /** Etiketler: "Gökmen müşterim" */
-const ETIKETLER = { musterim: 'müşteri', tedarikcim: 'tedarikçi', kiracim: 'kiracı', 'ev sahibim': 'ev sahibi', calisanim: 'çalışan', personelim: 'çalışan', danismanim: 'danışman', emlakcim: 'emlakçı' };
+const ETIKETLER = { musterim: 'müşteri', tedarikcim: 'tedarikçi', kiracim: 'kiracı', 'ev sahibim': 'ev sahibi', calisanim: 'çalışan', personelim: 'çalışan', danismanim: 'danışman', emlakcim: 'emlakçı',
+  bankacim: 'bankacı', sigortacim: 'sigortacı', noterim: 'noter', tamircim: 'tamirci', kuaforum: 'kuaför', berberim: 'berber', mimarim: 'mimar', muteahhidim: 'müteahhit',
+  'is arkadasim': 'iş arkadaşı', hocam: 'hoca', ogretmenim: 'öğretmen', saticim: 'satıcı', soforum: 'şoför', 'ev arkadasim': 'ev arkadaşı' };
 const ETIKET_KALIP = Object.keys(ETIKETLER).sort((a, b) => b.length - a.length).join('|');
 
 // Hassas: asla kaydedilmez
@@ -49,7 +51,7 @@ export function hafizaKomutuAyristir(metin) {
   let m;
 
   if (/^(hafizan(i|daki her seyi)? (tamamen )?(sil|temizle|bosalt)|benimle ilgili her seyi unut|hafizayi (sil|temizle))$/.test(f)) return { eylem: 'hepsini_sil' };
-  if (/^(benim hakkimda ne(ler)? biliyorsun|hakkimda ne(ler)? biliyorsun|hafizanda ne(ler)? var|neleri hatirliyorsun|ne hatirliyorsun)$/.test(f)) return { eylem: 'listele' };
+  if (/^(benim hakkimda ne(ler)? (biliyorsun|kayitli)|hakkimda ne(ler)? (biliyorsun|kayitli)|ne(ler)? biliyorsun (benim )?hakkimda|hafizanda ne(ler)? var|neleri hatirliyorsun|ne hatirliyorsun|hafizani goster|kayitli bilgilerim)$/.test(f)) return { eylem: 'listele' };
 
   // "bunu hatırla: X", "şunu unutma: X", "hatırla, X", "aklında tut X"
   const ham = String(metin).trim().replace(/[.!]+$/, '');
@@ -72,6 +74,16 @@ export function hafizaKomutuAyristir(metin) {
   // "Ayşe benim eşim", "Serhat Kaya patronum"
   if ((m = f.match(new RegExp(`^([a-z ]{2,40}?) (?:benim )?(${ILISKI_KALIP})(?:dir|dur|tir|tur)?$`)))) {
     if (!/^(o|bu|su|kim)$/.test(m[1])) return { eylem: 'kaydet', tur: 'iliski', anahtar: ILISKILER[m[2]], deger: baslik(orijinal(n, f, m[1])) };
+  }
+  // Kişisel bilgi: "doğum günüm 5 Mart", "eşimin doğum günü 12 Haziran", "ofisin adresi …", "en sevdiğim yemek mantı"
+  if (new RegExp(`^(?:(?:benim|(?:${ILISKI_KALIP})(?:in|nin|un|nun)|ofisin|evimin|isyerimin|arabamin) )?(?:dogum gunu\\w*|evlilik yildonumu\\w*|adres\\w*|plaka\\w*|kan grub\\w*|ayakkabi numara\\w*|beden\\w*|en sevdigim \\S+) \\S.{1,60}$`).test(f)
+      && !/\b(ne|nedir|neydi|ne zaman|kac|nerede|neresi)\??$/.test(f)) {
+    if (hassasMi(n)) return { eylem: 'reddet', metin: n };
+    return { eylem: 'kaydet', tur: 'not', anahtar: null, deger: String(metin).trim().replace(/[.!]+$/, '') };
+  }
+  // Zincir ilişki: "Elif kardeşimin eşi", "Murat eşimin abisi"
+  if ((m = f.match(new RegExp(`^([a-z]{2,20}(?: [a-z]{2,20})?) ((?:${ILISKI_KALIP})(?:in|nin|un|nun) [a-z]{2,20})$`)))) {
+    return { eylem: 'kaydet', tur: 'etiket', anahtar: baslik(orijinal(n, f, m[1])), deger: orijinal(n, f, m[2]) };
   }
   // "eşim kim", "eşimin adı ne", "patronum kim"
   if ((m = f.match(new RegExp(`^(${ILISKI_KALIP}) kim(dir)?$`)))) return { eylem: 'sor', tur: 'iliski', anahtar: ILISKILER[m[1]] };

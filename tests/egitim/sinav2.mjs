@@ -1,0 +1,27 @@
+// İkinci sınav turu: Aşama 1 düzeltmelerinden SONRA yazıldı, düzeltme sırasında bakılmadı.
+// "tuzak" = telefon işi YAPMAMASI gereken cümleler (yanlışlıkla arama, mesaj, uygulama açma olmasın).
+export const SINAV2 = {
+  ara: ["Gizem'i ara", 'patronu arar mısın', 'Hey Aşil, Tolga\'yı telefonla ara', 'komşuyu ara'],
+  whatsapp_mesaj: ["WhatsApp'tan Mert'e kapıdayım yaz", "vatsapdan Gizem'e tamamdır yaz", "WhatsApp'tan patrona rapor hazır diye mesaj at"],
+  whatsapp_bul: ["WhatsApp'ta Tolga'nın attığı fotoğrafı bul", "WhatsApp'ta Mert ile ne konuştuk", "WhatsApp'ta kira geçen mesajları göster"],
+  sms: ["Tolga'ya SMS ile geliyorum yaz", "Gizem'e kısa mesaj gönder", "patrona SMS at"],
+  alarm: ["yarın sabah 6 buçukta uyandır", "beni yedi kırk beşte uyandır", "perşembe 8'de alarm kur"],
+  zamanlayici: ['17 dakikalık zamanlayıcı kur', 'çeyrek saatlik zamanlayıcı kur', 'bir buçuk saatlik zamanlayıcı'],
+  hatirlatma: ["yarın 10'da Gizem'i aramamı hatırlat", '35 dakika sonra hatırlat', "cuma 4'te kargoyu hatırlat"],
+  takvim_ekle: ["salı 10'da Tolga ile görüşme ekle", "takvime pazartesi 15:00 sunum ekle", "yarın 13:30 öğle yemeği ekle"],
+  rota: ["Tepebaşı'na rota ayarla", 'en yakın otoparka nasıl giderim', 'eve yol tarifi ver'],
+  uygulama_ac: ["Netflix'i aç", 'Telegram\'ı açar mısın', 'kamerayı açsana'],
+  muzik: ['Sezen Aksu Gidiyorum çal', 'Tarkan dinlet', 'Barış Manço oynat'],
+  youtube: ["YouTube'da börek tarifi aç", "YouTube'da Beşiktaş özet ara", "youtubeda belgesel izle"],
+  fener: ['feneri yakar mısın lütfen', 'flaşı yak', 'feneri söndür'],
+  ses_seviyesi: ['sesi biraz yükselt', 'sesi yüzde 40 yap', 'telefonu sessize al lütfen'],
+  ayar_paneli: ['bluetoothu açar mısın', 'konumu kapat', 'wifi ayarlarını aç'],
+  hava: ['yarın yağmur var mı', 'Eskişehir\'de hava kaç derece', 'bugün mont lazım mı'],
+  derin_arama: ['Tolga ile konuşmalarımı getir', 'dün kimleri aradım', 'tapu fotoğraflarını bul'],
+  hafiza: ['Tolga müşterim', 'annemin adı Hatice', 'benim hakkımda ne biliyorsun'],
+  rehber: ["Tolga'nın numarası ne", "patronun telefonu", "Gizem numarasını ver"],
+  hesap: ['300 çarpı 15', "5000'in yüzde 10'u", '3 dönüm kaç metrekare'],
+  finans: ['bu ay markete ne gitti', 'dün 200 lira benzin aldım', 'son kaydı düzelt'],
+  sohbet: ['Eskişehir nerede', 'bana bir tavsiye ver', 'en iyi telefon hangisi', 'aramalar neden kesilir', 'feneri kim icat etti', 'WhatsApp nasıl çalışır',
+    'kamera nasıl çalışır', 'alarm sesi nasıl değiştirilir'],
+};

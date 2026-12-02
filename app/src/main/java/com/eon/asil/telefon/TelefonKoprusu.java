@@ -554,18 +554,29 @@ public final class TelefonKoprusu {
         if (am == null) { call.reject("Ses servisi yok", "uygulama_yok"); return; }
         try {
             int bayrak = AudioManager.FLAG_SHOW_UI;
+            // Zil sesi ayrı akış; sessiz / titreşim zil modunu değiştirir (Rahatsız Etmeyin açıksa Android reddedebilir)
+            int akis = "zil".equals(call.getString("kanal", "medya")) ? AudioManager.STREAM_RING : AudioManager.STREAM_MUSIC;
+            int azami = am.getStreamMaxVolume(akis);
             switch (yon == null ? "ac" : yon) {
-                case "artir": am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, bayrak); break;
-                case "azalt": am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, bayrak); break;
-                case "sessiz": am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, bayrak); break;
+                case "artir": am.adjustStreamVolume(akis, AudioManager.ADJUST_RAISE, bayrak); break;
+                case "azalt": am.adjustStreamVolume(akis, AudioManager.ADJUST_LOWER, bayrak); break;
+                case "sessiz": am.adjustStreamVolume(akis, AudioManager.ADJUST_MUTE, bayrak); break;
+                case "titresim": am.setRingerMode(AudioManager.RINGER_MODE_VIBRATE); break;
+                case "en_yuksek": am.adjustStreamVolume(akis, AudioManager.ADJUST_UNMUTE, 0); am.setStreamVolume(akis, azami, bayrak); break;
+                case "en_dusuk": am.setStreamVolume(akis, Math.max(1, azami / 15), bayrak); break;
+                case "seviye": {
+                    int yz = Math.max(0, Math.min(100, call.getInt("yuzde", 50)));
+                    am.adjustStreamVolume(akis, AudioManager.ADJUST_UNMUTE, 0);
+                    am.setStreamVolume(akis, Math.round(azami * yz / 100f), bayrak);
+                    break;
+                }
                 default:
-                    am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0);
-                    int azami = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-                    if (am.getStreamVolume(AudioManager.STREAM_MUSIC) < azami / 3) am.setStreamVolume(AudioManager.STREAM_MUSIC, azami / 2, bayrak);
+                    am.adjustStreamVolume(akis, AudioManager.ADJUST_UNMUTE, 0);
+                    if (am.getStreamVolume(akis) < azami / 3) am.setStreamVolume(akis, azami / 2, bayrak);
             }
             JSObject o = new JSObject();
-            o.put("seviye", am.getStreamVolume(AudioManager.STREAM_MUSIC));
-            o.put("azami", am.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+            o.put("seviye", am.getStreamVolume(akis));
+            o.put("azami", azami);
             call.resolve(o);
         } catch (SecurityException e) {
             call.reject("Rahatsız Etmeyin modu sesi değiştirmeye izin vermiyor", "izin_yok");
@@ -576,6 +587,11 @@ public final class TelefonKoprusu {
         String tur = call.getString("tur", "wifi");
         Intent i;
         if ("bluetooth".equals(tur)) i = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
+        else if ("ucak".equals(tur)) i = new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS);
+        else if ("konum".equals(tur)) i = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
+        else if ("nfc".equals(tur)) i = new Intent(Settings.ACTION_NFC_SETTINGS);
+        else if ("ekran".equals(tur)) i = new Intent(Settings.ACTION_DISPLAY_SETTINGS);
+        else if ("hotspot".equals(tur)) i = new Intent(Settings.ACTION_WIRELESS_SETTINGS);   // erişim noktası için herkese açık doğrudan ekran yok
         else if ("internet".equals(tur)) i = Build.VERSION.SDK_INT >= 29 ? new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY) : new Intent(Settings.ACTION_WIRELESS_SETTINGS);
         else i = Build.VERSION.SDK_INT >= 29 ? new Intent(Settings.Panel.ACTION_WIFI) : new Intent(Settings.ACTION_WIFI_SETTINGS);
         baslat(call, i, null);

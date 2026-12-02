@@ -10,9 +10,9 @@
   function W(p) { return new RegExp('(?:^|\\s)(?:' + p + ")(?=$|[\\s.,?!'])"); }
   var SFX = "(?:['’]?(?:d[ae]|t[ae]|y[ae]|[ae]|ta|te))?";   // 3'te, 7'de, 15:30'da
 
-  var TRIGGER = /hatırlat|hatırlatma kur|alarm kur|alarm ayarla|uyandır|uyar beni|beni uyar/;
-  var LIST = /^(?:(?:bütün|tüm|kurulu|bekleyen)\s+)?(?:hatırlatmalar(?:ım|ımı)?|alarmlar(?:ım|ımı)?)(?:\s+(?:neler|ne|hangileri|göster|listele|var mı))?\s*\??$|(?:hangi|ne)\s+hatırlatma(?:lar)?(?:ım)?\s+var|hatırlatmalarımı\s+(?:göster|listele|oku)/;
-  var CANCEL = /hatırlatma(?:yı|ları|larımı|mı)?\s+(?:iptal\s+et|sil|kaldır)|(?:son|bütün|tüm)\s+hatırlatma\S*\s+(?:iptal|sil|kaldır)/;
+  var TRIGGER = /hatırlat|hatırlatma kur|alarm kur|alarm ayarla|alarmı .*kur|alarmı? kur|alarm$|uyandır|uyar beni|beni uyar|^beni .*kaldır$/;
+  var LIST = /^(?:(?:bütün|tüm|kurulu|bekleyen)\s+)?(?:hatırlatmalar(?:ım|ımı)?|alarmlar(?:ım|ımı)?)(?:\s+(?:neler|ne|hangileri|göster|listele|var mı))?\s*\??$|(?:hangi|ne)\s+hatırlatma(?:lar)?(?:ım)?\s+var|hatırlat(?:ma|ıcı)lar(?:ım)?ı?\s+(?:göster|listele|oku)|kurduğum\s+(?:hatırlatma|hatırlatıcı|alarm)|ne(?:ler)?\s+hatırlatacaksın|^hatırlat(?:ma|ıcı)larım\s*\??$/;
+  var CANCEL = /hatırlat(?:ma|ıcı)(?:yı|ları|larımı|mı|ıları)?\s+(?:iptal\s+et|sil|kaldır|temizle)|(?:son|bütün|tüm)\s+hatırlat(?:ma|ıcı)\S*\s+(?:iptal|sil|kaldır|temizle)/;
 
   /** Saat ifadesi: {h, m, part, expr} ya da null */
   function clock(t) {
@@ -48,7 +48,7 @@
     var s = t.replace(/(?:^|\s)bu\s+(?=akşam|sabah|gece|öğle)/g, ' ');
     exprs.forEach(function (e) { if (e) s = s.replace(e, ' '); });
     s = s.replace(/(?:^|\s)(?:bana|beni|lütfen|aşil|baba|diye|için|tekrar|bir\s+de)(?=$|\s)/g, ' ')
-      .replace(/(?:hatırlatır\s+mısın|hatırlatabilir\s+misin|hatırlatma\s+kur|hatırlat(?:ır mısın)?|alarm\s+(?:kur|ayarla)|uyandır(?:ır mısın)?|uyar(?:ır mısın)?)/g, ' ')
+      .replace(/(?:hatırlatır\s+mısın|hatırlatabilir\s+misin|hatırlatma\s+kur|hatırlat(?:ır mısın)?|alarm\s+(?:kur|ayarla)|uyandır(?:ır mısın)?|uyar(?:ır mısın)?|alarmı?|kaldır$|erkenden)/g, ' ')
       .replace(/(?:^|\s)(?:saat|bugün|yarın|öbür gün|haftaya|gelecek hafta|önümüzdeki hafta|sonra|günü|akşam|sabah|öğlen|öğleden|gece)(?=$|\s)/g, ' ')
       .replace(/[,.!?]+/g, ' ').replace(/\s+/g, ' ').trim();
     s = s.replace(/(\S+?)(m[ae])(y[ıi])$/, function (_, stem, ma) { return stem + (ma === 'ma' ? 'mak' : 'mek'); });   // aramayı → aramak
@@ -76,7 +76,7 @@
     if (CANCEL.test(t)) return { kind: 'cancel', all: /bütün|tüm|hepsi|larımı|ları/.test(t) };
     if (!TRIGGER.test(t)) return null;
     if (/\?\s*$/.test(t) && !/hatırlatır\s+mısın|hatırlatabilir\s+misin|uyandırır\s+mısın/.test(t) && /(?:mi|mı|mu|mü)(?:sin|sın|sun|sün)?\s*\?$/.test(t)) return null;   // "hatırlatma kurabiliyor musun?" → bilgi sorusu
-    var alarm = /uyandır|alarm/.test(t);
+    var alarm = /uyandır|alarm|^beni .*kaldır$/.test(t);
     var T = TR(), nowMs = now ? +new Date(now) : Date.now();
     var n = T && T.numbers ? T.numbers(t.replace(/(^|\s)bir\s+(saat|dakika|dk)(?=\s)/g, '$11 $2')) : t;
     n = n.replace(/(\d{1,2}\s+(?:ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık))(?:['’]?(?:t[ae]|d[ae]|ında|inde|ünde|unda|nda|nde))(?=$|\s)/g, '$1');

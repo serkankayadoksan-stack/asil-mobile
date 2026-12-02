@@ -1,0 +1,329 @@
+// Aşil Mobile eğitim verisi — Aşama 1 (mevcut telefon yetenekleri).
+// Her yetenek: egitim (geliştirirken bakılan cümleler) + sinav (geliştirirken BAKILMAYAN, ayrı söyleyişler).
+// Öğe: "cümle" (beklenen = yeteneğin adı) | ["cümle", "başka_etiket"] | ["cümle", "etiket", {alan: değer}]
+// Söyleyiş türleri karışık: düzgün, günlük, kısa, "Aşil," / "Hey Aşil" ile başlayan, ses tanımanın bozduğu yazımlar.
+
+export const VERI = {
+  ara: {
+    egitim: [
+      ["Ahmet'i ara", 'ara', { kisi: 'ahmet' }], 'annemi ara', 'babamı arar mısın', "Gökmen Bey'i ara", 'Serhat abiyi ara', "Mehmet'i telefonla ara",
+      'Hey Aşil, Zeynep\'i ara', 'Aşil annemi ara', 'eşimi ara', 'ofisi ara', 'kardeşimi arar mısın', "Ali'yi arayabilir misin",
+      'babamı telefonla ara', 'ablamı ara lütfen', 'Hasan amcayı ara', 'Ahmet Yılmaz\'ı ara', 'teyzemi ara', 'dayımı arar mısın',
+      'Fatma hanımı ara', 'muhasebeciyi ara', 'Kemal\'i ara', 'Büşra\'yı ara', 'Emre\'yi telefon et', 'Ayşe\'yi ara',
+      'Murat\'ı arar mısın lütfen', 'annemi hemen ara', 'Can\'ı ara', 'Elif\'i ara', 'Osman abiyi arar mısın', 'Cem\'i ara',
+      '0532 123 45 67 ara', 'Gökmeni ara',
+    ],
+    sinav: [
+      'Selin\'i ara', 'Hey Aşil, Burak\'ı arar mısın', 'annemi bir ara', 'babamı arayabilir misin', 'ustayı ara', 'Deniz\'i telefonla ara',
+      'Hakan\'ı aramanı istiyorum', 'Sevgi teyzeyi ara', 'abimi ara', 'Ozan\'ı çevir', 'eşimi arar mısın', 'Yusuf\'u ara',
+    ],
+  },
+  whatsapp_mesaj: {
+    egitim: [
+      ["WhatsApp'tan Ahmet'e akşam geliyorum yaz", 'whatsapp_mesaj', { kisi: 'ahmet', metin: 'akşam geliyorum' }],
+      "whatsapptan Serhat'a yarın görüşelim yaz", "WhatsApp'tan anneme geldim yaz", "vatsaptan Ahmet'e geliyorum yaz", "Mehmet'e WhatsApp'tan tamam yaz",
+      "WhatsApp'tan eşime yoldayım diye mesaj at", "whatsapp'tan Zeynep'e teşekkürler yaz", "WhatsApp'tan babama aradım yaz",
+      "WhatsApp'tan Gökmen'e dosyayı gönderdim yaz", "whatsappdan Ali'ye geç kalacağım yaz", "WhatsApp'tan ofise 10 dakikaya oradayım yaz",
+      "WhatsApp'tan Ayşe'ye mesaj at", "whatsapp'tan Kemal'e yaz", "WhatsApp'tan ablama akşam yemeğe geliyoruz yaz", "watsaptan Can'a nerdesin yaz",
+      "WhatsApp'tan Murat'a toplantı iptal oldu diye yaz", "WhatsApp'tan Elif'e iyi ki doğdun yaz", "WhatsApp'tan Hasan'a fiyatı gönderiyorum yaz",
+      "WhatsApp'tan kardeşime beni ara yaz", "Aşil, WhatsApp'tan anneme geliyorum yaz", "WhatsApp'tan Fatma'ya tapu hazır yaz",
+      "WhatsApp'tan Osman'a yarın uğrarım yaz", "WhatsApp'tan Emre'ye görüşürüz gönder", "WhatsApp'tan Cem'e mesaj gönder",
+      "WhatsApp'tan Büşra'ya müsait misin yaz", "WhatsApp'tan teyzeme selam yaz", "WhatsApp'tan dayıma geliyorum yaz",
+      "WhatsApp'tan Serhat'a ilan linkini atacağım yaz", "WhatsApp'tan Mehmet'e evdeyim yaz", "whatsapptan anneme mesaj yaz",
+    ],
+    sinav: [
+      "WhatsApp'tan Selin'e birazdan çıkıyorum yaz", "vatsaptan babama tamam yaz", "WhatsApp'tan Burak'a sunum hazır diye mesaj at",
+      "whatsappdan eşime ekmek alıyorum yaz", "WhatsApp'tan Deniz'e yarın konuşuruz gönder", "WhatsApp'tan ustaya saat kaçta gelirsin yaz",
+      "WhatsApp'tan Hakan'a mesaj at", "Hey Aşil, WhatsApp'tan abime geliyorum yaz", "WhatsApp'tan Yusuf'a anahtarı bıraktım yaz",
+      "WhatsApp'tan Sevgi'ye teşekkür ederim yaz",
+    ],
+  },
+  whatsapp_bul: {
+    egitim: [
+      'Gökmen ile yaptığım WhatsApp konuşmalarını getir', "WhatsApp'ta Ahmet'in kira hakkındaki mesajını bul", 'WhatsApp\'ta Serhat\'tan gelen mesajları göster',
+      'whatsapptan içinde tapu geçen mesajları bul', 'Ahmet ile WhatsApp yazışmalarımı bul', "WhatsApp'ta annemin mesajlarını göster",
+      "WhatsApp'ta Mehmet'in gönderdiği adresi bul", 'Gökmen\'le WhatsApp\'ta ne konuştuk', "WhatsApp'ta fiyat geçen mesajları bul",
+      "WhatsApp'ta dün gelen mesajları göster", "WhatsApp'ta Zeynep'ten gelen son mesajı bul", "WhatsApp'ta Kemal ile konuşmamı getir",
+      "WhatsApp'ta Ali'nin attığı konumu bul", "WhatsApp'ta Murat'ın sözleşme mesajını bul", "WhatsApp'ta geçen hafta gelen mesajları bul",
+      "WhatsApp'ta Ayşe'nin mesajlarını bul", "WhatsApp'ta randevu geçen mesajı bul", "WhatsApp'ta Hasan ile yazışmayı göster",
+      "WhatsApp'ta Elif'in mesajını getir", "WhatsApp'ta Fatma'dan gelen mesajları göster", "WhatsApp'ta Can'ın mesajlarını bul",
+      "WhatsApp'ta Emre'nin gönderdiği fiyatı bul", "WhatsApp'ta Cem ile ilgili mesajları bul", "WhatsApp'ta Büşra'nın yazdıklarını göster",
+      "WhatsApp'ta ofis grubundaki mesajları bul", "WhatsApp'ta Osman'ın dün attığı mesajı bul", "WhatsApp'ta babamın mesajını bul",
+      "WhatsApp'ta eşimin yazdığı listeyi bul", "WhatsApp'ta daire geçen mesajları getir", "WhatsApp'ta Serhat'ın kira mesajını bul",
+    ],
+    sinav: [
+      "WhatsApp'ta Selin'in mesajlarını göster", 'Burak ile WhatsApp konuşmalarımı getir', "WhatsApp'ta içinde komisyon geçen mesajları bul",
+      "WhatsApp'ta Deniz'den gelen mesajı bul", "WhatsApp'ta Hakan'ın attığı adresi bul", "WhatsApp'ta abimin dün yazdığını göster",
+      "WhatsApp'ta ustanın gönderdiği fiyatı bul", "WhatsApp'ta Yusuf ile yazışmalarımı göster", "WhatsApp'ta geçen ay gelen mesajları bul",
+      "WhatsApp'ta Sevgi'nin mesajını bul",
+    ],
+  },
+  sms: {
+    egitim: [
+      ["Ahmet'e SMS ile geliyorum yaz", 'sms', { kisi: 'ahmet' }], "anneme sms gönder", "kısa mesaj ile Serhat'a tamam yaz", "Ayşe'ye SMS ile geliyorum yaz",
+      "babama SMS at", "Mehmet'e sms yaz", "eşime kısa mesaj gönder", "Gökmen'e SMS ile toplantı saat üçte yaz", "Zeynep'e mesaj ile teşekkürler yaz",
+      "Ali'ye SMS gönder: yoldayım", "anneme SMS ile akşam geliyorum yaz", "Kemal'e sms ile beni ara yaz", "Murat'a SMS at",
+      "kardeşime SMS ile tamam yaz", "Hasan'a SMS ile adres gönderiyorum yaz", "Elif'e kısa mesaj at", "Fatma'ya SMS yaz",
+      "Can'a SMS ile geç kalacağım yaz", "Emre'ye SMS ile müsait misin yaz", "Cem'e sms gönder", "Büşra'ya kısa mesajla geldim yaz",
+      "Osman'a SMS ile yarın uğrarım yaz", "teyzeme SMS ile selam yaz", "dayıma SMS gönder", "ofise SMS ile 5 dakikaya oradayım yaz",
+      "ablama sms at", "Serhat'a SMS ile fiyatı yaz", "Aşil, anneme SMS ile geldim yaz", "eşime sms ile ekmek aldım yaz", "babama kısa mesaj yaz",
+    ],
+    sinav: [
+      "Selin'e SMS ile birazdan çıkıyorum yaz", "Burak'a kısa mesaj at", "abime SMS ile tamam yaz", "Deniz'e sms gönder: yarın görüşürüz",
+      "ustaya SMS ile saat kaçta gelirsin yaz", "Hakan'a SMS at", "Yusuf'a kısa mesajla anahtar kapıda yaz", "Sevgi'ye SMS ile teşekkürler yaz",
+      "eşime SMS ile yoldayım yaz", "anneme kısa mesaj gönder",
+    ],
+  },
+  alarm: {
+    egitim: [
+      'Yarın sabah yedi buçukta beni uyandır', "sabah 6'da alarm kur", 'akşam sekizde alarm kur', "7:15'e alarm kur", 'beni dokuzda uyandır',
+      'pazartesi sabah yedide uyandır', "yarın 7'de uyandır", "sabah 8'e alarm kur", 'beni altıda uyandır', "06:30'a alarm kur",
+      'yarın sabah altı buçukta alarm kur', 'saat beşte uyandır', 'beni yarın erkenden yedide kaldır', "alarm kur sabah 7", 'sabah yediye alarm',
+      "yarın 6.45'te uyandır", 'beni sekiz buçukta uyandır', 'cuma sabah yedide uyandır', "sabah 5:30'a alarm kur", 'akşam dokuza alarm kur',
+      "Aşil yarın sabah 7'de uyandır", 'öğlen birde alarm kur', 'beni saat yedide uyandırır mısın', "yarın sabah 9'a alarm kurar mısın",
+      'sabah 7 buçukta uyandır', 'beni 7\'de uyandır', "alarmı 6'ya kur", 'yarın için 7 alarmı kur', 'saat 10\'da beni uyandır', 'sabah altıya alarm kur',
+    ],
+    sinav: [
+      'yarın sabah sekizde beni uyandır', "sabah 7.20'ye alarm kur", 'beni beş buçukta uyandır', 'pazar sabah dokuzda uyandır',
+      "akşam 6'ya alarm kur", "Hey Aşil, yarın 6'da uyandır", 'salı sabah yedide alarm kur', "beni 8'de kaldır", "07:00'ye alarm", 'beni on birde uyandır',
+    ],
+  },
+  zamanlayici: {
+    egitim: [
+      '10 dakikalık zamanlayıcı kur', 'beş dakikalık zamanlayıcı kur', '30 saniyelik sayaç kur', 'bir saatlik zamanlayıcı kur', '15 dakika zamanlayıcı',
+      '20 dakikalık sayaç başlat', '3 dakikalık zamanlayıcı', 'yarım saatlik zamanlayıcı kur', '45 dakikalık zamanlayıcı kur', '2 dakika zamanlayıcı başlat',
+      'on dakika zamanlayıcı kur', 'zamanlayıcıyı 25 dakikaya kur', '1 dakikalık sayaç', '90 saniyelik zamanlayıcı', 'zamanlayıcı kur 12 dakika',
+      '40 dakikalık sayaç kur', 'yedi dakikalık zamanlayıcı', '1 saat 30 dakikalık zamanlayıcı kur', 'sekiz dakika sayaç başlat', '60 dakikalık zamanlayıcı',
+      'Aşil 5 dakikalık zamanlayıcı kur', 'çay için 10 dakikalık zamanlayıcı kur', 'yumurta için 6 dakika zamanlayıcı', '4 dakikalık zamanlayıcı başlat',
+      'zamanlayıcı başlat 30 dakika', '35 dakikalık zamanlayıcı kur', 'iki dakikalık sayaç kur', 'dokuz dakikalık zamanlayıcı', '50 dakikalık zamanlayıcı kur',
+      'üç dakika sayaç',
+    ],
+    sinav: [
+      '11 dakikalık zamanlayıcı kur', 'pilav için 18 dakika zamanlayıcı kur', 'bir dakikalık sayaç başlat', 'Hey Aşil, 25 dakikalık zamanlayıcı',
+      'on beş dakikalık sayaç kur', '2 saatlik zamanlayıcı kur', '45 saniyelik zamanlayıcı', 'zamanlayıcı kur yirmi dakika', 'altı dakikalık zamanlayıcı başlat',
+      '13 dakikalık sayaç',
+    ],
+  },
+  hatirlatma: {
+    egitim: [
+      "dokuzda Serhat'ı aramamı hatırlat", "yarın akşam 8'de ilacımı içmemi hatırlat", "saat 3'te toplantıyı hatırlat", "cuma günü 10'da raporu hatırlat",
+      '20 dakika sonra hatırlat', "yarın saat 3'te Ahmet'i aramayı hatırlat", '10 dakika sonra ocağı hatırlat', "akşam 7'de spor için hatırlatıcı kur",
+      "yarın sabah 9'da tapu randevusunu hatırlat", 'bir saat sonra çamaşırları hatırlat', "pazartesi 10'da Gökmen'i aramamı hatırlat",
+      "bugün 5'te faturayı yatırmayı hatırlat", "yarın öğlen ekmek almayı hatırlat", "akşam 9'da annemi aramamı hatırlat", '30 dakika sonra beni uyar',
+      "salı 14:00'te müşteri görüşmesini hatırlat", "yarın sabah 8'de arabayı yıkatmayı hatırlat", "saat 6'da çocukları almayı hatırlat",
+      "3 aralık 14:00 için doktor randevusunu hatırlat", "yarın 11'de sunumu hatırlat", '15 dakika sonra kahveyi hatırlat',
+      "Aşil yarın 10'da Mehmet'i aramayı hatırlat", "cumartesi 9'da pazara gitmeyi hatırlat", "akşam 8 buçukta maçı hatırlat",
+      "yarın 4'te ilan fotoğraflarını çekmeyi hatırlat", "bugün akşam 7'de kargoyu almayı hatırlat", '2 saat sonra hatırlat',
+      "perşembe 15:30'da Zeynep ile görüşmeyi hatırlat", "yarın sabah 10'da bankayı aramayı hatırlat", "saat 4'te çay demlemeyi hatırlat",
+    ],
+    sinav: [
+      "yarın 9'da Selin'i aramamı hatırlat", '25 dakika sonra fırını hatırlat', "pazar 11'de kahvaltıyı hatırlat", "akşam 10'da ilacımı hatırlat",
+      "yarın 2'de daire gösterimini hatırlat", "Hey Aşil, saat 5'te sporu hatırlat", '40 dakika sonra hatırlat', "çarşamba 9'da noteri hatırlat",
+      "bugün 3 buçukta Burak'ı aramayı hatırlat", "yarın akşam 6'da faturayı hatırlat",
+    ],
+  },
+  hatirlatma_yonetim: {
+    egitim: [
+      ['hatırlatmalarım neler', 'hatirlatma_liste'], ['hatırlatıcılarımı göster', 'hatirlatma_liste'], ['kurduğum hatırlatmalar', 'hatirlatma_liste'],
+      ['hatırlatmaları listele', 'hatirlatma_liste'], ['hangi hatırlatmalar var', 'hatirlatma_liste'],
+      ['hatırlatmayı iptal et', 'hatirlatma_iptal'], ['tüm hatırlatmaları sil', 'hatirlatma_iptal'], ['hatırlatmaları iptal et', 'hatirlatma_iptal'],
+      ['son hatırlatmayı sil', 'hatirlatma_iptal'], ['bütün hatırlatıcıları kaldır', 'hatirlatma_iptal'],
+    ],
+    sinav: [['hatırlatmalarımı göster', 'hatirlatma_liste'], ['hatırlatmaları temizle', 'hatirlatma_iptal'], ['ne hatırlatacaksın', 'hatirlatma_liste']],
+  },
+  takvim_ekle: {
+    egitim: [
+      "Pazartesi saat 14.00'e toplantı ekle", "yarın 3'te Gökmen ile görüşme ekle", '3 aralık 10:00 diş randevusu ekle', "cumartesi öğlen 1'de buluşma planla",
+      'takvime müşteri sunumu ekle', 'salı 16:30 perlantis toplantısı oluştur', "yarın 10'da tapu randevusu ekle", "takvime cuma 15:00 noter ekle",
+      "perşembe 11'de daire gösterimi ekle", "çarşamba 9:30'a ekip toplantısı ekle", "takvime yarın akşam 7 yemek ekle", "5 aralık 14:00'e banka randevusu ekle",
+      "pazartesi 10'a Ahmet ile görüşme ekle", "takvimime salı 13:00 öğle yemeği ekle", "yarın 16:00 müşteri ziyareti ekle", "cuma 9'da sunum ekle",
+      "takvime 10 aralık doğum günü ekle", "gelecek pazartesi 14:30 toplantı ekle", "yarın 12'de Serhat ile buluşma ekle", "takvime cumartesi 10 kahvaltı ekle",
+      "salı 15'te Zeynep ile toplantı oluştur", "perşembe 17:00'ye spor ekle", "takvime yarın 9:00 araç muayenesi ekle", "8 aralık 11:00 doktor ekle",
+      "çarşamba 14'te ilan çekimi ekle", "takvime pazar 13:00 aile yemeği ekle", "yarın 18:30 maç ekle", "takvime cuma 16:00 kapanış ekle",
+      "pazartesi 9'da haftalık toplantı ekle", "takvime 12 aralık 10:00 tapu ekle",
+    ],
+    sinav: [
+      "yarın 11'de noter randevusu ekle", "takvime salı 14:00 Burak ile görüşme ekle", "cuma 10:30'a sunum toplantısı oluştur",
+      "perşembe öğlen 12'de yemek ekle", "takvime 15 aralık 9:00 bakım ekle", "pazartesi 16'da Selin ile buluşma planla", "yarın 8:30 kahvaltı toplantısı ekle",
+      "takvimime çarşamba 15:00 ziyaret ekle", "cumartesi 11'de gösterim ekle", "takvime gelecek cuma 13:00 öğle yemeği ekle",
+    ],
+  },
+  rota: {
+    egitim: [
+      'Eskişehir Garına rota ayarla', 'Anadolu Üniversitesine yol tarifi', "Kadıköy'e rota ayarla", 'eve nasıl giderim', 'işe rota ayarla', 'Eve navigasyon başlat',
+      "Espark'a rota", 'havalimanına yol tarifi ver', 'Odunpazarı\'na nasıl giderim', "Taksim'e rota oluştur", 'en yakın hastaneye rota',
+      'Bağlar caddesine yol tarifi', "Ankara'ya rota ayarla", 'otogara nasıl giderim', 'ofise navigasyon başlat', "Kanatlı AVM'ye rota",
+      'Sazova parkına yol tarifi', "Aşil, eve rota ayarla", 'tapu müdürlüğüne nasıl giderim', "Vadişehir'e rota çiz", 'Tepebaşı belediyesine yol tarifi',
+      "İstanbul'a rota", 'şehir hastanesine nasıl giderim', "Çamlıca'ya rota ayarla", 'stadyuma yol tarifi', 'eve beni götür', "Bursa'ya navigasyon",
+      'en yakın benzinliğe rota', "Batıkent'e rota ayarla", 'noterliğe nasıl giderim',
+    ],
+    sinav: [
+      "Söğütönü'ne rota ayarla", 'adliyeye yol tarifi ver', 'işe nasıl giderim', "Hey Aşil, Kızılay'a rota", 'en yakın eczaneye nasıl giderim',
+      "Atatürk Bulvarı'na navigasyon başlat", 'Porsuk çayına yol tarifi', "Konya'ya rota oluştur", 'organize sanayiye nasıl giderim', 'havaalanına rota ayarla',
+    ],
+  },
+  uygulama_ac: {
+    egitim: [
+      "Instagram'ı aç", 'sahibinden uygulamasını aç', 'kamerayı aç', 'haritayı aç', "WhatsApp'ı aç", 'Spotify aç', 'galeriyi aç', 'Chrome\'u aç',
+      "Gmail'i aç", 'Telegram\'ı aç', 'ayarları aç', 'hesap makinesini aç', 'Trendyol\'u aç', 'Netflix\'i aç', 'Facebook\'u aç', 'TikTok\'u aç',
+      'Getir\'i aç', 'Yemeksepeti\'ni aç', 'BiTaksi\'yi aç', 'notları aç', 'dosyaları aç', 'Hepsiburada\'yı aç', 'Emlakjet\'i aç', 'Hepsiemlak uygulamasını aç',
+      'Eon Finans\'ı aç', 'YouTube\'u aç', 'Aşil instagramı aç', 'saat uygulamasını aç', 'takvimi aç', 'sahibinden\'i başlat',
+    ],
+    sinav: [
+      'Uber\'i aç', 'Twitter\'ı aç', 'mesajları aç', 'Hey Aşil, Spotify\'ı aç', 'rehberi aç', 'Google Haritalar\'ı aç', 'kamerayı başlat',
+      'Telegram uygulamasını aç', 'sahibindeni aç', 'galeri uygulamasını aç',
+    ],
+  },
+  muzik: {
+    egitim: [
+      'YouTube Müzikte Tarkan çal', 'Sezen Aksu çal', 'Barış Manço çal', 'Müslüm Gürses çal', 'YouTube Müzik\'te Duman çal', 'Teoman dinlet',
+      'Ajda Pekkan çal', 'Zeki Müren oynat', 'Cem Karaca çal', 'Aşil, Tarkan çal', 'Manga çal', 'Mor ve Ötesi çal', 'Sertab Erener çal',
+      'Kenan Doğulu çal', 'Hadise çal', 'Neşet Ertaş çal', 'Ferdi Tayfur çal', 'Mabel Matiz çal', 'Ezhel çal', 'Sıla çal', 'Gökhan Türkmen çal',
+      'Yalın çal', 'Emre Aydın çal', 'Athena çal', 'Erkin Koray çal', 'Fikret Kızılok çal', 'Bülent Ersoy çal', 'Kayahan çal', 'Nilüfer çal', 'Mazhar Fuat Özkan çal',
+    ],
+    sinav: [
+      'Hey Aşil, Sezen Aksu dinlet', 'YouTube Müzik\'ten Teoman çal', 'Pinhani çal', 'Selda Bağcan oynat', 'Ahmet Kaya çal', 'Edis çal',
+      'Ceza çal', 'Funda Arar çal', 'Tarkan Kuzu Kuzu çal', 'Murat Boz çal',
+    ],
+  },
+  youtube: {
+    egitim: [
+      "YouTube'da kedi videosu aç", "YouTube'da Eskişehir gezi videosu ara", "YouTube'da tavuk sote tarifi aç", "YouTube'da maç özeti aç",
+      "YouTube'da Galatasaray özet ara", "YouTube'da kombi bakımı nasıl yapılır aç", "YouTube'da Barış Özcan aç", "YouTube'da haber izle",
+      "YouTube'da yoga videosu aç", "YouTube'da çocuk şarkıları aç", "YouTube'da emlak fotoğrafçılığı ara", "YouTube'da Python dersi aç",
+      "YouTube'da belgesel aç", "YouTube'da komik videolar aç", "YouTube'da araba incelemesi ara", "YouTube'da fıkra aç", "YouTube'da Ted konuşması aç",
+      "YouTube'da sabah sporu ara", "YouTube'da mantı tarifi ara", "YouTube'da drone çekimi aç", "youtubeda kedi videosu aç", "YouTube'da Kuran aç",
+      "YouTube'da Nasreddin Hoca aç", "YouTube'da iphone incelemesi ara", "YouTube'da futbol aç", "YouTube'da gece manzarası aç",
+      "YouTube'da yemek tarifleri aç", "YouTube'da kamp videosu ara", "YouTube'da masal aç", "YouTube'da İngilizce dersi aç",
+    ],
+    sinav: [
+      "YouTube'da köfte tarifi aç", "YouTube'da Fenerbahçe özet ara", "Hey Aşil, YouTube'da kedi videosu aç", "YouTube'da meditasyon aç",
+      "YouTube'da dekorasyon fikirleri ara", "youtubede çocuk masalı aç", "YouTube'da tadilat videosu aç", "YouTube'da Eskişehir tanıtım ara",
+      "YouTube'da hava durumu haberi aç", "YouTube'da gitar dersi aç",
+    ],
+  },
+  fener: {
+    egitim: [
+      'feneri aç', 'feneri kapat', 'el fenerini aç', 'fener aç', 'fener kapat', 'ışığı aç', 'feneri yak', 'feneri söndür', 'telefonun fenerini aç',
+      'Aşil feneri aç', 'fenerini açar mısın', 'el fenerini kapat', 'flaşı aç', 'feneri açar mısın', 'feneri kapatır mısın', 'fener', 'feneri aç lütfen',
+      'karanlık feneri aç', 'Hey Aşil fener', 'fenerini kapat', 'flaş ışığını aç', 'flaşı kapat', 'feneri yakar mısın', 'lambayı aç', 'el feneri',
+      'fener ışığını aç', 'fener ışığını kapat', 'feneri bir aç', 'feneri hemen aç', 'feneri kapa',
+    ],
+    sinav: ['el fenerini yak', 'Hey Aşil feneri kapat', 'flaş ışığını kapat', 'feneri kapatır mısın lütfen', 'telefon fenerini kapat', 'feneri açsana',
+      'fener ışığı aç', 'feneri yaksana', 'el fenerini aç lütfen', 'fenerini aç'],
+  },
+  ses_seviyesi: {
+    egitim: [
+      'sesi aç', 'sesi kıs', 'sesi artır', 'sesi azalt', 'sesi kapat', 'sessize al', 'telefonu sessize al', 'sesi sonuna kadar aç', 'sesi yüzde 50 yap',
+      'sesi biraz aç', 'sesi biraz kıs', 'medya sesini aç', 'zil sesini kıs', 'sesi yükselt', 'sesi düşür', 'titreşime al', 'sesi en aza indir',
+      'Aşil sesi aç', 'sesi yarıya indir', 'sessiz moda al', 'sesi artırır mısın', 'sesi kısar mısın', 'zil sesini aç', 'sesi tamamen kapat',
+      'sesi yüzde 30 yap', 'medya sesini kıs', 'ses seviyesini artır', 'ses seviyesini azalt', 'sesi maksimum yap', 'sesi açar mısın',
+    ],
+    sinav: ['sesi bir tık aç', 'Hey Aşil sesi kıs', 'telefonu titreşime al', 'sesi yüzde 70 yap', 'medya sesini artır', 'zil sesini kapat',
+      'ses seviyesini düşür', 'sesi kısalt', 'sesi en yükseğe al', 'telefonu sessize alır mısın'],
+  },
+  ayar_paneli: {
+    egitim: [
+      'wifi aç', 'Wi-Fi ayarlarını aç', 'bluetooth aç', 'bluetooth\'u kapat', 'wifi kapat', 'mobil veriyi aç', 'interneti aç', 'Bluetooth ayarları',
+      'kablosuz ağı aç', 'wifiyi aç', 'wi-fi kapat', 'mobil veriyi kapat', 'uçak modunu aç', 'konumu aç', 'bluetooth\'u aç', 'wifi ayarları',
+      'Aşil wifi aç', 'bluetoothu kapat', 'internet ayarlarını aç', 'kablosuz ayarlarını aç', 'GPS\'i aç', 'konum ayarlarını aç', 'hotspot aç',
+      'mobil veri ayarları', 'wifiyi kapat', 'bluetooth\'u açar mısın', 'wifi\'yi açar mısın', 'ekran parlaklığı ayarları', 'NFC\'yi aç', 'uçak modunu kapat',
+    ],
+    sinav: ['Hey Aşil bluetooth aç', 'kablosuzu kapat', 'wi fi aç', 'mobil interneti aç', 'konum servisini aç', 'wifi ayarlarını göster',
+      'bluetooth ayarlarını aç', 'internetimi kapat', 'uçak moduna al', 'hücresel veriyi aç'],
+  },
+  hava: {
+    egitim: [
+      'Bugün hava nasıl', 'hava nasıl', 'yarın hava nasıl olacak', 'yağmur yağacak mı', 'bugün yağmur var mı', 'hava kaç derece', 'dışarısı soğuk mu',
+      'hava durumu', 'yarın hava durumu', 'şemsiye almalı mıyım', 'bu akşam hava nasıl', 'hafta sonu hava nasıl', 'kar yağacak mı', 'bugün sıcak mı',
+      'Aşil hava nasıl', 'Eskişehir hava durumu', 'İstanbul\'da hava nasıl', 'yarın yağmur yağacak mı', 'mont giymeli miyim', 'bugün güneşli mi',
+      'hava açık mı', 'akşam yağmur yağar mı', 'rüzgar var mı', 'kaç derece', 'yarın kaç derece', 'bu hafta hava nasıl', 'bugün hava soğuk mu',
+      'Ankara hava durumu', 'hava bozacak mı', 'sabah hava nasıl olacak',
+    ],
+    sinav: ['Hey Aşil bugün hava nasıl', 'dışarısı kaç derece', 'yarın kar var mı', 'bugün şemsiye lazım mı', 'Bursa\'da hava nasıl', 'akşama yağmur var mı',
+      'hava ısınacak mı', 'yarın sabah hava nasıl', 'bugün dışarı soğuk mu', 'pazar günü hava nasıl'],
+  },
+  derin_arama: {
+    egitim: [
+      'Geçen ay kimlerle fiyat konuştum?', 'Tapu belgelerini bul', 'Ahmet ile konuşmalarımı getir', 'geçen hafta kim aradı', 'kira sözleşmesini bul',
+      'dün gelen SMS\'leri göster', 'Serhat\'tan gelen SMS\'leri bul', 'son aramalarımı göster', 'bu hafta kimlerle konuştum', 'iskan belgesini bul',
+      'ruhsat fotoğrafını bul', 'Gökmen ile en son ne konuştuk', 'geçen ay gelen mesajlarda komisyon geçenleri bul', 'kimlerle toplantı konuştum',
+      'tapu geçen mesajları bul', 'Mehmet\'in gönderdiği belgeyi bul', 'sözleşme PDF\'ini bul', 'fatura belgelerini bul', 'dün kimleri aradım',
+      'bugün gelen mesajları göster', 'geçen hafta gelen SMS\'leri bul', 'Ahmet beni en son ne zaman aradı', 'ekim ayındaki mesajlarda daire geçenleri bul',
+      'kiracıyla konuşmalarımı getir', 'son 7 günde kimlerle konuştum', 'bana gönderilen tapu fotoğraflarını bul', 'teklif geçen mesajları bul',
+      'banka SMS\'lerini bul', 'Zeynep\'le geçen ay ne konuştuk', 'telefondaki sözleşmeleri bul',
+    ],
+    sinav: ['geçen ay kimlerle kira konuştum', 'iskan fotoğrafını bul', 'Selin ile konuşmalarımı getir', 'dün kim aradı', 'kat irtifakı belgesini bul',
+      'Burak\'tan gelen SMS\'leri göster', 'bu ay kimlerle görüştüm', 'teklif PDF\'ini bul', 'son aramalarımı listele', 'noter belgesini bul'],
+  },
+  hafiza: {
+    egitim: [
+      'Eşimin adı Ayşe', 'Gökmen müşterim', 'Benim hakkımda ne biliyorsun', 'Bunu hatırla: ofis şifresi kapının arkasında', 'annemin adı Fatma',
+      'Serhat ortağım', 'babamın adı Hasan', 'kardeşimin adı Emre', 'Ahmet muhasebecim', 'bunu hatırla: araba Cuma muayeneye girecek',
+      'ofisin adresi Bağlar caddesi 12', 'Zeynep kızım', 'Mehmet avukatım', 'doğum günüm 5 Mart', 'benim hakkımda neler kayıtlı', 'Kemal ev sahibim',
+      'eşimin doğum günü 12 Haziran', 'bunu unutma: anahtar saksının altında', 'Can oğlum', 'Murat ustam', 'Elif kardeşimin eşi', 'ne biliyorsun benim hakkımda',
+      'Büşra sekreterim', 'Osman komşum', 'Hasan Bey müşterim', 'not al: kombi servisi 0222 333 44 55', 'Ali iş arkadaşım', 'teyzemin adı Sevgi',
+      'en sevdiğim yemek mantı', 'Fatma Hanım kiracım',
+    ],
+    sinav: ['Selin kızım', 'abimin adı Murat', 'Burak çalışanım', 'bunu hatırla: otopark kartı torpidoda', 'benim hakkımda ne kayıtlı',
+      'Deniz yeğenim', 'Hakan Bey bankacım', 'eşimin adı Selin', 'unutma: sigorta ocakta bitiyor', 'Yusuf müşterim'],
+  },
+  coklu: {
+    egitim: [
+      "Yarın sekizde uyandır, dokuzda Serhat'ı aramamı hatırlat", "feneri aç ve sesi kıs", "sabah 7'de uyandır ve hava nasıl söyle",
+      "Ahmet'i ara sonra WhatsApp'tan anneme geliyorum yaz", "10 dakikalık zamanlayıcı kur ve sesi aç", "yarın 9'da uyandır ve 10'da toplantıyı hatırlat",
+      "wifi aç ve YouTube'da haber aç", "sesi kapat ve feneri aç", "anneme SMS ile geliyorum yaz ve babamı ara", "takvime cuma 10 sunum ekle ve perşembe akşam hatırlat",
+      "feneri kapat ve 5 dakikalık zamanlayıcı kur", "bluetooth aç ve Tarkan çal", "sabah 6'da uyandır, 7'de spor hatırlat",
+      "Gökmen'i ara ve sonra Serhat'ı ara", "sesi aç ve YouTube'da maç özeti aç",
+    ],
+    sinav: ["sabah 8'de uyandır ve 9'da Selin'i aramamı hatırlat", "feneri aç sonra sesi aç", "Burak'ı ara ve WhatsApp'tan eşime yoldayım yaz",
+      "wifi kapat ve 20 dakikalık zamanlayıcı kur", "yarın 7'de uyandır, hava nasıl olacak söyle"],
+  },
+  geri_al: {
+    egitim: ['geri al', 'son işlemi geri al', 'yaptığını geri al', 'onu geri al', 'son yaptığını geri al', 'geri alır mısın', 'Aşil geri al', 'işlemi geri al',
+      'son hatırlatıcıyı geri al', 'az önceki işlemi geri al'],
+    sinav: ['son yaptığın işlemi geri al', 'Hey Aşil geri al', 'bunu geri al'],
+  },
+  rehber: {
+    egitim: [
+      "Ahmet'in numarası ne", 'annemin telefonu', "Mehmet'in telefon numarası", 'Ali numarasını ver', "Gökmen'in numarası ne", "Serhat'ın telefonu ne",
+      "babamın numarası ne", "eşimin telefon numarası", "Zeynep'in numarası", "Kemal'in telefonu", "Ayşe'nin numarası ne", "Murat'ın telefon numarası ne",
+      "Hasan'ın numarasını ver", "Elif numarasını söyle", "Fatma'nın telefonu ne", "Can'ın numarası", "Emre'nin numarası ne", "Cem'in telefon numarası",
+      "Büşra'nın numarası ne", "Osman abinin numarası", "teyzemin numarası ne", "dayımın telefonu", "ofisin numarası ne", "kardeşimin numarası ne",
+      "Ahmet Yılmaz'ın numarası", "muhasebecinin numarası", "ustanın telefonu ne", "Selin numarasını bul", "Burak'ın telefon numarası", "ablamın numarası",
+    ],
+    sinav: ["Deniz'in numarası ne", "Hakan'ın telefonu", "abimin numarası", "Yusuf numarasını ver", "Sevgi teyzenin telefon numarası",
+      "noterin numarası ne", "kiracının telefonu", "Mert'in numarası", "Gizem'in telefon numarası ne", "Tolga numarasını söyle"],
+  },
+  takma_ad: {
+    egitim: ["Annem dediğimde Ayşe Yılmaz'ı anla", "patron dediğimde Gökmen Bey'i anla", "hayatım dediğimde Selin'i anla", "ortak dediğimde Serhat'ı anla",
+      "usta dediğimde Murat'ı anla", "babam dediğimde Hasan Kaya'yı anla", "abi dediğimde Emre'yi anla", "doktor dediğimde Ahmet Bey'i anla",
+      "kızım dediğimde Zeynep'i anla", "muhasebe dediğimde Kemal'i anla"],
+    sinav: ["ofis dediğimde Büşra'yı anla", "eşim dediğimde Ayşe'yi anla", "avukat dediğimde Mehmet Bey'i anla"],
+  },
+  hesap: {
+    egitim: ['500 çarpı 12', 'beş yüz kere on iki', '1250 artı 300 kaç eder', "3000'in yüzde 18'i", '4500 lira yüzde 20 indirimle', '5 dönüm kaç metrekare',
+      '10 km kaç mil', '2 hektar kaç dönüm', 'Bugün ayın kaçı', 'bugün günlerden ne', 'Haftaya cuma ayın kaçı', 'saat kaç', '100 bölü 4', '15 kere 15',
+      "250 bin liranın yüzde 2'si", '1 dönüm kaç metrekare', '3 mil kaç km', 'yarın günlerden ne', '1000 eksi 350', '12 çarpı 8 kaç eder'],
+    sinav: ['600 çarpı 7', "2 milyonun yüzde 3'ü", '10 dönüm kaç metrekare', 'bugün tarih ne', '840 bölü 12', '5 km kaç mil'],
+  },
+  finans: {
+    egitim: ['Bu ay ne kadar harcadım?', 'markete ne harcadım', 'Eve 500 lira market harcadım', 'son kaydı sil', 'yaklaşan ödemelerim neler',
+      'kiraya ne kadar verdim', 'Eon Finansı yönetebilir misin', 'bütçem nasıl gidiyor', '15 bin komisyon tahsil ettim', 'elektrik faturası ne zaman'],
+    sinav: ['geçen ay ne harcadım', 'benzine 1000 lira verdim', 'faturalarım ne durumda', 'bu ay ne kazandım', 'aboneliklerim ne kadar tutuyor'],
+  },
+  sohbet: {
+    egitim: ["Türkiye'nin başkenti neresi", 'bana kısa bir motivasyon cümlesi söyle', 'bir fıkra anlat', 'yapay zeka nedir', 'Atatürk ne zaman doğdu',
+      'kira artış oranı yasal sınır ne', 'tapu harcı nasıl hesaplanır', '100 kelimelik bir yazı yaz', 'İngilizce merhaba nasıl denir', 'dolar kaç lira',
+      'ev alırken nelere dikkat etmeliyim', 'bugün ne pişirsem', 'kat irtifakı nedir', 'bir ilan metni yaz', 'Eskişehir\'in nüfusu kaç',
+      'iyi bir sabah rutini öner', 'kombi neden su akıtır', 'bana bir şiir yaz',
+      // Bilinen sınır: gizlilik kuralı (sunucuyla ortak privacy.js) para/oran sorusunu özel sayıyor; değişiklik sunucu güncellemesi ister
+      ['emlak komisyonu yüzde kaç', 'ozel'], 'uykum gelmiyor ne yapayım'],
+    sinav: ['Ay dünyadan ne kadar uzak', 'bir hikaye anlat', 'iskan nedir', 'euro kaç lira', 'kira sözleşmesinde nelere dikkat edilir', 'akşam ne izlesem'],
+  },
+  nezaket: {
+    egitim: [['merhaba', 'nezaket'], ['teşekkürler', 'nezaket'], ['sağ ol', 'nezaket'], ['görüşürüz', 'nezaket'], ['vazgeç', 'nezaket'], ['günaydın', 'nezaket'],
+      ['neler yapabilirsin', 'yardim'], ['nelere ulaşabiliyorsun', 'yardim'], ['hey aşil', 'nezaket'], ['konuşmayı bitir', 'nezaket']],
+    sinav: [['selam', 'nezaket'], ['çok sağ ol', 'nezaket'], ['ne işe yarıyorsun', 'yardim'], ['iyi geceler', 'nezaket']],
+  },
+};

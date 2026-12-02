@@ -30,16 +30,16 @@
   var BYE = /^(?:(?:hadi|tamam|peki|şimdilik)\s+)?(?:(?:konuşmayı|sohbeti|sesli modu|sesli konuşmayı|görüşmeyi)\s+)?(?:bitir|bitirelim|kapat|kapatalım|sonlandır|bitti)(?:\s+(?:aşil|lütfen))?[.!]?$|^(?:görüşürüz|hoşça kal|bay bay|iyi geceler|bu kadar(?: yeter)?|şimdilik bu kadar)(?:\s+aşil)?[.!]?$/;
   // Kişisel finans isteği: kayıt ekleme/silme, harcama/gelir/fatura/bütçe sorusu, Eon Finans'ı yönetme
   var B = '(?=$|[\\s,.?!\'’])';
-  var FIN_OBJ = new RegExp('(?:harca|gider|gelir|masraf|fatura|aidat|kira(?:ya|m|yı|yi|da|nın)?' + B + '|bütçe|bakiye|maaş|komisyon|tahsil|ödeme|ödedim|abonelik|taksit|borc|borç|net k[âa]r|kazandı|kazancım|eon finans|finans)');
+  var FIN_OBJ = new RegExp('(?:harca|gider|gelir(?:im|imiz|ler|lerim)?' + B + '|masraf|fatura|aidat|kira(?:ya|m|yı|yi|da|nın)?' + B + '|bütçe|bakiye|maaş|komisyon|tahsil|ödeme|ödedim|abonelik|taksit|borc|borç|net k[âa]r|kazandı|kazancım|eon finans|finans)');
   var FIN_ASK = /(?:ne kadar|kaç|ne zaman|neler|hangi|nasıl gidiyor|ne durumda|durum|var mı|yaklaşan|toplam|son |bu ay|geçen ay|bu hafta|geçen hafta|bu yıl|ayında|kaydet|ekle|işle|gir|sil|düzelt|değiştir|gizle|göster|aç|harcadım|ödedim|aldım|verdim|tahsil ettim|kazandım|müdahale|yönet|kontrol|\sne\??$|\sne\s)/;
   var FIN_REC = /(?:(?:son|az önceki|önceki)\s+(?:\d+\s+)?(?:kayd|kayıt|işlem|harcama)|kayıtlarım|örnek\s+(?:veri|kayıt|data)|^(?:bu|geçen)\s+(?:ay|hafta|yıl)\s+durum)/;
   var FIN_ITEM = /(?:benzin|market|elektri|doğalgaz|suya|yakıt)\S*\s+(?:ne gitti|ne verdi|ne ödedi|ne harca|ne kadar verdi|ne kadar ödedi)/;
-  var GENERIC = /(?:yasal|artış oranı|faiz oranı|nedir|ne demek|nasıl hesaplan|nasıl kesil|nasıl yapılır|anlamı ne)/;
+  var GENERIC = /(?:yasal|artış oranı|faiz oranı|yüzde kaç|dikkat edil|nelere dikkat|nedir|ne demek|nasıl hesaplan|nasıl kesil|nasıl yapılır|anlamı ne)/;
   function financeIntent(t) {
     // Döviz/altın/borsa: güncel bilgi, kişisel finans değil
     if (/(?:^|\s)(?:dolar|euro|avro|sterlin|altın|bitcoin|borsa|bist|döviz|kur(?:u|lar)?)(?=$|[\s.,?!'’])/.test(t) && !/harca|gider|gelir|kayıt|ödeme|ödedim|fatura|kira|aldım/.test(t)) return false;
     if (GENERIC.test(t)) return false;
-    if (/\d[\d.,]*\s*(?:tl|lira|₺|bin)(?=$|[\s.,?!])/.test(t) && /(?:harcadım|ödedim|verdim|aldım|tahsil|kazandım|gider|gelir|masraf|kaydet|ekle|işle|yap)/.test(t)) return true;
+    if (/\d[\d.,]*\s*(?:tl|lira|₺|bin)(?=$|[\s.,?!])/.test(t) && /(?:harcadım|ödedim|verdim|aldım|tahsil|kazandım|gider|gelir(?:im|imiz|ler|lerim)?' + B + '|masraf|kaydet|ekle|işle|yap)/.test(t)) return true;
     if (FIN_REC.test(t) || FIN_ITEM.test(t)) return true;
     return FIN_OBJ.test(t) && FIN_ASK.test(t + ' ');
   }

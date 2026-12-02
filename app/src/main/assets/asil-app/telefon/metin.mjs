@@ -6,6 +6,8 @@ const KATLA = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u'
 /** Küçük harf + tırnak birleştirme + boşluk sadeleştirme (Türkçe kurallarıyla) */
 export function normal(s) {
   return String(s ?? '')
+    // Yalnız Latin harfli kelime (Instagram, WiFi, YouTube): İngilizce küçült; "I" → "i" (yoksa "ınstagram" olur)
+    .replace(/[A-Za-z][A-Za-z'’]*/g, (w) => (/I/.test(w) && /[a-z]/.test(w) ? w.toLowerCase() : w))
     .replace(/İ/g, 'i').replace(/I/g, 'ı')
     .toLocaleLowerCase('tr-TR')
     .replace(/[’`´‘]/g, "'")

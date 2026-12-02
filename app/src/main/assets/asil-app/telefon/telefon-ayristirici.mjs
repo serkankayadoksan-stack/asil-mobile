@@ -66,13 +66,36 @@ function mesajCoz(t) {
   return { kisi: kisi || null, metin: mesaj || null };
 }
 
+/** Kanalı açıkça söylenmiş mesaj komutları. WhatsApp'ta "bul/getir/göster" bir arama isteğidir, mesaj değildir. */
+function mesajKomutu(n, f) {
+  const wp = new RegExp(`\\b${W}`).test(f);
+  const bulFiil = /\b(bul|ara|getir|goster|oku|neydi|ne yazmis|ne demis|ne konustuk)\b/.test(f) && !new RegExp(`${MESAJ_FIIL}$`).test(f);
+  if (wp && !bulFiil && (new RegExp(`${MESAJ_FIIL}$`).test(f) || /\bmesaj\w*\s+(at|gonder|yolla|yaz)\b/.test(f))) {
+    return { tip: 'whatsapp_mesaj', ...mesajCoz(wpCikar(n, f)) };
+  }
+  // SMS: "sms", "kısa mesaj", "mesaj ile / mesajla"
+  const smsKalip = "(?:sms|kisa mesaj|mesaj)['a-z]*(?:\\s+(?:ile|olarak))?";
+  if (!wp && /\b(sms|kisa mesaj|mesaj ile|mesajla)\w*/.test(f)) {
+    // "X'e SMS gönder: metin" / "X'e SMS at"
+    const iki = f.match(/\b(?:sms|kisa mesaj)\w*\s+(?:gonder|at|yolla|yaz)\s*:\s*(.+)$/);
+    if (iki) {
+      const kisiKis = n.slice(0, iki.index).trim().replace(/'(?:y?[ae])$/, '').replace(/(?:y?[ae])$/, (x, o, s2) => (/'/.test(n.slice(0, iki.index)) ? '' : x));
+      return { tip: 'sms', kisi: kisiKis || null, metin: n.slice(iki.index + iki[0].length - iki[1].length).trim() || null };
+    }
+    if (new RegExp(`${MESAJ_FIIL}$`).test(f) || /\b(sms|kisa mesaj)\w*\s+(at|gonder|yolla|yaz)(\s+misin)?$/.test(f)) {
+      return { tip: 'sms', ...mesajCoz(kelimeCikar(n, f, smsKalip)) };
+    }
+  }
+  return null;
+}
+
 /**
  * @param {string} metin
  * @param {{simdi?: Date, varsayilanTarih?: string}} [o]  varsayilanTarih: çoklu görevde önceki görevden gelen gün
  * @returns {null | {tip:string, [k:string]:any}}
  */
 export function telefonKomutuAyristir(metin, o = {}) {
-  const n = normal(metin);
+  const n = normal(metin).replace(/^(?:hey\s+)?aşil[,!.\s]+/, '').replace(/\s+lütfen$/, '').trim();
   const f = katla(n);
   if (!f) return null;
   const simdi = o.simdi || new Date();
@@ -80,26 +103,46 @@ export function telefonKomutuAyristir(metin, o = {}) {
   // ---------- Sistem: iptal / sonlandır / geri al ----------
   if (/^(iptal et|iptal|vazgec|vazgectim|dur)$/.test(f)) return { tip: 'sistem', eylem: 'iptal' };
   if (/^(sonlandir|dinlemeyi (kapat|bitir|sonlandir|durdur)|konusmayi (bitir|sonlandir)|gorusuruz|tamam bu kadar|sustur)$/.test(f)) return { tip: 'sistem', eylem: 'sonlandir' };
-  if (/^(son islemi |sonuncuyu )?geri al\b/.test(f)) return { tip: 'sistem', eylem: 'geri_al' };
+  if (/^(?:son (?:islemi|yaptigin(?:i| islemi)|yaptigini|hatirlaticiyi|hatirlatmayi|kaydi)|sonuncuyu|yaptigini|onu|bunu|islemi|(?:az )?onceki islemi|az once yaptigini)?\s*geri al(?:ir misin|sana|abilir misin)?$/.test(f))
+    return { tip: 'sistem', eylem: 'geri_al' };
+
+  // ---------- Açık kanallı mesaj (WhatsApp / SMS): takvim, hatırlatma ve hava kelimeleri mesajın içinde olabilir ----------
+  { const r = mesajKomutu(n, f); if (r) return r; }
+
+  // Bilgi sorusu ("feneri kim icat etti", "alarm sesi nasıl değiştirilir"): cihaz komutu değildir
+  const bilgiSorusu = /\b(kim|nasil|neden|niye|nicin|icat|nedir|ne demek|ne ise yarar|ne zaman)\b/.test(f) && !/\b(ac|kapat|kis|artir|yak|sondur)(ar misin|sana|ir misin)?$/.test(f);
 
   // ---------- Fener ----------
-  if (/\b(el )?fener/.test(f)) return { tip: 'fener', acik: !/\b(kapat|sondur)/.test(f) };
+  if (!bilgiSorusu && (/\b(el )?fener(?!bahce)/.test(f) || /\b(flas|flasi|flas isig\w*|lambay?i?)\b/.test(f) && /\b(ac|kapat|yak|sondur|kapa)\w*/.test(f) || /^isigi (ac|kapat|yak|sondur)/.test(f)))
+    return { tip: 'fener', acik: !/\b(kapat|kapa|sondur)\w*/.test(f) };
 
   // ---------- Ses seviyesi ----------
-  if (/\bsesi?(ni)?\b|\bsessize\b|\bsessiz mod/.test(f) && /\b(ac|artir|yukselt|kis|azalt|dusur|kapat|sessize al|sessiz)\b/.test(f) && !/\basil'?in sesi/.test(f)) {
-    const yon = /\b(sessize|sessiz mod|kapat)\b/.test(f) ? 'sessiz' : /\b(kis|azalt|dusur)\b/.test(f) ? 'azalt' : /\b(artir|yukselt)\b/.test(f) ? 'artir' : 'ac';
-    return { tip: 'ses_seviyesi', yon };
+  const sesNesne = /\b(sesi?(ni)?|zil sesi\w*|medya sesi\w*|ses seviyesi\w*)\b|\bsessiz|\btitresim/.test(f);
+  if (sesNesne && !bilgiSorusu && !/\basil'?in sesi|\bsesli (mod|konusma|mesaj)|\bses kayd/.test(f)
+      && /\b(ac|artir|yukselt|kis|kisalt|azalt|dusur|kapat|indir|maksimum|sonuna|en (az|yuksek|dusuk)|yuzde|yari|tik|al|yap|sessiz|titresim)\w*/.test(f)) {
+    const yz = f.match(/yuzde\s*(\d{1,3})/);
+    const yon = /\btitresim/.test(f) ? 'titresim'
+      : /\b(sessize|sessiz mod|sessiz)\b|\bkapat\w*|tamamen kapat/.test(f) ? 'sessiz'
+      : /\b(maksimum|sonuna|en yuksek)\w*/.test(f) ? 'en_yuksek'
+      : /\ben (az|dusuk)\w*/.test(f) ? 'en_dusuk'
+      : yz ? 'seviye' : /\byari\w*/.test(f) ? 'seviye'
+      : /\b(kis|kisalt|azalt|dusur|indir)\w*/.test(f) ? 'azalt' : /\b(artir|yukselt)\w*/.test(f) ? 'artir' : 'ac';
+    const r = { tip: 'ses_seviyesi', yon, kanal: /\bzil/.test(f) ? 'zil' : 'medya' };
+    if (yon === 'seviye') r.yuzde = yz ? Math.min(100, Number(yz[1])) : 50;
+    return r;
   }
 
   // ---------- Ayar panelleri (Android 10+ uygulamaların açıp kapatmasına izin vermez) ----------
-  const panel = f.match(/\b(wi-?fi|wifi|kablosuz|internet|mobil veri\w*|bluetooth|bluetut)\b/);
-  if (panel && /\b(ac|kapat|baglan|degistir)\b/.test(f)) {
-    const tur = /bluetooth|bluetut/.test(panel[1]) ? 'bluetooth' : /mobil veri|internet/.test(panel[1]) ? 'internet' : 'wifi';
-    return { tip: 'ayar_paneli', tur, istek: /\bkapat\b/.test(f) ? 'kapat' : 'ac' };
+  const panel = f.match(/\b(wi-?fi\w*|wi fi|wifi\w*|kablosuz\w*|internet\w*|mobil (?:veri|internet)\w*|hucresel\w*|bluetooth\w*|bluetut\w*|ucak mod\w*|konum\w*|gps\w*|hotspot\w*|erisim noktasi|nfc\w*|ekran parlakli\w*|parlaklik\w*)/);
+  if (panel && !bilgiSorusu && /\b(ac|kapat|baglan|degistir|ayar\w*|goster|al)\w*/.test(f) && !/\b(konumumu|konum at|konum gonder|nerede)/.test(f) && !new RegExp(`\\b${W}|\\byoutube`).test(f)) {
+    const p = panel[1];
+    const tur = /bluetooth|bluetut/.test(p) ? 'bluetooth' : /mobil|internet|hucresel/.test(p) ? 'internet' : /ucak/.test(p) ? 'ucak'
+      : /konum|gps/.test(p) ? 'konum' : /hotspot|erisim/.test(p) ? 'hotspot' : /nfc/.test(p) ? 'nfc' : /parlak/.test(p) ? 'ekran' : 'wifi';
+    return { tip: 'ayar_paneli', tur, istek: /\bkapat\w*/.test(f) ? 'kapat' : /\bayar\w*|goster/.test(f) && !/\bac\b/.test(f) ? 'ayar' : 'ac' };
   }
 
   // ---------- Zamanlayıcı ----------
-  const zm = f.match(new RegExp(`(${SAYI_KALIBI})\\s*(saniye|dakika|saat)(?:lik)?`));
+  const zm = f.replace(/\b(bir|iki|uc|dort|bes|\d+) bucuk saat/, (x, a) => `${(sayiOku(a) || 0) * 60 + 30} dakika`).replace(/\byarim saat/, '30 dakika').replace(/\bceyrek saat/, '15 dakika').match(new RegExp(`(${SAYI_KALIBI})\\s*(saniye|dakika|saat)(?:lik)?`));
   if (zm && /\b(zamanlayici|sayac|geri sayim|sonra haber ver|sonra uyar|sonra hatirlat|kur)\b/.test(f) && !/\b(alarm|uyandir)/.test(f) && !FINANS_NESNE.test(f)) {
     const sayi = sayiOku(zm[1]);
     if (sayi) return { tip: 'zamanlayici', saniye: sayi * ({ saniye: 1, dakika: 60, saat: 3600 })[zm[2]] };
@@ -120,7 +163,10 @@ export function telefonKomutuAyristir(metin, o = {}) {
   }
 
   // ---------- Takvim ----------
-  if (/\b(toplanti|randevu|gorusme|etkinlik|takvim|bulusma|davet)\w*/.test(f) && /\b(ekle|koy|olustur|kaydet|planla|yaz|ayarla)\b/.test(f)) {
+  const takvimFiil = /\b(ekle|koy|olustur|kaydet|planla|yaz|ayarla)\b/.test(f);
+  const zamanli = /\b(yarin|bugun|pazartesi|sali|carsamba|persembe|cuma|cumartesi|pazar|haftaya|gelecek)\b|\d{1,2}[:.]\d{2}|\d{1,2}'?(de|da|te|ta|ye|ya|e|a)\b|\d{1,2} (ocak|subat|mart|nisan|mayis|haziran|temmuz|agustos|eylul|ekim|kasim|aralik)/.test(f);
+  if (takvimFiil && (/\b(toplanti|randevu|gorusme|etkinlik|takvim|bulusma|davet)\w*/.test(f)
+      || (zamanli && /\b(ekle|planla|olustur)$/.test(f) && !FINANS_NESNE.test(f) && !/\b(lira|tl|bin)\b/.test(f)))) {
     const t = tarihSaatCoz(f, { simdi, ogledenSonraVarsay: true });
     const baslik = zamanSozcukleriniAt(n, ['ekle', 'koy', 'olustur', 'kaydet', 'planla', 'yaz', 'ayarla', 'takvim\\S*'])
       .replace(/^[,;:\s]+|[,;:\s]+$/g, '').replace(/[ıiuü]$/, (x, ofs, s) => (/(yı|yi|yu|yü)$/.test(s) ? '' : x)).trim();
@@ -128,8 +174,9 @@ export function telefonKomutuAyristir(metin, o = {}) {
   }
 
   // ---------- Hava durumu ----------
-  if (/\b(hava(si|lar|lari)?\b|derece|sicaklik|yagmur|yagis|kar yag|soguk mu|sicak mi|semsiye)/.test(f)
-      && /\b(kac|nasil|ne|olacak|yagacak|var mi|durumu|soguk|sicak|derece)\b/.test(f) && !/\bhavale/.test(f)) {
+  if (/\b(hava(si|lar|lari)?\b|derece|sicaklik|yagmur|yagis|kar\b|kar yag|soguk mu|sicak mi|semsiye|mont|ceket|gunesli|ruzgar|firtina)/.test(f)
+      && /\b(kac|nasil|ne|olacak|yagacak|yagar|var mi|durumu|soguk|sicak|derece|almali|giymeli|lazim|gerek|gunesli mi|acik mi|bozacak|isinacak|soguyacak|esiyor|var)\b/.test(f)
+      && !/\bhavale|\bkar (marji|orani|zarar)|net kar|\bhava (yolu|yollari|alani|limani)|\byoutube/.test(f)) {
     let sehir = null;
     const ap = n.match(/([a-zçğıöşü]+)'(?:da|de|ta|te|daki|deki)(?=\s|$)/);
     if (ap) sehir = ap[1];
@@ -160,7 +207,7 @@ export function telefonKomutuAyristir(metin, o = {}) {
 
   // ---------- WhatsApp: yazışma bul ----------
   const wpVar = new RegExp(`\\b${W}`).test(f);
-  if (wpVar && /\b(yazisma|mesaj|konusma|sohbet)\w*/.test(f) && /\b(bul|ara|getir|goster|oku|neydi|ne yazmis|ne demis)\b/.test(f)) {
+  if (wpVar && /\b(bul|ara|getir|goster|oku|neydi|ne yazmis|ne demis|ne konustuk|ne yazdi)\b/.test(f) && !new RegExp(`${MESAJ_FIIL}$`).test(f)) {
     const t = wpCikar(n, f);
     const kel = t.split(' ');
     let kisi = null; let sorgu = null; let kisiSon = -1;
@@ -180,16 +227,6 @@ export function telefonKomutuAyristir(metin, o = {}) {
     const icinde = t.match(/içinde\s+(.+?)\s+geçen/) || t.match(/^(.*?)\s+geçen\s+(?:mesaj|yazışma)/);
     if (!sorgu && icinde) sorgu = icinde[1].replace(/^.*\s(?:içinde)\s/, '').split(' ').slice(icinde[0].startsWith('içinde') ? 0 : Math.max(0, kisiSon)).join(' ').trim() || null;
     return { tip: 'whatsapp_bul', kisi, sorgu, arama: derinAramaAyristir(metin, { simdi }) };
-  }
-
-  // ---------- WhatsApp: mesaj gönder ----------
-  if (wpVar && (new RegExp(`${MESAJ_FIIL}$`).test(f) || /\bmesaj/.test(f))) {
-    return { tip: 'whatsapp_mesaj', ...mesajCoz(wpCikar(n, f)) };
-  }
-
-  // ---------- SMS ----------
-  if (/\b(sms|kisa mesaj|mesaj)\b/.test(f) && /\b(sms|kisa mesaj)\b/.test(f) && new RegExp(`${MESAJ_FIIL}$`).test(f)) {
-    return { tip: 'sms', ...mesajCoz(kelimeCikar(n, f, "(?:sms|kisa mesaj)['a-z]*(?:\\s+(?:ile|olarak))?")) };
   }
 
   // ---------- "X'e ... bildir / haber ver" (kanal belirtilmeden): WhatsApp mesajı olarak hazırlanır ----------
@@ -222,7 +259,8 @@ export function telefonKomutuAyristir(metin, o = {}) {
   }
 
   // ---------- Derin arama (konuşma, belge, arama geçmişi, rehber, takvim) ----------
-  { const q = derinAramaAyristir(metin, { simdi }); if (q) return { tip: 'derin_arama', arama: q }; }
+  const kisaAc = /^(\S+\s?){1,3}\s(ac|acar misin|acsana|baslat)$/.test(f) && !/\b(bul|getir|goster|ara)\b/.test(f);
+  if (!kisaAc) { const q = derinAramaAyristir(metin, { simdi }); if (q) return { tip: 'derin_arama', arama: q }; }
 
   // ---------- WhatsApp'ı / sohbeti aç ----------
   if (wpVar && /\b(ac|acar misin|baslat)$/.test(f)) {

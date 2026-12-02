@@ -49,7 +49,8 @@ export function derinAramaAyristir(metin, { simdi = new Date() } = {}) {
   const enSonKonusma = /\ben son ne (konus|yaz|dedi|demis)|\bson konusma/.test(f);
   const kimlerle = /\bkimlerle\b|\bkimler(i|e)?\b.*\b(konus|yaz|gorus|ara)|\bhangi kisiler/.test(f);
   const belgeAc = /\b(belge|dosya|pdf|evrak|tapu|sozlesme|fotograf|resim)\w*/.test(f) && /\bac\b/.test(f);
-  if (!enSonKonusma && !kimlerle && !belgeAc && !(NESNE.test(f) && FIIL.test(f))) return null;
+  const cagriGecmisi = /\b(kim aradi|kimler aradi|son aramalar\w*|aramalarim\w*|cevapsiz\w*|beni (en son )?(ne zaman )?aradi|en son ne zaman aradi)/.test(f);
+  if (!enSonKonusma && !kimlerle && !belgeAc && !cagriGecmisi && !(NESNE.test(f) && FIIL.test(f))) return null;
   // Telefon komutu olan "X'i ara" ile karışmasın: nesne yoksa arama değildir
   if (/^\S+'?(y?[ıiuü])? ara$/.test(f)) return null;
 
@@ -59,7 +60,7 @@ export function derinAramaAyristir(metin, { simdi = new Date() } = {}) {
   if (wp) k.add('whatsapp');
   if (/\bsms|kisa mesaj/.test(f)) k.add('sms');
   if (/\b(konusma|konus|mesaj|yazisma|sohbet|yazdi|dedi|demis)/.test(f) && !k.size) { k.add('whatsapp'); k.add('sms'); }
-  if (/\b(gorustug|gorusme|aradig|aradim|arayan|arama gecmis|cevapsiz|kimi aradim|kimler aradi)/.test(f)) { k.add('arama_gecmisi'); if (/gorus/.test(f)) k.add('takvim'); }
+  if (/\b(gorustug|gorusme|aradig|aradim|arayan|arama gecmis|cevapsiz|kimi aradim|kimler aradi|kim aradi|son aramalar|aramalarim|beni (en son )?(ne zaman )?aradi|en son ne zaman aradi)/.test(f)) { k.add('arama_gecmisi'); if (/gorus/.test(f)) k.add('takvim'); }
   if (/\b(belge|dosya|pdf|evrak|tapu|sozlesme|ruhsat|dekont)/.test(f)) { k.add('belge'); if (!/\bdosyalar(i|imda)\b/.test(f)) k.add('whatsapp'); }
   if (/\b(fotograf|resim|foto)\w*/.test(f)) k.add('fotograf');
   if (/\b(e-?posta|mail|gmail)/.test(f)) k.add('eposta');

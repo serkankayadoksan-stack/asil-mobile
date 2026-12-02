@@ -205,12 +205,23 @@
   }
 
   /** Cümleyi çözer ama hiçbir şey yapmaz. null = telefon komutu değil. */
+  /** Latin harfli marka adları (Instagram, WiFi) İngilizce küçültülür; Türkçe kural "ınstagram" yapıyordu. */
+  function lower(s) {
+    return String(s || '').replace(/[A-Za-z][A-Za-z'’]*/g, function (w) { return /I/.test(w) && /[a-z]/.test(w) ? w.toLowerCase() : w; }).toLocaleLowerCase('tr-TR');
+  }
+  // Telefonun kendi özellikleri: uygulama adı değildir ("feneri aç" Telefon uygulamasını açmasın)
+  var DEVICE = /(?:^|\s)(?:el\s+)?(?:fener|flaş|ışı[ğk]|lamba|wi-?fi|wi fi|kablosuz|bluetooth|internet|mobil veri|hücresel|uçak mod|konum|gps|hotspot|nfc|ses|zil|medya ses|titreşim|sessiz|parlaklı[kğ]|ekran)/;
+  // Komut değil, arama/bilgi isteği: YouTube'da/Google'da bir şey aramak, aynı cümlede birden çok iş
+  var NOT_CMD = /youtube['’]?(?:da|de|ta|te)\s+\S|youtube['’]?(?:dan|den|tan|ten)\s+\S.*(?:aç|ara|izle|bul)$|google['’]?(?:da|de)|internette/;
+  var MULTI = /(?:ara|yaz|aç|kapat|kur|çal|hatırlat|uyandır|ekle|gönder|at)(?:,|\s+(?:ve|sonra|ardından|daha sonra|bir de)\s)/;
+
   function parseCommand(text) {
-    var t = String(text || '').toLocaleLowerCase('tr-TR')
+    var t = lower(text)
       .replace(/^\s*(hey\s+)?a[sş][iı]l[,!.\s]*/, '')
       .replace(/^\s*baba[,\s]+/, '')
       .replace(/[.!?]+$/, '').replace(/\s+lütfen$/, '').replace(/\s+/g, ' ').trim();
     var m;
+    if (NOT_CMD.test(t) || MULTI.test(t)) return null;
     if (/whats ?app|vatsap|watsap/.test(t)) {
       var w = t.replace(/(whats ?app|vatsap|watsap)(['’]?(tan|dan|ta|da))?/g, ' ').replace(/\s+/g, ' ').trim();
       m = w.match(/^(.+?)['’]?(?:y?[ae])\s+(.+?)\s+(?:diye\s+)?(?:yaz|gönder|mesaj at|mesaj gönder|at)$/);
@@ -218,15 +229,15 @@
       m = w.match(/^(.+?)['’]?(?:y?[ae])\s+(?:mesaj\s+)?(?:yaz|at|gönder)$/);
       if (m) return { action: 'whatsapp', who: m[1], text: '' };
     }
-    m = t.match(/^(.+?)\s+(?:ara|arar mısın|arayabilir misin|telefon et|telefonla ara)$/);
-    if (m) return { action: 'call', who: m[1] };
+    m = t.match(/^(.+?)\s+(?:bir\s+)?(?:ara|arar mısın|arayabilir misin|arasana|telefon et|telefonla ara|çevir|aramanı istiyorum|ararsın)$/);
+    if (m && !/(?:^|\s)(?:bul|getir|göster|sms|mesaj|whats)/.test(m[1])) return { action: 'call', who: m[1].replace(/\s+hemen$/, '') };
     m = t.match(/^(.+?)\s+(?:rota|yol tarifi|navigasyon)(?:\s+(?:ayarla|oluştur|başlat|aç|ver|çiz))?$/) ||
         t.match(/^(.+?)\s+(?:nasıl giderim|götür beni|beni götür)$/);
     if (m) return { action: 'route', destination: m[1].replace(/['’]?(y?[ae]|n[ae])$/, '') };
     m = t.match(/^(?:youtube m[üu]zik(?:['’]?(?:te|ten|de|den))?\s+)?(.+?)\s+(?:çal|oynat|dinlet)$/);
     if (m) return { action: 'music', query: m[1] };
-    m = t.match(/^(.+?)\s+(?:uygulamasını\s+)?(?:aç|açar mısın|başlat)$/);
-    if (m) return { action: 'openApp', app: m[1] };
+    m = t.match(/^(.+?)\s+(?:uygulamasını\s+|uygulamayı\s+)?(?:aç|açar mısın|açsana|başlat)$/);
+    if (m && !DEVICE.test(m[1])) return { action: 'openApp', app: m[1] };
     return null;
   }
 
