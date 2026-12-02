@@ -26,6 +26,8 @@ jobs:
           node-version: '22'
 
       - name: Testler ve M1 ses paketi
+        env:
+          TZ: Europe/Istanbul   # Aşil'in saatleri İstanbul duvar saatidir; testler telefonla aynı saat diliminde koşar
         run: |
           set -e
           node tools/m1/materialize-m1.mjs

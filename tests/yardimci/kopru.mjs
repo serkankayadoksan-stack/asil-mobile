@@ -1,3 +1,4 @@
+process.env.TZ = 'Europe/Istanbul';   // telefonla aynı saat dilimi (GitHub sunucusu UTC)
 // Testler için sahte Android köprüsü: rehber, çağrı geçmişi, mesaj arşivi, SMS kutusu.
 import fs from 'node:fs';
 import vm from 'node:vm';
