@@ -65,3 +65,13 @@ Object.assign(SINAV2, {
   kamera: ['ön kamerayla fotoğraf çek'],
   kisayol: ['ekran görüntüsü çek', 'hızlı ayarları göster'],
 });
+// Aşama 7 kör sınavı
+Object.assign(SINAV2, {
+  liste_ekle: ['alışveriş listesine 3 tane limon ekle', 'yapılacaklara vergi ödemesini ekle'],
+  liste_oku: ['market listesini göster', 'yapılacaklar neler'],
+  liste_cikar: ['limonu listeden kaldır'],
+  liste_tamam: ['limonları aldım'],
+  liste_yonetim: [['market listesini WhatsApp\'tan Selin\'e gönder', 'liste_gonder']],
+  notlar: [['bunu not et: otopark kartı torpidoda', 'not_ekle'], ['otopark ile ilgili notlarım', 'not_ara']],
+  hafiza_duzelt: [['Yusuf müşterim değil', 'hafiza']],
+});

@@ -191,7 +191,7 @@
     var m;
 
     // 2) Düzeltme: "hayır, Ahmet Yılmaz'ı" / "Ahmet değil Mehmet" / "WhatsApp'tan değil SMS ile"
-    if (ctx.son && guncelMi(ctx, DUZELTME_OMRU) && !o.mesgul) {
+    if (ctx.son && guncelMi(ctx, DUZELTME_OMRU) && !o.mesgul && !/\b(?:adı|müşterim|kiracım|ortağım|değil mi)\b/i.test(t)) {
       var yeniKanal = null, yeniKisi = null;
       if ((m = l.match(/^(?:hayır|yok|yanlış|değil)[,.!]?\s+(.+)$/))) {
         var r = m[1].replace(/\s*(?:kastettim|demek istedim|olacak|olsun|diyorum|dedim)$/, '');

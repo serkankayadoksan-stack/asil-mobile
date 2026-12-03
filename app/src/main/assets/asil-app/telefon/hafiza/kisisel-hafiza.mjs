@@ -55,10 +55,23 @@ export function hafizaKomutuAyristir(metin) {
 
   // "bunu hatırla: X", "şunu unutma: X", "hatırla, X", "aklında tut X"
   const ham = String(metin).trim().replace(/[.!]+$/, '');
-  if ((m = ham.match(/^(?:bunu |şunu |şu bilgiyi )?(?:hatırla|unutma|aklında tut|not al(?: hafızana)?|kaydet hafızana)\s*[:,-]?\s+(.{3,})$/i))) {
+  if ((m = ham.match(/^(?:bunu |şunu |şu bilgiyi )?(?:hatırla|unutma|aklında tut|not al hafızana|hafızana kaydet|kaydet hafızana)\s*[:,-]?\s+(.{3,})$/i))) {
     if (hassasMi(m[1])) return { eylem: 'reddet', metin: m[1] };
     return { eylem: 'kaydet', tur: 'not', anahtar: null, deger: m[1].trim() };
   }
+
+  // Aşama 7 — düzeltme: "Gökmen müşterim değil", "eşimin adı Ayşe değil Selin", "hafızadan Gökmen'i sil", "Gökmen hakkında ne biliyorsun"
+  if ((m = f.match(new RegExp(`^(${ILISKI_KALIP})(?:in|nin|un|nun) adi ([a-z ]{2,30}?) degil,? ([a-z ]{2,30})$`)))) {
+    return { eylem: 'kaydet', tur: 'iliski', anahtar: ILISKILER[m[1]], deger: baslik(orijinal(n, f, m[3])) };
+  }
+  if ((m = f.match(new RegExp(`^([a-z]{2,20}(?: (?!artik)[a-z]{2,20})?) (?:artik )?(${ETIKET_KALIP}) degil$`)))) {
+    return { eylem: 'unut', metin: `${orijinal(n, f, m[1])}`, sadeceEtiket: ETIKETLER[m[2]] };
+  }
+  if ((m = f.match(new RegExp(`^([a-z]{2,20}(?: (?!artik)[a-z]{2,20})?) (?:artik )?(${ILISKI_KALIP}) degil$`)))) {
+    return { eylem: 'unut', metin: orijinal(n, f, m[1]), sadeceIliski: ILISKILER[m[2]] };
+  }
+  if ((m = n.match(/^(?:hafızandan|hafızadan|hafızanda)\s+(.+?)['’]?(?:y?[ıiuü]|n[ıiuü]n)?\s+(?:sil|çıkar|kaldır|unut)$/))) return { eylem: 'unut', metin: m[1] };
+  if ((m = f.match(/^([a-z]{2,20}(?: [a-z]{2,20})?) hakkinda ne(?:ler)? (?:biliyorsun|kayitli|hatirliyorsun)$/))) return { eylem: 'sor', tur: 'kisi', anahtar: baslik(orijinal(n, f, m[1])) };
 
   // "X'i unut", "eşimin adını unut", "Gökmen'in müşteri olduğunu unut"
   if ((m = n.match(/^(.+?)\s+unut$/))) {
@@ -192,11 +205,13 @@ export function kisiselHafizaOlustur({ depo = bellekDeposu(), saat = () => Date.
         return y('cevap', `Bildiklerim: ${sat.join('; ')}.${l.length > 10 ? ` Toplam ${l.length} kayıt; hepsini İzin Merkezi > Kişisel hafıza'da görebilirsin.` : ''}`, { kayitlar: l });
       }
       case 'unut': {
-        const h = katla(c.metin);
+        const K = (s) => katla(normal(s || ''));   // büyük/küçük harf farkı olmadan ("Gökmen" = "gökmen")
+        const h = K(c.metin);
         const a = iliskiCoz(c.metin);
         const l = oku();
-        const silinecek = l.filter((x) => (a && x.tur === 'iliski' && x.anahtar === a)
-          || katla(x.anahtar || '') === h || katla(x.deger).split(' ')[0] === h.split(' ')[0] || (h.length >= 4 && katla(x.deger).includes(h)));
+        const silinecek = c.sadeceIliski ? l.filter((x) => x.tur === 'iliski' && x.anahtar === c.sadeceIliski && K(x.deger).split(' ')[0] === h.split(' ')[0])
+          : c.sadeceEtiket ? l.filter((x) => x.tur === 'etiket' && K(x.anahtar) === h && x.deger === c.sadeceEtiket) : l.filter((x) => (a && x.tur === 'iliski' && x.anahtar === a)
+          || K(x.anahtar) === h || K(x.deger).split(' ')[0] === h.split(' ')[0] || (h.length >= 4 && K(x.deger).includes(h)));
         const yerAnahtar = /^(ev|evim|ev adresim)$/.test(h) ? 'ev' : /^(is|isim|is adresim|ofis)$/.test(h) ? 'is' : null;
         if (yerAnahtar && yerler?.al(yerAnahtar)) { yerler.sil(yerAnahtar); return y('cevap', `${yerAnahtar === 'ev' ? 'Ev' : 'İş'} adresini sildim.`); }
         if (!silinecek.length) return y('cevap', `Hafızamda "${c.metin}" ile ilgili bir şey yok.`, { duygu: 'dusunceli' });

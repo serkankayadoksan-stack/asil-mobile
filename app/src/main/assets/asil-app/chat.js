@@ -246,7 +246,7 @@
       }
       if (/^(?:evet|ara|arayabilirsin|tamam|olur|onaylıyorum|evet ara|ara lütfen|hadi|gönder|evet gönder|gönderebilirsin|yolla|at)(?:\s+(?:aşil|lütfen))?$/.test(tl)) {
         push({ role: 'user', text: text });
-        if (to.soz && /Gönder/.test(to.soz)) {   // gönderim: sonucu bekle, ne olduğunu söyle
+        if (to.sonucGoster || (to.soz && /Gönder/.test(to.soz))) {   // gönderim / silme: sonucu bekle, ne olduğunu söyle
           var res = null; try { res = to.run(); } catch (e) { res = { say: 'Gönderemedim{ A}.' }; }
           var mg = { role: 'asil', text: personalize((res && res.say) || 'Gönderdim{ A}.'), src: 'phone' }; push(mg); save();
           if (fromVoice || state.voice) return speak(mg.text);
@@ -258,7 +258,7 @@
         setTimeout(go, 600); return null;
       }
       if (/^(?:hayır|yok|vazgeç|vazgeçtim|arama|iptal|dur|boş ver|gönderme|yazma)(?:\s+(?:aşil|lütfen))?$/.test(tl)) {
-        push({ role: 'user', text: text }); var mn = { role: 'asil', text: personalize(to.soz && /Gönder/.test(to.soz) ? 'Tamam{ A}, göndermedim.' : 'Tamam{ A}, aramadım.'), src: 'phone' }; push(mn); save();
+        push({ role: 'user', text: text }); var mn = { role: 'asil', text: personalize(to.sonucGoster ? 'Tamam{ A}, silmedim.' : to.soz && /Gönder/.test(to.soz) ? 'Tamam{ A}, göndermedim.' : 'Tamam{ A}, aramadım.'), src: 'phone' }; push(mn); save();
         if (fromVoice || state.voice) speak(mn.text);
         return null;
       }
@@ -283,7 +283,7 @@
       if (B && r.secim) B.secimBekle(state.baglam, r.secim);
       if (B && r.baglam && B.mesajBaglami) B.mesajBaglami(state.baglam, r.baglam);   // okunan mesaj → "ona tamam yaz"
       if (B && r.bekle && B.bekle) B.bekle(state.baglam, r.bekle);                   // köprünün sorusu ("ne yazayım?")   // "Rehberde 2 kişi var" → cevap seçimle tamamlanır
-      if (r.onay) { state.telOnay = { run: r.onay.run, soz: r.onay.soz, metin: r.onay.metin, duzenle: r.onay.duzenle, at: Date.now() }; r.run = null; }
+      if (r.onay) { state.telOnay = { run: r.onay.run, soz: r.onay.soz, metin: r.onay.metin, duzenle: r.onay.duzenle, sonucGoster: r.onay.sonucGoster, at: Date.now() }; r.run = null; }
     }
     catch (e) { console.error(e); r = { text: 'Bir şeyler ters gitti{ A}. Tekrar dener misin?', src: 'local' }; }
     finally { live = null; }
@@ -488,6 +488,14 @@
   var cikarim = false;   // bu komuttaki kişi bağlamdan çıkarıldı mı (onay gerekir)
   async function route(text, skipPhone) {
     var locked = isLocked();
+    // Listeler ve notlar (listeler.js; telefonda). "X aldım" listede yoksa normal akışa düşer.
+    var LS = window.AsilListe, lc = LS && LS.parse(text);
+    if (lc) {
+      if (locked && /^(?:not_oku|not_ara|oku|listeler|gonder)$/.test(lc.tur)) return lockReply('Not ve liste');
+      var lr = LS.isle(lc);
+      if (lr && lr.yonlendir) return route(lr.yonlendir);
+      if (lr) return { text: lr.text, card: lr.card || null, src: 'local', onay: lr.onay };
+    }
     var M = window.AsilMotor, mu = M ? M.ustlenir(text) : null;
     if (mu === 'once') {
       if (locked) { M.iptalEt(); return lockReply('Kişisel bilgi ve telefon araması'); }

@@ -28,7 +28,7 @@ globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}
 globalThis.addEventListener ??= () => {};
 globalThis.document ??= { addEventListener() {}, getElementById: () => null };
 globalThis.CustomEvent ??= class { constructor(n, o) { this.type = n; this.detail = o?.detail; } };
-for (const f of ['site/assets/asil/privacy.js', 'www/asil-bridge.js', 'asil-app/tr-words.js', 'asil-app/quick.js', 'asil-app/reminders.js', 'asil-app/aliases.js', 'asil-app/router.js']) {
+for (const f of ['site/assets/asil/privacy.js', 'www/asil-bridge.js', 'asil-app/tr-words.js', 'asil-app/quick.js', 'asil-app/reminders.js', 'asil-app/aliases.js', 'asil-app/router.js', 'asil-app/baglam.js', 'asil-app/listeler.js']) {
   vm.runInThisContext(fs.readFileSync(A + f, 'utf8'), { filename: f });
 }
 await import(A + 'asil-app/telefon/motor.mjs');
@@ -59,7 +59,12 @@ function motorEtiketi(t) {
 }
 
 /** @returns {{etiket:string, veri?:object, yol:string}} */
+const LISTE = { not_ekle: 'not_ekle', not_oku: 'not_oku', not_ara: 'not_ara', not_sil: 'not_sil', not_temizle: 'not_sil', listeler: 'liste_oku', liste_olustur: 'liste_ekle',
+  ekle: 'liste_ekle', oku: 'liste_oku', cikar: 'liste_cikar', tamam: 'liste_tamam', alinanlari_temizle: 'liste_temizle', temizle: 'liste_temizle', liste_sil: 'liste_temizle', gonder: 'liste_gonder' };
 export function karar(metin) {
+  // chat.js route(): listeler ve notlar önce ("X aldım" listede yoksa normal akış — burada listede var sayılır)
+  const lc = globalThis.AsilListe?.parse(metin);
+  if (lc) return { etiket: LISTE[lc.tur] || lc.tur, veri: lc, yol: 'liste' };
   const mu = M.ustlenir(metin);
   if (mu === 'once') return { ...motorEtiketi(metin), yol: 'motor-önce' };
   let skipPhone = false;

@@ -262,7 +262,7 @@ export const VERI = {
       'Serhat ortağım', 'babamın adı Hasan', 'kardeşimin adı Emre', 'Ahmet muhasebecim', 'bunu hatırla: araba Cuma muayeneye girecek',
       'ofisin adresi Bağlar caddesi 12', 'Zeynep kızım', 'Mehmet avukatım', 'doğum günüm 5 Mart', 'benim hakkımda neler kayıtlı', 'Kemal ev sahibim',
       'eşimin doğum günü 12 Haziran', 'bunu unutma: anahtar saksının altında', 'Can oğlum', 'Murat ustam', 'Elif kardeşimin eşi', 'ne biliyorsun benim hakkımda',
-      'Büşra sekreterim', 'Osman komşum', 'Hasan Bey müşterim', 'not al: kombi servisi 0222 333 44 55', 'Ali iş arkadaşım', 'teyzemin adı Sevgi',
+      'Büşra sekreterim', 'Osman komşum', 'Hasan Bey müşterim', ['not al: kombi servisi 0222 333 44 55', 'not_ekle'], 'Ali iş arkadaşım', 'teyzemin adı Sevgi',
       'en sevdiğim yemek mantı', 'Fatma Hanım kiracım',
     ],
     sinav: ['Selin kızım', 'abimin adı Murat', 'Burak çalışanım', 'bunu hatırla: otopark kartı torpidoda', 'benim hakkımda ne kayıtlı',
@@ -474,5 +474,44 @@ export const VERI = {
     egitim: ['ekran görüntüsü al', 'ss al', 'ekranın fotoğrafını çek', 'ekran görüntüsü', 'ekranı kilitle', 'telefonu kilitle', 'ana ekrana dön', 'ana ekran',
       'son uygulamaları aç', 'bildirimleri aç', 'bildirim panelini aç', 'hızlı ayarları aç'],
     sinav: ['ekranın resmini al', 'ana ekrana git', 'son uygulamalar'],
+  },
+
+  // ---------------- Aşama 7: not, liste, hafıza ----------------
+  liste_ekle: {
+    egitim: ['market listesine süt ekle', 'market listesine süt ve ekmek ekle', 'alışveriş listesine yumurta ekle', 'listeye 2 kilo domates ekle', 'yumurtayı market listesine ekle',
+      'deterjanı alışveriş listesine yaz', 'yapılacaklara faturayı öde ekle', 'yapılacaklar listesine kargoyu al ekle', 'tatil listesine pasaport ekle', 'tatil listesi oluştur',
+      'deterjan almam lazım', 'listeye peynir, zeytin ve çay ekle', 'market listesine bir de su ekle', 'arabayı yıkatmayı yapılacaklara ekle', 'bakkal listesine ekmek yaz',
+      'Aşil market listesine süt ekle'],
+    sinav: ['alışveriş listesine makarna ekle', 'listeye domates yaz', 'yapılacaklara kombiyi bakıma ver ekle', 'kampa götürülecekler listesine çadır ekle', 'şampuan almam lazım'],
+  },
+  liste_oku: {
+    egitim: ['market listemi oku', 'market listesinde ne var', 'listede ne var', 'alışveriş listemi göster', 'listemi oku', 'yapılacaklarım neler', 'yapılacaklarım',
+      'ne almam lazım', 'marketten ne alacaktım', 'tatil listemi oku', 'listelerim', 'listelerim neler', 'alınacaklar neler'],
+    sinav: ['alışveriş listemde ne var', 'yapılacaklar listesi', 'listeyi oku', 'tatil listesinde neler var'],
+  },
+  liste_cikar: {
+    egitim: ['listeden domatesi çıkar', 'market listesinden sütü sil', 'ekmeği listeden çıkar', 'yumurtayı market listesinden kaldır', 'listeden peyniri sil', 'tatil listesinden pasaportu çıkar'],
+    sinav: ['listeden zeytini çıkar', 'çayı listeden sil'],
+  },
+  liste_tamam: {
+    egitim: ['sütü aldım', 'ekmek alındı', 'yumurtaları aldım', 'faturayı ödedim', 'kargoyu al tamam', 'deterjanı aldık', 'arabayı yıkatmayı hallettim'],
+    sinav: ['peyniri aldım', 'çay alındı'],
+  },
+  liste_yonetim: {
+    egitim: [['alınanları temizle', 'liste_temizle'], ['market listesini temizle', 'liste_temizle'], ['listeyi boşalt', 'liste_temizle'], ['tatil listesini sil', 'liste_temizle'],
+      ['market listesini eşime gönder', 'liste_gonder'], ["listeyi WhatsApp'tan Ahmet'e at", 'liste_gonder'], ['alışveriş listesini SMS ile babama gönder', 'liste_gonder']],
+    sinav: [['tamamlananları sil', 'liste_temizle'], ["market listesini annemle değil, Ahmet'e gönder", 'liste_gonder']],
+  },
+  notlar: {
+    egitim: [['not al: kombi servisi perşembe gelecek', 'not_ekle'], ['not et: Gökmen pazartesi arayacak', 'not_ekle'], ['arabanın lastiği değişecek diye not al', 'not_ekle'],
+      ['bir not al: toplantı salonu 3. katta', 'not_ekle'], ['not: anahtar komşuda', 'not_ekle'], ['notlarıma ekle: tapu harcı cuma', 'not_ekle'],
+      ['notlarımı oku', 'not_oku'], ['notlarım', 'not_oku'], ['son notum ne', 'not_oku'], ['kombi ile ilgili notlarım', 'not_ara'], ['notlarımda tapu ara', 'not_ara'],
+      ['Gökmen hakkındaki notlar', 'not_ara'], ['son notu sil', 'not_sil'], ['kombi notunu sil', 'not_sil'], ['tüm notlarımı sil', 'not_sil']],
+    sinav: [['not al: su faturası 450 lira', 'not_ekle'], ['notlarımı göster', 'not_oku'], ['tapu ile ilgili notlarım', 'not_ara'], ['son notu kaldır', 'not_sil']],
+  },
+  hafiza_duzelt: {
+    egitim: [['Gökmen müşterim değil', 'hafiza'], ['eşimin adı Ayşe değil Selin', 'hafiza'], ['hafızadan Gökmeni sil', 'hafiza'], ['Gökmen hakkında ne biliyorsun', 'hafiza'],
+      ['Kemal artık ev sahibim değil', 'hafiza'], ['eşimin adını unut', 'hafiza'], ['hafızanı tamamen sil', 'hafiza']],
+    sinav: [['Serhat ortağım değil', 'hafiza'], ['annemin adı Fatma değil Hatice', 'hafiza'], ['Mehmet hakkında neler biliyorsun', 'hafiza']],
   },
 };
