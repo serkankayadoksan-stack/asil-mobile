@@ -36,7 +36,7 @@ export function donemAraligi(f, simdi = new Date()) {
 }
 
 const NESNE = /\b(sms|kisa mesaj|konusma|konus|mesaj|yazisma|sohbet|belge|dosya|pdf|evrak|tapu|sozlesme|fotograf|resim|gorustug|gorusme|aradig|aradim|arayan|arama gecmis|cevapsiz|e-?posta|mail|not(lar|larim)?\b|etkinlik|toplanti|randevu|numara|telefonu)/;
-const FIIL = /\b(bul|getir|goster|listele|ara\b|arat|neydi|ne konus|ne yaz|ne dedi|ne demis|kimlerle|kimler|kimi|hangi kisi|gecti|var mi|ne$|nedir|neydi|kac|numarasi$)/;
+const FIIL = /\b(bul|getir|goster|listele|ara\b|arat|neydi|ne konus|ne yaz|ne dedi|ne demis|kimlerle|kimler|kimi|hangi kisi|gecti|var mi|ne$|nedir|neydi|kac|numarasi$|yaziyor|geciyor|yazan|gecen (?:belge|dosya|pdf|evrak|fotograf|resim)|(?:belge|dosya|pdf|evrak)(?:de|da|te|ta|lerimde|larimda)\b)/;
 
 /**
  * @param {string} metin

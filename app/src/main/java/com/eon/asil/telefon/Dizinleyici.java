@@ -45,6 +45,10 @@ final class Dizinleyici {
     static final String TERCIH = "asil_arama";
     private static final long YIL = 365L * 24 * 3600 * 1000;
     private static final int AZAMI_DOSYA = 5000;
+    // Aşama 8.1: bir güncellemede en çok bu kadar süre / dosya içerik okunur; kalanlar sonraki aramada (önbellek sayesinde hızlanır)
+    private static final long ICERIK_SURE_MS = 6000;
+    private static final int ICERIK_AZAMI = 40;
+    static volatile int bekleyenBelge = 0;
 
     private Dizinleyici() { }
 
@@ -70,7 +74,9 @@ final class Dizinleyici {
             if (!bild) wp.put("not", "Bildirim erişimi kapalı; yalnızca içe aktarılan sohbetler aranır.");
             durum.put("whatsapp", wp);
             durum.put("fotograf", kaynak(c, dz, "fotograf", medyaIzni(c), "Fotoğraf erişim izni yok."));
-            durum.put("belge", kaynak(c, dz, "belge", klasorler(c).length() > 0, "Aranacak klasör seçilmedi."));
+            JSObject bl = kaynak(c, dz, "belge", klasorler(c).length() > 0, "Aranacak klasör seçilmedi.");
+            if (bekleyenBelge > 0) bl.put("bekleyen", bekleyenBelge);   // içeriği henüz okunmamış belge sayısı
+            durum.put("belge", bl);
         }
         return durum;
     }
@@ -164,6 +170,7 @@ final class Dizinleyici {
                 if (dz.ekle(db, "takvim", "ev:" + k.getLong(0), null, null, aciklama.trim(), baslik, k.getLong(4), null, null)) n++;
             }
         }
+        bekleyenBelge = bekleyen;
         return n;
     }
 
@@ -219,7 +226,8 @@ final class Dizinleyici {
     }
 
     private static int klasorleriTara(Context c, AramaDizini dz, SQLiteDatabase db) {
-        int n = 0;
+        int n = 0, okunan = 0, bekleyen = 0;
+        long bas = System.currentTimeMillis();
         ContentResolver cr = c.getContentResolver();
         JSONArray a = klasorler(c);
         for (int i = 0; i < a.length() && n < AZAMI_DOSYA; i++) {
@@ -230,7 +238,7 @@ final class Dizinleyici {
                 String[] x = kuyruk.poll();
                 Uri cocuklar = DocumentsContract.buildChildDocumentsUriUsingTree(agac, x[0]);
                 String[] s = { DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                    DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_LAST_MODIFIED };
+                    DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_LAST_MODIFIED, DocumentsContract.Document.COLUMN_SIZE };
                 try (Cursor k = cr.query(cocuklar, s, null, null, null)) {
                     if (k == null) continue;
                     while (k.moveToNext() && n < AZAMI_DOSYA) {
@@ -241,13 +249,26 @@ final class Dizinleyici {
                             continue;
                         }
                         String uri = DocumentsContract.buildDocumentUriUsingTree(agac, id).toString();
-                        if (dz.ekle(db, "belge", "dk:" + uri, null, null, bos(mime), ad, k.isNull(3) ? 0 : k.getLong(3), null, uri)) n++;
+                        long degisim = k.isNull(3) ? 0 : k.getLong(3), boyut = k.isNull(4) ? 0 : k.getLong(4);
+                        // İçerik: önbellekte varsa oradan; yoksa süre/dosya sınırı içinde oku; kalanlar sonraki güncellemede
+                        String icerik = "";
+                        if (BelgeMetni.destekli(ad, mime)) {
+                            String onb = dz.icerikOku(db, uri, degisim);
+                            if (onb != null) icerik = onb;
+                            else if (okunan < ICERIK_AZAMI && System.currentTimeMillis() - bas < ICERIK_SURE_MS) {
+                                icerik = BelgeMetni.oku(c, Uri.parse(uri), ad, mime, boyut);
+                                dz.icerikYaz(db, uri, degisim, icerik);
+                                okunan++;
+                            } else bekleyen++;
+                        }
+                        if (dz.ekle(db, "belge", "dk:" + uri, null, null, icerik.isEmpty() ? bos(mime) : icerik, ad, degisim, null, uri)) n++;
                     }
                 } catch (SecurityException e) {
                     break; // klasör izni geri alınmış
                 }
             }
         }
+        bekleyenBelge = bekleyen;
         return n;
     }
 

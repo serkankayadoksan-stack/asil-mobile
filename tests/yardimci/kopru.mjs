@@ -78,6 +78,8 @@ export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null
     call: (n) => { yapilan.push(['call', n]); return '{"ok":true}'; },
     whatsapp: (n, t) => { yapilan.push(['whatsapp', n, t]); return '{"ok":true}'; },
     addContact: (a, n) => { yapilan.push(['addContact', a, n]); return '{"ok":true}'; },
+    openFile: (u) => { yapilan.push(['openFile', u]); return '{"ok":true}'; },
+    shareFile: (u, n) => { yapilan.push(['shareFile', u, n]); return '{"ok":true}'; },
     share: (t) => yapilan.push(['share', t]), openUrl: (u) => yapilan.push(['openUrl', u]),
   };
   const ctx = { console, JSON, Math, Date: class extends Date { constructor(...a) { super(...(a.length ? a : [SIMDI])); } static now() { return SIMDI; } },

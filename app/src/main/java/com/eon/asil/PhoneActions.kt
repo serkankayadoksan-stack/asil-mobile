@@ -168,6 +168,27 @@ class PhoneActions(private val ctx: Context) {
     fun calendarOpen(id: Long): String =
         launch(Intent(Intent.ACTION_VIEW, android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id)), JSONObject())
 
+    // ---------- Aşama 8: bulunan dosyayı aç / paylaş / WhatsApp'ta kişiye gönder ----------
+    fun openFile(uri: String): String {
+        val u = Uri.parse(uri)
+        val mime = try { ctx.contentResolver.getType(u) } catch (e: Exception) { null } ?: "*/*"
+        val i = Intent(Intent.ACTION_VIEW).setDataAndType(u, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return launch(Intent.createChooser(i, "Aç").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), JSONObject())
+    }
+    /** number boşsa paylaşma menüsü; doluysa WhatsApp'ta o kişinin sohbeti dosya ekli açılır (göndere kullanıcı basar). */
+    fun shareFile(uri: String, number: String): String {
+        val u = Uri.parse(uri)
+        val mime = try { ctx.contentResolver.getType(u) } catch (e: Exception) { null } ?: "*/*"
+        val i = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (number.isBlank()) return launch(Intent.createChooser(i, "Paylaş").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), JSONObject())
+        var d = number.filter(Char::isDigit)
+        if (d.startsWith("0")) d = "90" + d.drop(1) else if (d.length == 10) d = "90$d"
+        val wp = Intent(i).setPackage("com.whatsapp").putExtra("jid", "$d@s.whatsapp.net")
+        val r = JSONObject(launch(wp, JSONObject()))
+        if (r.optBoolean("ok")) return r.toString()
+        return launch(Intent(i).setPackage("com.whatsapp.w4b").putExtra("jid", "$d@s.whatsapp.net"), JSONObject())
+    }
+
     // ---------- Aşama 5: alarm (saat uygulaması) ----------
     fun showAlarms(): String = launch(Intent(AlarmClock.ACTION_SHOW_ALARMS), JSONObject())
     /** Saat uygulamasındaki alarmı kapatır (saat+dakika ile ya da "sonraki"). Saat uygulaması onay ekranı gösterebilir. */

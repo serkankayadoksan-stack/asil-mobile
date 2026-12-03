@@ -58,7 +58,7 @@ export const ESANLAM = {
   adres: ['adres', 'konum', 'lokasyon'],
 };
 
-const DOLGU = new Set(('bana benim bizim ile ve veya bir bu su o icin gibi olan yaptigim yaptigimiz ettigim gecen butun tum hepsi '
+const DOLGU = new Set(('yaziyor geciyor yazan hangi belgede dosyada belgelerimde dosyalarimda pdfte pdfde evrakta bana benim bizim ile ve veya bir bu su o icin gibi olan yaptigim yaptigimiz ettigim gecen butun tum hepsi '
   + 'kelime kelimesi kelimesinin kelimesini gectigi gecen icinde hakkinda hakkindaki ilgili konulu bul getir goster listele ara arat '
   + 'neler ne kim kimler kimlerle kimi konustum konustugum konusmustuk konustuk konusmalari konusmalarini konusma konusmayi '
   + 'mesaj mesajlar mesajlari mesajlarini mesaji mesajini mesajlarimi yazisma yazismalari yazismalarini yazismayi sohbet sohbeti sohbetleri '

@@ -236,6 +236,37 @@
   }
   var KANAL_EKI = /\s*(?:whats ?app|vatsap|wp|sms|kısa mesaj|telegram|instagram|messenger)\S*(?:\s+(?:ile|üzerinden|olarak))?\s*/g;
   // ==================================================================
+  // Aşama 8 — bulunan dosyalarla: "ilkini aç", "ikinci belgeyi Ahmet'e gönder", "o fotoğrafı paylaş"
+  // ==================================================================
+  var SIRA = [/^(?:ilk|birinci)/, /^ikinci/, /^üçüncü/, /^dördüncü/, /^beşinci/];
+  var DOSYA_NESNE = /^(?:belge(?:yi)?|dosya(?:yı)?|fotoğraf(?:ı)?|resm(?:i)?|pdf(?:'?i)?|sonuc(?:u)?|evrak(?:ı)?|sözleşme(?:yi)?)$/;
+  function dosyaBasi(bas) {
+    var w = bas.split(/\s+/).filter(Boolean), sira = null, nesne = false, i = 0;
+    if (/^(?:o|bu|şu)$/.test(w[0])) { sira = 0; i = 1; }
+    if (w[i] && (SIRA.some(function (r) { return r.test(w[i]); }) || /^son(?:uncu\S*|unu|u)?$/.test(w[i]))) {
+      sira = /^son/.test(w[i]) ? -1 : SIRA.findIndex(function (r) { return r.test(w[i]); }); i++;
+    }
+    if (w[i] && DOSYA_NESNE.test(w[i])) { nesne = true; i++; if (sira === null) sira = 0; }
+    return i === w.length && (sira !== null) && (nesne || w.length && !/^(?:o|bu|şu)$/.test(w[w.length - 1])) ? sira : null;
+  }
+  function dosyaKomutu(t) {
+    var m, sira;
+    if ((m = t.match(/^(.+?)\s+(?:aç|göster|açar mısın)$/)) && (sira = dosyaBasi(m[1])) !== null) return { action: 'fileAct', eylem: 'ac', sira: sira };
+    if ((m = t.match(/^(.+?)\s+paylaş$/)) && (sira = dosyaBasi(m[1])) !== null) return { action: 'fileAct', eylem: 'paylas', sira: sira };
+    if (/(?:gönder|at|yolla|ilet)$/.test(t)) {
+      var g = t.replace(/\s*(?:whats ?app\S*|vatsap\S*|sms\s+ile)\s*/g, ' ').replace(/\s+/g, ' ').trim(), w = g.split(' ');
+      for (var j = 1; j < w.length - 1; j++) {
+        if (!/['’]?(?:y?[ae])$/.test(w[j])) continue;
+        var kisi = w.slice(j, w.length - 1).join(' ').replace(/['’](?:y?[ae])$/, '').replace(/(?:y?[ae])$/, function (x) { return /['’]/.test(w[j]) ? '' : x; });
+        sira = dosyaBasi(w.slice(0, j).join(' '));
+        var ham = w.slice(j, w.length - 1).join(' ');
+        if (sira !== null) return { action: 'fileAct', eylem: 'gonder', sira: sira, who: /['’]/.test(ham) ? ham.replace(/['’](?:y?[ae])$/, '') : ham.length >= 5 ? ham.replace(/(?:y?[ae])$/, '') : ham };
+      }
+    }
+    return null;
+  }
+
+  // ==================================================================
   // Aşama 6 — telefon kontrolü: durum, parlaklık, rahatsız etme, müzik, kamera, kısayollar
   // ==================================================================
   function cihazKomutu(t) {
@@ -444,7 +475,7 @@
       .replace(/[.!?]+$/, '').replace(/\s+lütfen$/, '').replace(/\s+/g, ' ').trim();
     var m;
     if (NOT_CMD.test(t) || MULTI.test(t)) return null;
-    var rc = cihazKomutu(t) || zamanKomutu(t) || konumKomutu(t) || cevapKomutu(t) || mesajOkuKomutu(t) || rehberKomutu(t);
+    var rc = dosyaKomutu(t) || cihazKomutu(t) || zamanKomutu(t) || konumKomutu(t) || cevapKomutu(t) || mesajOkuKomutu(t) || rehberKomutu(t);
     if (rc) return rc;
     if (/whats ?app|vatsap|watsap/.test(t)) {
       var w = t.replace(/(whats ?app|vatsap|watsap)(['’]?(tan|dan|ta|da))?/g, ' ').replace(/\s+/g, ' ').trim();
@@ -460,7 +491,7 @@
       if (m) return { action: 'whatsapp', who: m[1], text: '' };
     }
     m = t.match(/^(.+?)\s+(?:bir\s+)?(?:ara|arar mısın|arayabilir misin|arasana|telefon et|telefonla ara|çevir|aramanı istiyorum|ararsın)$/);
-    if (m && !/(?:^|\s)(?:bul|getir|göster|sms|mesaj|whats)/.test(m[1])) return { action: 'call', who: m[1].replace(/\s+hemen$/, '') };
+    if (m && !/(?:^|\s)(?:bul|getir|göster|sms|mesaj|whats|belge\S*|dosya\S*|pdf\S*|evrak\S*|fotoğraf\S*|resim\S*)(?:\s|$)/.test(m[1])) return { action: 'call', who: m[1].replace(/\s+hemen$/, '') };
     m = t.match(/^(.+?)\s+(?:rota|yol tarifi|navigasyon)(?:\s+(?:ayarla|oluştur|başlat|aç|ver|çiz))?$/) ||
         t.match(/^(.+?)\s+(?:nasıl giderim|götür beni|beni götür)$/);
     if (m) return { action: 'route', destination: m[1].replace(/['’]?(y?[ae]|n[ae])$/, '') };
@@ -527,6 +558,7 @@
       case 'shareLocation': return konumPaylas(c);
       case 'gunOzeti': return gunOzeti(c);
       case 'durum': return cihazDurumu(c);
+      case 'fileAct': return dosyaEylemi(c);
       case 'parlaklik': return parlaklikAyarla(c);
       case 'dnd': return rahatsizEtme(c);
       case 'medya': return medyaKontrol(c);
@@ -841,6 +873,30 @@
     };
   }
 
+  // ---- Bulunan dosyalar (Aşama 8): son derin aramanın belge / fotoğraf sonuçları
+  var sonDosyalar = [], sonDosyaZamani = 0;
+  function dosyaEylemi(c) {
+    if (!sonDosyalar.length || Date.now() - sonDosyaZamani > 30 * 60000) return { say: 'Önce bir belge ya da fotoğraf arayalım; örneğin "tapu belgelerini bul".' };
+    var i = c.sira === -1 ? sonDosyalar.length - 1 : c.sira;
+    var d = sonDosyalar[i];
+    if (!d) return { say: 'Son aramada ' + sonDosyalar.length + ' dosya vardı; ' + (i + 1) + '. dosya yok.' };
+    if (N.isLocked && N.isLocked()) return LOCKED;
+    if (!N.openFile) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    if (c.eylem === 'ac') return { say: d.ad + ' dosyasını açıyorum.', run: function () { N.openFile(d.uri); } };
+    if (c.eylem === 'paylas') return { say: d.ad + ' için paylaşma menüsünü açıyorum.', run: function () { N.shareFile(d.uri, ''); } };
+    var r = pickContact(c.who);
+    if (r.locked) return LOCKED;
+    if (r.ambig) return { say: 'Rehberde birden çok ' + stripSuffix(c.who) + ' var: ' + r.ambig.map(function (x) { return x.name; }).join(', ') + '. Tam adını söyler misin?' };
+    if (!r.ok) return { say: 'Rehberde ' + stripSuffix(c.who) + ' diye birini bulamadım.' };
+    // Dosya göndermek geri alınamaz: önce onay
+    return { say: d.ad + ' dosyasını ' + B_EK(r.name, 'e') + " WhatsApp'tan göndereyim mi? Gönder’e WhatsApp’ta sen basacaksın.",
+             card: { type: 'phone', name: r.name, sub: d.ad, actions: [{ label: 'Gönder', act: 'say:Evet' }, { label: 'Vazgeç', act: 'say:Vazgeç' }] },
+             onay: { soz: 'Gönderiyorum{ A}.', run: function () {
+               var s = parse(N.shareFile(d.uri, r.number));
+               return { say: s.ok ? 'WhatsApp\'ta ' + r.name + ' sohbeti dosya ekli açıldı; Gönder’e sen bas{ A}.' : 'WhatsApp açılamadı; paylaşma menüsünden gönderebilirsin{ A}.' };
+             } } };
+  }
+
   // ---- Telefon kontrolü (Aşama 6)
   function boyut(b) { var gb = b / 1073741824; return gb >= 10 ? Math.round(gb) + ' GB' : gb >= 1 ? gb.toFixed(1).replace('.', ',') + ' GB' : Math.round(b / 1048576) + ' MB'; }
   function sureYaz(ms) { var dk = Math.round(ms / 60000), s = Math.floor(dk / 60), d = dk % 60; return (s ? s + ' saat ' : '') + (d ? d + ' dakika' : '').trim() || '1 dakikadan az'; }
@@ -1124,6 +1180,7 @@
     parseCommand: parseCommand,
     _test: { prepare: prepare, donem: donem },
     yeniZaman: function (ifade, eski) { return yeniZaman(ifade, eski); },
+    dosyalariAyarla: function (l) { sonDosyalar = (l || []).slice(0, 10); sonDosyaZamani = Date.now(); },
     prepare: function (c) { return native ? prepare(c) : null; },
     findContact: function (name) { return need() || tryNames(function (n) { return N.findContact(n); }, name); },
     call: function (who) { return need() || tryNames(function (n) { return N.call(n); }, who); },

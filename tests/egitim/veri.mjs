@@ -509,6 +509,17 @@ export const VERI = {
       ['Gökmen hakkındaki notlar', 'not_ara'], ['son notu sil', 'not_sil'], ['kombi notunu sil', 'not_sil'], ['tüm notlarımı sil', 'not_sil']],
     sinav: [['not al: su faturası 450 lira', 'not_ekle'], ['notlarımı göster', 'not_oku'], ['tapu ile ilgili notlarım', 'not_ara'], ['son notu kaldır', 'not_sil']],
   },
+  belge_icerik: {
+    egitim: [['kira sözleşmesinde depozito geçen belge', 'derin_arama', { tur: 'belge' }], ['hangi belgede tapu harcı yazıyor', 'derin_arama'], ['depozito yazan pdf', 'derin_arama'],
+      ['belgelerimde aidat ara', 'derin_arama'], ['dosyalarımda kira artışı ara', 'derin_arama'], ['pdflerde ada parsel ara', 'derin_arama'], ['Aşil, IBAN geçen belgeyi bul', 'derin_arama'],
+      ['ruhsat geçen dosyaları getir', 'derin_arama'], ['hangi pdfte iskan yazıyor', 'derin_arama']],
+    sinav: [['sözleşmelerde kefil geçen belge', 'derin_arama'], ['evraklarımda vergi numarası ara', 'derin_arama'], ['hangi dosyada metrekare yazıyor', 'derin_arama']],
+  },
+  dosya_eylem: {
+    egitim: [['ilkini aç', 'dosya_eylem', { eylem: 'ac', sira: 0 }], ['ikinci belgeyi aç', 'dosya_eylem'], ['ilkini paylaş', 'dosya_eylem'], ["ilkini Ahmet'e gönder", 'dosya_eylem', { eylem: 'gonder', kisi: 'Ahmet' }],
+      ['ikinci dosyayı eşime gönder', 'dosya_eylem', { kisi: 'eşim' }], ["üçüncü belgeyi Gökmen'e gönder", 'dosya_eylem'], ['birinci pdfi aç', 'dosya_eylem'], ['ilk sonucu aç', 'dosya_eylem']],
+    sinav: [['ikincisini paylaş', 'dosya_eylem'], ["ilk belgeyi Serhat'a gönder", 'dosya_eylem'], ['üçüncüsünü aç', 'dosya_eylem']],
+  },
   hafiza_duzelt: {
     egitim: [['Gökmen müşterim değil', 'hafiza'], ['eşimin adı Ayşe değil Selin', 'hafiza'], ['hafızadan Gökmeni sil', 'hafiza'], ['Gökmen hakkında ne biliyorsun', 'hafiza'],
       ['Kemal artık ev sahibim değil', 'hafiza'], ['eşimin adını unut', 'hafiza'], ['hafızanı tamamen sil', 'hafiza']],

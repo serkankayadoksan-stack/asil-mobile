@@ -44,6 +44,36 @@ export function kisiCoz(ad, kisiler) {
  * @param {{crmBagli?:boolean}} [o.ek]
  * @param {()=>string[]} [o.musteriler]  hafızada 'müşteri' etiketli kişiler
  */
+// ---------------- Aşama 8: belge / fotoğraf içeriğinde alıntı ve ilgiye göre sıralama ----------------
+const ICERIK_KAYNAK = new Set(['belge', 'fotograf']);
+const eslesir = (kelimeKatli, grup) => grup.some((v) => v && kelimeKatli.startsWith(v.replace(/\*$/, '')));
+
+/** Metinde terimin geçtiği yerden kısa alıntı: "…depozito olarak iki kira bedeli…" */
+export function alintiCikar(metin, terimler, uzunluk = 140) {
+  const s = String(metin || '').replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+  const kelimeler = s.split(' ');
+  const gruplar = (terimler || []).filter((g) => g && g.length);
+  let i = gruplar.length ? kelimeler.findIndex((w) => gruplar.some((g) => eslesir(dizinMetni(w), g))) : -1;
+  if (i < 0) return s.length > uzunluk ? `${s.slice(0, uzunluk).replace(/\s+\S*$/, '')}…` : s;
+  let bas = Math.max(0, i - 7), son = Math.min(kelimeler.length, i + 14);
+  let a = kelimeler.slice(bas, son).join(' ');
+  if (a.length > uzunluk + 40) a = a.slice(0, uzunluk + 40).replace(/\s+\S*$/, '');
+  return `${bas > 0 ? '…' : ''}${a}${son < kelimeler.length ? '…' : ''}`;
+}
+
+/** İlgi puanı: dosya adında geçen terim 3, içerikte geçen 1 (her terim grubu için) */
+export function ilgiPuani(s, terimler) {
+  const ad = dizinMetni(s.baslik || ''), ic = dizinMetni(s.metin || '');
+  let p = 0;
+  for (const g of terimler || []) {
+    const v = g.map((x) => x.replace(/\*$/, '')).filter(Boolean);
+    if (v.some((x) => ad.includes(x))) p += 3;
+    if (v.some((x) => ic.includes(x))) p += 1;
+  }
+  return p;
+}
+
 export function derinAramaOlustur(o) {
   const e = o.eklenti;
   const kisiler = o.kisiler || (async () => (await e.kisileriGetir?.())?.kisiler || []);
@@ -127,7 +157,16 @@ export function derinAramaOlustur(o) {
       };
     }
     const kimden = (s) => (s.yon === 'giden' ? `Sen → ${s.kisi || 'karşı taraf'}` : s.kisi || s.baslik || KAYNAK_ADI[s.kaynak]);
-    const ornek = sonuclar.slice(0, 3).map((s) => `${tarihYaz(s.zaman)}, ${kimden(s)}: ${kisalt(s.metin || s.baslik, 80).replace(/[.!?…]$/, '')}`).join(' | ');
+    // Belge / fotoğraf: dosya adı + eşleşen yerden alıntı ("Kira_sozlesmesi.pdf: …depozito iki kira bedeli…")
+    if (sonuclar.every((s) => ICERIK_KAYNAK.has(s.kaynak))) {
+      const tur = sonuclar.every((s) => s.kaynak === 'fotograf') ? 'fotoğraf' : sonuclar.every((s) => s.kaynak === 'belge') ? 'belge' : 'dosya';
+      const ilk = sonuclar.slice(0, 3).map((s) => `${s.baslik || 'Adsız'}${s.ozet && s.ozet !== s.baslik ? `: ${s.ozet}` : ''}`).join(' | ');
+      return {
+        tur: 'cevap', disIcerik: true, sonuclar,
+        konusma: `${buyukHarf(donem)}${sonuclar.length}${sonuclar.length >= q.limit ? '+' : ''} ${tur} buldum. ${ilk}. Açmak ya da göndermek için "ilkini aç" veya "ilkini Ahmet'e gönder" diyebilirsin.${ekler}`.replace(/\s+/g, ' ').trim(),
+      };
+    }
+    const ornek = sonuclar.slice(0, 3).map((s) => `${tarihYaz(s.zaman)}, ${kimden(s)}: ${kisalt(s.ozet || s.metin || s.baslik, 80).replace(/[.!?…]$/, '')}`).join(' | ');
     return {
       tur: 'cevap', disIcerik: true, sonuclar,
       konusma: `${buyukHarf(donem)}${sonuclar.length}${sonuclar.length >= q.limit ? '+' : ''} sonuç buldum. ${ornek}.${ekler}`.replace(/\s+/g, ' ').trim(),
@@ -184,6 +223,11 @@ export function derinAramaOlustur(o) {
     let sonuclar = (r?.sonuclar || []).filter((s) => kullan.includes(s.kaynak));
     if (q.yon) sonuclar = sonuclar.filter((s) => !s.yon || s.yon === q.yon);
     sonuclar.sort((a, b) => (b.zaman || 0) - (a.zaman || 0));
+    // Belge / fotoğraf içeriği: alıntı + ilgiye göre sıralama (aynı puanda yeni olan önce)
+    if (q.terimler?.length && sonuclar.some((s) => ICERIK_KAYNAK.has(s.kaynak))) {
+      for (const s of sonuclar) if (ICERIK_KAYNAK.has(s.kaynak)) { s.puan = ilgiPuani(s, q.terimler); s.ozet = alintiCikar(s.metin && !/^[a-z]+\/[\w.+-]+$/.test(s.metin) ? s.metin : '', q.terimler); }
+      if (sonuclar.every((s) => ICERIK_KAYNAK.has(s.kaynak))) sonuclar.sort((a, b) => (b.puan || 0) - (a.puan || 0) || (b.zaman || 0) - (a.zaman || 0));
+    }
     const sonuc = ozetle(q, sonuclar, engel, kisiNotu);
     if (r?.kaynakDurumu?.whatsapp?.kapsam === 'bildirim' && kullan.includes('whatsapp')) {
       sonuc.konusma += ' (WhatsApp\'ta yalnızca bildirim olarak gelen ve içe aktardığın sohbetler aranabiliyor.)';

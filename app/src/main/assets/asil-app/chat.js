@@ -460,8 +460,15 @@
       r.card = { type: 'list', title: 'Bulunanlar', rows: y.sonuclar.slice(0, 5).map(function (x) {
         var ad = x.kisi || x.baslik || x.ad || x.numara || (x.kaynak === 'belge' ? 'Belge' : 'Kayıt');
         var zm = x.zaman || x.tarih;
-        return { left: ad, sub: String(x.metin || x.ozet || (x.numaralar || []).join(', ') || '').slice(0, 90), right: zm ? new Date(zm).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : '' };
+        return { left: ad, sub: String(x.ozet || x.metin || (x.numaralar || []).join(', ') || '').slice(0, 90), right: zm ? new Date(zm).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : '' };
       }), more: y.sonuclar.length > 5 ? (y.sonuclar.length - 5) + ' sonuç daha' : '' };
+      // Aşama 8: bulunan dosyalar → "ilkini aç", "ikinciyi Ahmet'e gönder"
+      var dosyalar = y.sonuclar.filter(function (x) { return x.uri && (x.kaynak === 'belge' || x.kaynak === 'fotograf'); }).slice(0, 10)
+        .map(function (x) { return { ad: x.baslik || 'Dosya', uri: x.uri, kaynak: x.kaynak }; });
+      if (dosyalar.length && window.AsilPhone && window.AsilPhone.dosyalariAyarla) {
+        window.AsilPhone.dosyalariAyarla(dosyalar);
+        r.card.actions = [{ label: 'Aç', act: 'say:ilkini aç' }, { label: 'Paylaş', act: 'say:ilkini paylaş' }];
+      }
     }
     if (y.tur === 'sistem' && y.eylem === 'sonlandir' && state.voice) r.run = endVoice;
     return r;

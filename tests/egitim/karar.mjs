@@ -43,7 +43,7 @@ const P = (t) => { try { return telefonKomutuAyristir(t, { simdi: SIMDI }); } ca
 const KOPRU = { call: 'ara', whatsapp: 'whatsapp_mesaj', route: 'rota', music: 'muzik', openApp: 'uygulama_ac',
   callLog: 'cagri_gecmisi', callBack: 'geri_ara', addContact: 'rehber_ekle', shareContact: 'numara_paylas', readMessages: 'mesaj_oku', replyMessage: 'mesaj_cevap', markRead: 'okundu', shareLocation: 'konum_paylas',
   gunOzeti: 'gun_ozeti', calRead: 'takvim_oku', calMove: 'takvim_tasi', calDelete: 'takvim_sil', alarmList: 'alarm_liste', alarmCancel: 'alarm_iptal',
-  durum: 'cihaz_durum', parlaklik: 'parlaklik', dnd: 'rahatsiz_etme', medya: 'medya', kamera: 'kamera', kisayol: 'kisayol' };
+  durum: 'cihaz_durum', parlaklik: 'parlaklik', dnd: 'rahatsiz_etme', medya: 'medya', kamera: 'kamera', kisayol: 'kisayol', fileAct: 'dosya_eylem' };
 const TUR = { alias: 'takma_ad', contacts: 'rehber', 'fin-elsewhere': 'finans', quick: 'hesap', hello: 'nezaket', thanks: 'nezaket', bye: 'nezaket',
   cancel: 'nezaket', help: 'yardim', cloud: 'sohbet', private: 'ozel', fragment: 'yarim', toolong: 'uzun', empty: 'bos' };
 

@@ -74,4 +74,6 @@ Object.assign(SINAV2, {
   liste_yonetim: [['market listesini WhatsApp\'tan Selin\'e gönder', 'liste_gonder']],
   notlar: [['bunu not et: otopark kartı torpidoda', 'not_ekle'], ['otopark ile ilgili notlarım', 'not_ara']],
   hafiza_duzelt: [['Yusuf müşterim değil', 'hafiza']],
+  belge_icerik: [['hangi belgede kat irtifakı yazıyor', 'derin_arama'], ['belgelerimde aidat borcu ara', 'derin_arama'], ['emlak vergisi geçen pdf', 'derin_arama']],
+  dosya_eylem: [['ilkini aç', 'dosya_eylem'], ["ikinciyi Tolga'ya gönder", 'dosya_eylem']],
 });

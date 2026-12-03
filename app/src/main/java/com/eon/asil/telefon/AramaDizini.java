@@ -20,7 +20,7 @@ import java.util.Locale;
  */
 final class AramaDizini extends SQLiteOpenHelper {
     private static final String AD = "asil_arama.db";
-    private static final int SURUM = 1;
+    private static final int SURUM = 2;   // 2: belge/fotoğraf içerik önbelleği (Aşama 8)
     private static AramaDizini ornek;
 
     static synchronized AramaDizini al(Context c) {
@@ -39,13 +39,34 @@ final class AramaDizini extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX kayit_numara ON kayit(numara_son)");
         db.execSQL("CREATE VIRTUAL TABLE kayit_fts USING fts4(icerik)");
         db.execSQL("CREATE TABLE durum (kaynak TEXT PRIMARY KEY, son_zaman INTEGER, son_dizin INTEGER)");
+        icerikTablosu(db);
+    }
+
+    /** Aşama 8: belge / fotoğraf içerik önbelleği (aynı dosya değişmedikçe yeniden okunmaz) */
+    private static void icerikTablosu(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS icerik (uri TEXT PRIMARY KEY, degisim INTEGER, metin TEXT)");
+    }
+
+    /** Önbellekteki metin (dosya değişmediyse); yoksa null */
+    String icerikOku(SQLiteDatabase db, String uri, long degisim) {
+        try (Cursor c = db.rawQuery("SELECT metin FROM icerik WHERE uri = ? AND degisim = ?", new String[] { uri, String.valueOf(degisim) })) {
+            return c.moveToFirst() ? (c.isNull(0) ? "" : c.getString(0)) : null;
+        }
+    }
+
+    void icerikYaz(SQLiteDatabase db, String uri, long degisim, String metin) {
+        ContentValues v = new ContentValues();
+        v.put("uri", uri); v.put("degisim", degisim); v.put("metin", metin == null ? "" : metin);
+        db.insertWithOnConflict("icerik", null, v, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int eski, int yeni) {
+        if (eski == 1 && yeni == 2) { icerikTablosu(db); return; }   // mevcut dizin korunur
         db.execSQL("DROP TABLE IF EXISTS kayit");
         db.execSQL("DROP TABLE IF EXISTS kayit_fts");
         db.execSQL("DROP TABLE IF EXISTS durum");
+        db.execSQL("DROP TABLE IF EXISTS icerik");
         onCreate(db);
     }
 

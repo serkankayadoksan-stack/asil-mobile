@@ -218,6 +218,8 @@ class AsilBridge(private val act: AsilWebActivity) {
         act.izinIste(arrayOf(r, w), Runnable { act.emit("asil:perm", JSONObject().put("izin", "takvim").put("ok", act.hasPerm(r)).toString()) })
     }
     @JavascriptInterface fun showAlarms(): String = phone.showAlarms()
+    @JavascriptInterface fun openFile(uri: String?): String = phone.openFile(uri ?: "")
+    @JavascriptInterface fun shareFile(uri: String?, number: String?): String = phone.shareFile(uri ?: "", number ?: "")
     // Aşama 6 — telefon kontrolü
     @JavascriptInterface fun deviceStatus(): String = CihazKontrol.durum(act)
     @JavascriptInterface fun setBrightness(mod: String?, deger: Int): String = CihazKontrol.parlaklik(act, mod ?: "seviye", deger)

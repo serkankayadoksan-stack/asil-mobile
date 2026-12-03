@@ -12,7 +12,7 @@ const kat = (s) => String(s || '').toLocaleLowerCase('tr-TR').replace(/['’]/g,
 function alanlarUyar(k, beklenen) {
   if (!beklenen) return true;
   const v = k.veri || {};
-  const al = { kisi: v.kisi ?? v.who ?? v.hedef?.ad, metin: v.metin ?? v.text };
+  const al = { ...(v.arama || {}), ...v, kisi: v.kisi ?? v.who ?? v.hedef?.ad, metin: v.metin ?? v.text };
   return Object.entries(beklenen).every(([a, d]) => kat(al[a]).startsWith(kat(d)) || kat(al[a]).replace(/(?:y?[ae]|y?[ıiuü])$/, '') === kat(d));
 }
 

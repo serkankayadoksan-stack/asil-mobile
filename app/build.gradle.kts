@@ -59,4 +59,6 @@ dependencies {
     // Cihaz üzerinde, ücretsiz (Apache 2.0) "Hey Aşil" uyandırma kelimesi
     implementation("com.alphacephei:vosk-android:0.3.47@aar")
     implementation("net.java.dev.jna:jna:5.13.0@aar")
+    // Aşama 8.1: PDF metin katmanını telefonda okumak için (ücretsiz, Apache 2.0)
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 }
