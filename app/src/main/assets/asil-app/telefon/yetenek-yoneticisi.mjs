@@ -156,7 +156,7 @@ function derinAramaYetenekleri(d, ek, ekle, yerelGerek) {
     ekle('ara_takvim', AD.ara_takvim, G, izinVar(d, 'takvim') ? DURUM.AKTIF : DURUM.IZIN, izinVar(d, 'takvim') ? `Etkinlik başlığı, açıklaması ve yerine göre.${adet('takvim')}` : 'Takvim izni gerekiyor.', izinVar(d, 'takvim') ? undefined : { tur: 'izin', deger: ['takvim'] });
     if (dz.klasorSayisi) ekle('ara_belge', AD.ara_belge, G, DURUM.AKTIF, `Seçtiğin ${dz.klasorSayisi} klasördeki dosyaların adı ve içeriği (PDF, Word, Excel, PowerPoint, metin) telefonda aranır.${adet('belge')}`);
     else ekle('ara_belge', AD.ara_belge, G, DURUM.IZIN, 'Android tüm dosyalara erişimi kısıtlar; aranacak klasörü (ör. İndirilenler, WhatsApp Documents) bir kez seçmen gerekiyor.', { tur: 'ayar', deger: 'klasor_ekle' });
-    ekle('ara_fotograf', AD.ara_fotograf, G, izinVar(d, 'medya') ? DURUM.AKTIF : DURUM.IZIN, izinVar(d, 'medya') ? `Fotoğraf adı, albümü ve tarihine göre. Görüntü içeriği (ör. "tapu fotoğrafı") tanınmaz.${adet('fotograf')}` : 'Fotoğraf erişim izni gerekiyor.', izinVar(d, 'medya') ? undefined : { tur: 'izin', deger: ['medya'] });
+    ekle('ara_fotograf', AD.ara_fotograf, G, izinVar(d, 'medya') ? DURUM.AKTIF : DURUM.IZIN, izinVar(d, 'medya') ? `Fotoğraf adı, albümü, tarihi ve fotoğraftaki yazıya göre (ör. "tapu fotoğrafını bul"). Yazı telefonda okunur, fotoğraf hiçbir yere gönderilmez.${adet('fotograf')}` : 'Fotoğraf erişim izni gerekiyor.', izinVar(d, 'medya') ? undefined : { tur: 'izin', deger: ['medya'] });
   }
   ekle('ara_eposta', AD.ara_eposta, G, DURUM.GELISTIRME, 'Gmail bağlantısı Aşama 3\'te.');
   ekle('ara_not', AD.ara_not, G, DURUM.ENTEGRASYON, 'Not uygulamalarının çoğu verisini paylaşmaz; hangi not uygulamasını kullandığın bilinmeli.');

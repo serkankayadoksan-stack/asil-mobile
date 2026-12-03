@@ -75,5 +75,6 @@ Object.assign(SINAV2, {
   notlar: [['bunu not et: otopark kartı torpidoda', 'not_ekle'], ['otopark ile ilgili notlarım', 'not_ara']],
   hafiza_duzelt: [['Yusuf müşterim değil', 'hafiza']],
   belge_icerik: [['hangi belgede kat irtifakı yazıyor', 'derin_arama'], ['belgelerimde aidat borcu ara', 'derin_arama'], ['emlak vergisi geçen pdf', 'derin_arama']],
+  foto_yazi: [['satılık tabelasının fotoğrafını bul', 'derin_arama'], ['ekran görüntülerinde randevu ara', 'derin_arama'], ['plaka yazan fotoğraf', 'derin_arama']],
   dosya_eylem: [['ilkini aç', 'dosya_eylem'], ["ikinciyi Tolga'ya gönder", 'dosya_eylem']],
 });

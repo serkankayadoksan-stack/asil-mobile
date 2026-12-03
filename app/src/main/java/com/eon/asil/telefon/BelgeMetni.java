@@ -32,7 +32,13 @@ final class BelgeMetni {
     static boolean destekli(String ad, String mime) {
         String u = uzanti(ad);
         return u.matches("pdf|docx|xlsx|pptx|odt|ods|odp|txt|csv|md|json|xml|html?|rtf|log")
+            || resimMi(u, mime)
             || (mime != null && (mime.startsWith("text/") || mime.equals("application/pdf")));
+    }
+
+    /** Klasördeki taranmış belge fotoğrafları (Aşama 8.2: yazı tanıma) */
+    static boolean resimMi(String u, String mime) {
+        return u.matches("jpe?g|png|webp|heic|heif") || (mime != null && mime.startsWith("image/"));
     }
 
     static String uzanti(String ad) {
@@ -46,7 +52,13 @@ final class BelgeMetni {
         if (boyut > AZAMI_BOYUT) return "";
         String u = uzanti(ad);
         try {
-            if (u.equals("pdf") || "application/pdf".equals(mime)) return kirp(pdf(c, uri));
+            if (u.equals("pdf") || "application/pdf".equals(mime)) {
+                String s = pdf(c, uri);
+                // Metin katmanı yoksa taranmış PDF'tir: ilk sayfaları yazı tanıma okur (Aşama 8.2)
+                if (s == null || s.replaceAll("[^\\p{L}]", "").length() < 20) s = YaziTanima.pdf(c, uri, 3);
+                return kirp(s);
+            }
+            if (resimMi(u, mime)) return kirp(YaziTanima.resim(c, uri));
             if (u.matches("docx|xlsx|pptx|odt|ods|odp")) return kirp(ofis(c, uri, u));
             if (u.equals("rtf")) return kirp(rtf(duzMetin(c, uri)));
             if (u.matches("html?|xml")) return kirp(etiketSil(duzMetin(c, uri)));

@@ -520,6 +520,12 @@ export const VERI = {
       ['ikinci dosyayı eşime gönder', 'dosya_eylem', { kisi: 'eşim' }], ["üçüncü belgeyi Gökmen'e gönder", 'dosya_eylem'], ['birinci pdfi aç', 'dosya_eylem'], ['ilk sonucu aç', 'dosya_eylem']],
     sinav: [['ikincisini paylaş', 'dosya_eylem'], ["ilk belgeyi Serhat'a gönder", 'dosya_eylem'], ['üçüncüsünü aç', 'dosya_eylem']],
   },
+  foto_yazi: {
+    egitim: [['tapu fotoğrafını bul', 'derin_arama', { tur: 'fotograf' }], ['fotoğraflarda tapu ara', 'derin_arama'], ['IBAN yazan fotoğrafı bul', 'derin_arama'], ['kartvizit fotoğrafını bul', 'derin_arama'],
+      ['ekran görüntülerinde kargo takip numarası ara', 'derin_arama'], ['fişin fotoğrafını bul', 'derin_arama'], ['ruhsat fotoğrafı', 'derin_arama'], ['geçen ay çektiğim fotoğraflar', 'derin_arama'],
+      ['Aşil, ehliyetimin fotoğrafını bul', 'derin_arama'], ['resimlerde fatura ara', 'derin_arama'], ['fotoğraf çek', 'kamera'], ['ekran görüntüsü al', 'kisayol']],
+    sinav: [['kimlik fotoğrafımı bul', 'derin_arama'], ['fotoğraflarımda adres ara', 'derin_arama'], ['ilan panosunun fotoğrafını bul', 'derin_arama'], ['selfie çek', 'kamera']],
+  },
   hafiza_duzelt: {
     egitim: [['Gökmen müşterim değil', 'hafiza'], ['eşimin adı Ayşe değil Selin', 'hafiza'], ['hafızadan Gökmeni sil', 'hafiza'], ['Gökmen hakkında ne biliyorsun', 'hafiza'],
       ['Kemal artık ev sahibim değil', 'hafiza'], ['eşimin adını unut', 'hafiza'], ['hafızanı tamamen sil', 'hafiza']],

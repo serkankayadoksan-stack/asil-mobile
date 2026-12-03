@@ -90,7 +90,8 @@ export function hafizaKomutuAyristir(metin) {
   }
   // Kişisel bilgi: "doğum günüm 5 Mart", "eşimin doğum günü 12 Haziran", "ofisin adresi …", "en sevdiğim yemek mantı"
   if (new RegExp(`^(?:(?:benim|(?:${ILISKI_KALIP})(?:in|nin|un|nun)|ofisin|evimin|isyerimin|arabamin) )?(?:dogum gunu\\w*|evlilik yildonumu\\w*|adres\\w*|plaka\\w*|kan grub\\w*|ayakkabi numara\\w*|beden\\w*|en sevdigim \\S+) \\S.{1,60}$`).test(f)
-      && !/\b(ne|nedir|neydi|ne zaman|kac|nerede|neresi)\??$/.test(f)) {
+      && !/\b(ne|nedir|neydi|ne zaman|kac|nerede|neresi)\??$/.test(f)
+      && !/\b(yazan|gecen|yaziyor|geciyor|fotograf\w*|resim\w*|belge\w*|dosya\w*|pdf\w*|bul|ara|getir|goster)$/.test(f)) {
     if (hassasMi(n)) return { eylem: 'reddet', metin: n };
     return { eylem: 'kaydet', tur: 'not', anahtar: null, deger: String(metin).trim().replace(/[.!]+$/, '') };
   }

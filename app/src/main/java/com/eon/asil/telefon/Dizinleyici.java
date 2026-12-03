@@ -49,6 +49,10 @@ final class Dizinleyici {
     private static final long ICERIK_SURE_MS = 6000;
     private static final int ICERIK_AZAMI = 40;
     static volatile int bekleyenBelge = 0;
+    // Aşama 8.2: fotoğraf yazısı arka planda, aramayı bekletmeden okunur
+    private static final java.util.concurrent.atomic.AtomicBoolean OCR_CALISIYOR = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final int OCR_PIL_AZAMI = 60, OCR_SARJ_AZAMI = 600, OCR_TARAMA = 3000;
+    static volatile int bekleyenFoto = -1;
 
     private Dizinleyici() { }
 
@@ -73,11 +77,14 @@ final class Dizinleyici {
             wp.put("kapsam", "bildirim");
             if (!bild) wp.put("not", "Bildirim erişimi kapalı; yalnızca içe aktarılan sohbetler aranır.");
             durum.put("whatsapp", wp);
-            durum.put("fotograf", kaynak(c, dz, "fotograf", medyaIzni(c), "Fotoğraf erişim izni yok."));
+            JSObject ft = kaynak(c, dz, "fotograf", medyaIzni(c), "Fotoğraf erişim izni yok.");
+            if (bekleyenFoto > 0) ft.put("bekleyen", bekleyenFoto);   // yazısı henüz okunmamış fotoğraf
+            durum.put("fotograf", ft);
             JSObject bl = kaynak(c, dz, "belge", klasorler(c).length() > 0, "Aranacak klasör seçilmedi.");
             if (bekleyenBelge > 0) bl.put("bekleyen", bekleyenBelge);   // içeriği henüz okunmamış belge sayısı
             durum.put("belge", bl);
         }
+        if (medyaIzni(c)) fotoYazilariniOku(c);
         return durum;
     }
 
@@ -192,7 +199,7 @@ final class Dizinleyici {
         return new long[] { n, enSon };
     }
 
-    // ---------------- Fotoğraflar (ad, album, tarih — görüntü içeriği tanınmaz) ----------------
+    // ---------------- Fotoğraflar (ad, albüm, tarih + Aşama 8.2: fotoğraftaki yazı) ----------------
     private static long[] fotograflar(Context c, AramaDizini dz, SQLiteDatabase db, long son) {
         long n = 0; long enSon = son;
         String[] s = { MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME, MediaStore.Images.Media.BUCKET_DISPLAY_NAME, MediaStore.Images.Media.DATE_ADDED };
@@ -204,11 +211,55 @@ final class Dizinleyici {
                 long zaman = k.getLong(3) * 1000;
                 String ad = k.getString(1); String album = k.getString(2);
                 String uri = Uri.withAppendedPath(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, String.valueOf(id)).toString();
-                if (dz.ekle(db, "fotograf", "ft:" + id, null, null, bos(album), ad, zaman, null, uri)) n++;
+                String yazi = dz.icerikOku(db, uri, -1);   // daha önce okunmuş yazı (dizin yeniden kurulduysa)
+                if (dz.ekle(db, "fotograf", "ft:" + id, null, null, (bos(album) + " " + bos(yazi)).trim(), ad, zaman, null, uri)) n++;
                 enSon = Math.max(enSon, zaman);
             }
         }
         return new long[] { n, enSon };
+    }
+
+    // ---------------- Fotoğraf yazısı (Aşama 8.2, arka planda) ----------------
+    // En yeni fotoğraftan geriye doğru; okunan her fotoğraf önbelleğe yazılır (yazı yoksa da), bir daha okunmaz.
+    // Pildeyken bir turda en çok OCR_PIL_AZAMI, şarjdayken OCR_SARJ_AZAMI fotoğraf.
+    private static void fotoYazilariniOku(Context c) {
+        if (!OCR_CALISIYOR.compareAndSet(false, true)) return;
+        final Context ac = c.getApplicationContext();
+        Thread t = new Thread(() -> {
+            try {
+                AramaDizini dz = AramaDizini.al(ac);
+                int azami = sarjda(ac) ? OCR_SARJ_AZAMI : OCR_PIL_AZAMI, okunan = 0, bekleyen = 0;
+                String[] s = { MediaStore.Images.Media._ID, MediaStore.Images.Media.BUCKET_DISPLAY_NAME };
+                try (Cursor k = ac.getContentResolver().query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, s, null, null,
+                        MediaStore.Images.Media.DATE_ADDED + " DESC")) {
+                    if (k == null) return;
+                    int bakilan = 0;
+                    while (k.moveToNext() && bakilan++ < OCR_TARAMA) {
+                        long id = k.getLong(0);
+                        String uri = Uri.withAppendedPath(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, String.valueOf(id)).toString();
+                        SQLiteDatabase db = dz.getWritableDatabase();
+                        if (dz.icerikOku(db, uri, -1) != null) continue;
+                        if (okunan >= azami) { bekleyen++; continue; }
+                        String yazi = YaziTanima.resim(ac, Uri.parse(uri));
+                        okunan++;
+                        synchronized (KILIT) {
+                            dz.icerikYaz(db, uri, -1, yazi);
+                            if (!yazi.isEmpty()) dz.metinGuncelle(db, "ft:" + id, (bos(k.getString(1)) + " " + yazi).trim());
+                        }
+                    }
+                }
+                bekleyenFoto = bekleyen;
+            } catch (Throwable e) { /* izin geri alındı vb. */ }
+            finally { OCR_CALISIYOR.set(false); }
+        }, "asil-yazi-tanima");
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
+    }
+
+    private static boolean sarjda(Context c) {
+        android.content.Intent i = c.registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+        int d = i == null ? -1 : i.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1);
+        return d == android.os.BatteryManager.BATTERY_STATUS_CHARGING || d == android.os.BatteryManager.BATTERY_STATUS_FULL;
     }
 
     // ---------------- Kullanıcının seçtiği klasörler (SAF) ----------------

@@ -235,7 +235,7 @@ export function telefonKomutuAyristir(metin, o = {}) {
   }
 
   // ---------- Arama ----------
-  if (/\b(ara|arar misin|arasana|arayalim|aramak istiyorum|telefon et|telefonla ara|cevir)$/.test(f) && !/\b(youtube|google|internette)\b/.test(f) && !/\b(belge|dosya|pdf|evrak|fotograf|resim)\w*(de|da|te|ta)\b/.test(f)) {
+  if (/\b(ara|arar misin|arasana|arayalim|aramak istiyorum|telefon et|telefonla ara|cevir)$/.test(f) && !/\b(youtube|google|internette)\b/.test(f) && !/\b(belge|dosya|pdf|evrak|fotograf|resim|foto|goruntu)\w*(de|da|te|ta)\b/.test(f)) {
     const govde = n.replace(/(?:^|\s+)(ara|arar mısın|arasana|arayalım|aramak istiyorum|telefon et|telefonla ara|çevir)$/, '').replace(/^(?:beni\s+|bana\s+)/, '').trim();
     const no = govde.replace(/[\s()-]/g, '').match(/\+?\d{10,13}/);
     if (no) return { tip: 'ara', numara: no[0], kisi: null };

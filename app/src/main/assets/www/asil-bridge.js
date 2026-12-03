@@ -491,7 +491,7 @@
       if (m) return { action: 'whatsapp', who: m[1], text: '' };
     }
     m = t.match(/^(.+?)\s+(?:bir\s+)?(?:ara|arar mısın|arayabilir misin|arasana|telefon et|telefonla ara|çevir|aramanı istiyorum|ararsın)$/);
-    if (m && !/(?:^|\s)(?:bul|getir|göster|sms|mesaj|whats|belge\S*|dosya\S*|pdf\S*|evrak\S*|fotoğraf\S*|resim\S*)(?:\s|$)/.test(m[1])) return { action: 'call', who: m[1].replace(/\s+hemen$/, '') };
+    if (m && !/(?:^|\s)(?:bul|getir|göster|sms|mesaj|whats|belge\S*|dosya\S*|pdf\S*|evrak\S*|fotoğraf\S*|resim\S*|görüntü\S*|foto\S*)(?:\s|$)/.test(m[1])) return { action: 'call', who: m[1].replace(/\s+hemen$/, '') };
     m = t.match(/^(.+?)\s+(?:rota|yol tarifi|navigasyon)(?:\s+(?:ayarla|oluştur|başlat|aç|ver|çiz))?$/) ||
         t.match(/^(.+?)\s+(?:nasıl giderim|götür beni|beni götür)$/);
     if (m) return { action: 'route', destination: m[1].replace(/['’]?(y?[ae]|n[ae])$/, '') };
@@ -882,14 +882,15 @@
     if (!d) return { say: 'Son aramada ' + sonDosyalar.length + ' dosya vardı; ' + (i + 1) + '. dosya yok.' };
     if (N.isLocked && N.isLocked()) return LOCKED;
     if (!N.openFile) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
-    if (c.eylem === 'ac') return { say: d.ad + ' dosyasını açıyorum.', run: function () { N.openFile(d.uri); } };
+    var tur = d.kaynak === 'fotograf' ? ' fotoğrafını' : ' dosyasını';
+    if (c.eylem === 'ac') return { say: d.ad + tur + ' açıyorum.', run: function () { N.openFile(d.uri); } };
     if (c.eylem === 'paylas') return { say: d.ad + ' için paylaşma menüsünü açıyorum.', run: function () { N.shareFile(d.uri, ''); } };
     var r = pickContact(c.who);
     if (r.locked) return LOCKED;
     if (r.ambig) return { say: 'Rehberde birden çok ' + stripSuffix(c.who) + ' var: ' + r.ambig.map(function (x) { return x.name; }).join(', ') + '. Tam adını söyler misin?' };
     if (!r.ok) return { say: 'Rehberde ' + stripSuffix(c.who) + ' diye birini bulamadım.' };
     // Dosya göndermek geri alınamaz: önce onay
-    return { say: d.ad + ' dosyasını ' + B_EK(r.name, 'e') + " WhatsApp'tan göndereyim mi? Gönder’e WhatsApp’ta sen basacaksın.",
+    return { say: d.ad + tur + ' ' + B_EK(r.name, 'e') + " WhatsApp'tan göndereyim mi? Gönder’e WhatsApp’ta sen basacaksın.",
              card: { type: 'phone', name: r.name, sub: d.ad, actions: [{ label: 'Gönder', act: 'say:Evet' }, { label: 'Vazgeç', act: 'say:Vazgeç' }] },
              onay: { soz: 'Gönderiyorum{ A}.', run: function () {
                var s = parse(N.shareFile(d.uri, r.number));

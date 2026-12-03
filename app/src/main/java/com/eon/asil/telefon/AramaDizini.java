@@ -114,6 +114,20 @@ final class AramaDizini extends SQLiteOpenHelper {
         return true;
     }
 
+    /** Var olan kaydın metnini değiştirir (fotoğraf yazısı sonradan okununca) */
+    void metinGuncelle(SQLiteDatabase db, String disId, String metin) {
+        try (Cursor c = db.rawQuery("SELECT id, kisi, baslik FROM kayit WHERE dis_id = ?", new String[] { disId })) {
+            if (!c.moveToFirst()) return;
+            long id = c.getLong(0);
+            ContentValues v = new ContentValues();
+            v.put("metin", metin);
+            db.update("kayit", v, "id = ?", new String[] { String.valueOf(id) });
+            ContentValues f = new ContentValues();
+            f.put("icerik", katla((c.isNull(1) ? "" : c.getString(1)) + " " + (c.isNull(2) ? "" : c.getString(2)) + " " + (metin == null ? "" : metin)));
+            db.update("kayit_fts", f, "docid = ?", new String[] { String.valueOf(id) });
+        }
+    }
+
     /** Bir kaynağı tamamen yeniden dizinlemek için (takvim gibi değişebilen kaynaklar) */
     void kaynagiSil(SQLiteDatabase db, String kaynak) {
         db.execSQL("DELETE FROM kayit_fts WHERE docid IN (SELECT id FROM kayit WHERE kaynak = ?)", new Object[] { kaynak });

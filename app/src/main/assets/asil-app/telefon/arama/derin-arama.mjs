@@ -62,6 +62,14 @@ export function alintiCikar(metin, terimler, uzunluk = 140) {
   return `${bas > 0 ? '…' : ''}${a}${son < kelimeler.length ? '…' : ''}`;
 }
 
+/** Sesli okunan alıntıda kart numarası / IBAN / T.C. kimlik no gizlenir (yalnız son 4 hane); dosyayı açınca tamamı görünür */
+export function hassasGizle(s) {
+  return String(s || '')
+    .replace(/\bTR\s?\d{2}(?:\s?\d{4}){5}\s?\d{2}\b/gi, (m) => `TR•••• ${m.replace(/\s/g, '').slice(-4)}`)
+    .replace(/\b(?:\d[ -]?){15,18}\d\b/g, (m) => `•••• ${m.replace(/\D/g, '').slice(-4)}`)
+    .replace(/\b[1-9]\d{10}\b/g, (m) => `•••••••${m.slice(-4)}`);
+}
+
 /** İlgi puanı: dosya adında geçen terim 3, içerikte geçen 1 (her terim grubu için) */
 export function ilgiPuani(s, terimler) {
   const ad = dizinMetni(s.baslik || ''), ic = dizinMetni(s.metin || '');
@@ -160,7 +168,7 @@ export function derinAramaOlustur(o) {
     // Belge / fotoğraf: dosya adı + eşleşen yerden alıntı ("Kira_sozlesmesi.pdf: …depozito iki kira bedeli…")
     if (sonuclar.every((s) => ICERIK_KAYNAK.has(s.kaynak))) {
       const tur = sonuclar.every((s) => s.kaynak === 'fotograf') ? 'fotoğraf' : sonuclar.every((s) => s.kaynak === 'belge') ? 'belge' : 'dosya';
-      const ilk = sonuclar.slice(0, 3).map((s) => `${s.baslik || 'Adsız'}${s.ozet && s.ozet !== s.baslik ? `: ${s.ozet}` : ''}`).join(' | ');
+      const ilk = sonuclar.slice(0, 3).map((s) => `${s.baslik || 'Adsız'}${s.ozet && s.ozet !== s.baslik ? `: ${hassasGizle(s.ozet)}` : ''}`).join(' | ');
       return {
         tur: 'cevap', disIcerik: true, sonuclar,
         konusma: `${buyukHarf(donem)}${sonuclar.length}${sonuclar.length >= q.limit ? '+' : ''} ${tur} buldum. ${ilk}. Açmak ya da göndermek için "ilkini aç" veya "ilkini Ahmet'e gönder" diyebilirsin.${ekler}`.replace(/\s+/g, ' ').trim(),
@@ -229,6 +237,11 @@ export function derinAramaOlustur(o) {
       if (sonuclar.every((s) => ICERIK_KAYNAK.has(s.kaynak))) sonuclar.sort((a, b) => (b.puan || 0) - (a.puan || 0) || (b.zaman || 0) - (a.zaman || 0));
     }
     const sonuc = ozetle(q, sonuclar, engel, kisiNotu);
+    // Aşama 8.2: içeriği henüz okunmamış fotoğraf / belge varsa söylenir (sonuçlar sonra artabilir)
+    const bft = kullan.includes('fotograf') ? r?.kaynakDurumu?.fotograf?.bekleyen || 0 : 0;
+    const bbl = kullan.includes('belge') ? r?.kaynakDurumu?.belge?.bekleyen || 0 : 0;
+    if (bft > 0) sonuc.konusma += ` (${bft} fotoğrafın yazısı henüz okunmadı; telefon şarjdayken daha hızlı okunur, sonra sonuçlar artabilir.)`;
+    if (bbl > 0) sonuc.konusma += ` (${bbl} belgenin içeriği henüz okunmadı; bir sonraki aramada okunacak.)`;
     if (r?.kaynakDurumu?.whatsapp?.kapsam === 'bildirim' && kullan.includes('whatsapp')) {
       sonuc.konusma += ' (WhatsApp\'ta yalnızca bildirim olarak gelen ve içe aktardığın sohbetler aranabiliyor.)';
     }

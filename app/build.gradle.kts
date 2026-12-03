@@ -61,4 +61,6 @@ dependencies {
     implementation("net.java.dev.jna:jna:5.13.0@aar")
     // Aşama 8.1: PDF metin katmanını telefonda okumak için (ücretsiz, Apache 2.0)
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    // Aşama 8.2: fotoğraf / taranmış belge yazısı — model APK içinde, internetsiz ve ücretsiz
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 }

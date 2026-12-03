@@ -35,8 +35,8 @@ export function donemAraligi(f, simdi = new Date()) {
   return null;
 }
 
-const NESNE = /\b(sms|kisa mesaj|konusma|konus|mesaj|yazisma|sohbet|belge|dosya|pdf|evrak|tapu|sozlesme|fotograf|resim|gorustug|gorusme|aradig|aradim|arayan|arama gecmis|cevapsiz|e-?posta|mail|not(lar|larim)?\b|etkinlik|toplanti|randevu|numara|telefonu)/;
-const FIIL = /\b(bul|getir|goster|listele|ara\b|arat|neydi|ne konus|ne yaz|ne dedi|ne demis|kimlerle|kimler|kimi|hangi kisi|gecti|var mi|ne$|nedir|neydi|kac|numarasi$|yaziyor|geciyor|yazan|gecen (?:belge|dosya|pdf|evrak|fotograf|resim)|(?:belge|dosya|pdf|evrak)(?:de|da|te|ta|lerimde|larimda)\b)/;
+const NESNE = /\b(sms|kisa mesaj|konusma|konus|mesaj|yazisma|sohbet|belge|dosya|pdf|evrak|tapu|sozlesme|fotograf|resim|foto|ekran goruntu|gorustug|gorusme|aradig|aradim|arayan|arama gecmis|cevapsiz|e-?posta|mail|not(lar|larim)?\b|etkinlik|toplanti|randevu|numara|telefonu)/;
+const FIIL = /\b(bul|getir|goster|listele|ara\b|arat|neydi|ne konus|ne yaz|ne dedi|ne demis|kimlerle|kimler|kimi|hangi kisi|gecti|var mi|ne$|nedir|neydi|kac|numarasi$|yaziyor|geciyor|yazan|cektigim|(?:fotograf|resim|foto)(?:i|u|lari|lar|larim)$|resmi$|gecen (?:belge|dosya|pdf|evrak|fotograf|resim)|(?:belge|dosya|pdf|evrak)(?:de|da|te|ta|lerimde|larimda)\b)/;
 
 /**
  * @param {string} metin
@@ -62,7 +62,11 @@ export function derinAramaAyristir(metin, { simdi = new Date() } = {}) {
   if (/\b(konusma|konus|mesaj|yazisma|sohbet|yazdi|dedi|demis)/.test(f) && !k.size) { k.add('whatsapp'); k.add('sms'); }
   if (/\b(gorustug|gorusme|aradig|aradim|arayan|arama gecmis|cevapsiz|kimi aradim|kimler aradi|kim aradi|son aramalar|aramalarim|beni (en son )?(ne zaman )?aradi|en son ne zaman aradi)/.test(f)) { k.add('arama_gecmisi'); if (/gorus/.test(f)) k.add('takvim'); }
   if (/\b(belge|dosya|pdf|evrak|tapu|sozlesme|ruhsat|dekont)/.test(f)) { k.add('belge'); if (!/\bdosyalar(i|imda)\b/.test(f)) k.add('whatsapp'); }
-  if (/\b(fotograf|resim|foto)\w*/.test(f)) k.add('fotograf');
+  if (/\b(fotograf|resim|resm|foto|ekran goruntu)\w*/.test(f)) {
+    k.add('fotograf');
+    // "tapu fotoğrafı": fotoğraf açıkça istendi; belge/dosya da söylenmediyse yalnız fotoğraflarda aranır
+    if (!/\b(belge|dosya|pdf|evrak)/.test(f)) { k.delete('belge'); if (!wp) k.delete('whatsapp'); }
+  }
   if (/\b(e-?posta|mail|gmail)/.test(f)) k.add('eposta');
   if (/\bnot(lar|larim|larimda|u)?\b/.test(f)) k.add('not');
   if (/\b(etkinlik|toplanti|randevu|takvim)/.test(f) && !/\b(konus|mesaj|yazis)/.test(f)) k.add('takvim');
@@ -106,7 +110,7 @@ export function derinAramaAyristir(metin, { simdi = new Date() } = {}) {
   const sorgu = terimler.length ? terimler.map((g) => g[0]).join(' ') : null;
 
   return {
-    tur: k.has('belge') || k.has('fotograf') ? 'belge' : k.size === 1 && k.has('arama_gecmisi') ? 'arama_kaydi' : k.size === 1 && k.has('takvim') ? 'etkinlik' : 'konusma',
+    tur: k.size === 1 && k.has('fotograf') ? 'fotograf' : k.has('belge') || k.has('fotograf') ? 'belge' : k.size === 1 && k.has('arama_gecmisi') ? 'arama_kaydi' : k.size === 1 && k.has('takvim') ? 'etkinlik' : 'konusma',
     kaynaklar: [...k],
     kisi,
     terimler,
