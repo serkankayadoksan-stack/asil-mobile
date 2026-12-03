@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aşil kısayolları: yalnız sistem kısayolları (ekran görüntüsü, ekranı kilitle, ana ekran, bildirim paneli).
+     Ekran içeriği OKUNMAZ (canRetrieveWindowContent=false), hiçbir olay dinlenmez. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/erisim_aciklama"
+    android:accessibilityEventTypes="typeAnnouncement"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canRetrieveWindowContent="false"
+    android:notificationTimeout="1000" />

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -26,6 +27,9 @@
     <!-- Konum paylaşımı (Aşama 4.3): yalnız kullanıcı "konumumu gönder" deyip onayladığında alınır -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.READ_SMS" />
+    <!-- Aşama 6: rahatsız etme modu ve ekran parlaklığı (ikisi de kullanıcının ayrıca açtığı özel izinler) -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
@@ -115,6 +119,18 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
+        </service>
+
+        <!-- İsteğe bağlı: Aşil kısayolları (ekran görüntüsü, ekranı kilitle). Ekran içeriği okunmaz. -->
+        <service
+            android:name=".AsilErisim"
+            android:exported="false"
+            android:label="Aşil kısayolları"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/asil_erisim" />
         </service>
 
         <receiver android:name=".ReminderReceiver" android:exported="false" />

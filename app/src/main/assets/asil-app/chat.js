@@ -941,6 +941,7 @@
     if (k === 'unlock') { if (native && N.unlock) N.unlock(); return; }
     if (k === 'perm' && v === 'callLog') { if (native && N.requestCallLogPermission) N.requestCallLogPermission(); return; }
     if (k === 'perm' && v === 'sms') { if (native && N.requestSmsPermission) N.requestSmsPermission(); return; }
+    if (k === 'ayar') { if (native && N.openSystemSettings) N.openSystemSettings(v); return; }
     if (k === 'perm' && v === 'takvim') { if (native && N.requestCalendarPermission) N.requestCalendarPermission(); return; }
     if (k === 'calOpen' && native && N.calendarOpen) { N.calendarOpen(+v); return; }
     if (k === 'perm' && v === 'bildirim') { if (native && N.openNotificationAccess) N.openNotificationAccess(); return; }

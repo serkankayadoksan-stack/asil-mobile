@@ -236,6 +236,51 @@
   }
   var KANAL_EKI = /\s*(?:whats ?app|vatsap|wp|sms|kısa mesaj|telegram|instagram|messenger)\S*(?:\s+(?:ile|üzerinden|olarak))?\s*/g;
   // ==================================================================
+  // Aşama 6 — telefon kontrolü: durum, parlaklık, rahatsız etme, müzik, kamera, kısayollar
+  // ==================================================================
+  function cihazKomutu(t) {
+    var m, g = t.replace(/[?!.]+$/, '').trim();
+    if (/\b(?:nasıl|neden|niye|ne demek|nedir)\b/.test(g) && !/ne durumda|nasıl gidiyor/.test(g)) return null;   // bilgi sorusu
+    // Durum
+    if (/(?:^|\s)(?:pil|batarya|şarj)/.test(g) && /(?:kaç|yüzde|ne durumda|durum|ne kadar|seviye|bitiyor|bitti mi|doldu mu|kaldı|ne zaman dolar|dolmasına)/.test(g) || /^(?:şarjda mı(?:yım)?|şarj oluyor mu|pilim(?:\s+ne)?|şarjım(?:\s+ne)?)$/.test(g))
+      return { action: 'durum', konu: 'pil' };
+    if (/(?:depolama|hafıza|depo|yer)\w*/.test(g) && /(?:ne durumda|ne kadar|kaldı|doldu mu|durum|var mı|dolu mu)/.test(g) && !/takvim|hatırlat|bu yer|yeri kaydet|kaldığı yer/.test(g) || /ne kadar (?:boş )?yer (?:var|kaldı)/.test(g))
+      return { action: 'durum', konu: 'depo' };
+    if (/^(?:telefon(?:un)?|cihaz(?:ın)?)\s+(?:durumu|ne durumda|nasıl)$|^telefon durumu$/.test(g)) return { action: 'durum', konu: 'hepsi' };
+    // Parlaklık
+    if (/parlaklı[kğ]\w*|ekranı (?:aydınlat|karart)/.test(g) && !/ayar(?:lar)?(?:ı|ını)?(?:\s+aç)?$/.test(g)) {
+      var yz = g.match(/yüzde\s*(\d{1,3})|%\s*(\d{1,3})/);
+      var mod = /otomatik/.test(g) ? (/kapat/.test(g) ? 'otomatik_kapat' : 'otomatik_ac') : yz ? 'seviye' : /sonuna|en (?:yüksek|fazla)|maksimum|tam/.test(g) ? 'en_yuksek'
+        : /en (?:düşük|az)|minimum/.test(g) ? 'en_dusuk' : /azalt|düşür|kıs|karart|indir/.test(g) ? 'azalt' : /yarı/.test(g) ? 'seviye' : 'artir';
+      return { action: 'parlaklik', mod: mod, deger: yz ? +(yz[1] || yz[2]) : /yarı/.test(g) ? 50 : 0 };
+    }
+    // Rahatsız etme
+    if (/rahatsız etme(?:yin)?|bildirimleri sustur|sessiz saat/.test(g)) {
+      var sure = g.match(/(\d+|bir|yarım|iki|üç)\s+(saat|dakika)(?:lik|lığına|liğine|luğuna)?/);
+      var dk = sure ? ({ bir: 1, yarım: 0.5, iki: 2, üç: 3 }[sure[1]] || +sure[1]) * (sure[2] === 'saat' ? 60 : 1) : 0;
+      return { action: 'dnd', ac: !/kapat|kaldır|bitir|iptal/.test(g), dakika: dk };
+    }
+    // Müzik kontrolü
+    if (/^(?:bu\s+)?(?:şarkı|şarkının adı|çalan şarkı|ne çalıyor|hangi şarkı|bu ne şarkı)(?:\s+(?:ne|nedir|kimin))?$|^bu şarkı kimin$|^ne çalıyor$|^çalan ne$/.test(g)) return { action: 'medya', tus: 'ne' };
+    if (/^(?:müziği|şarkıyı|videoyu|müzik|şarkı)?\s*(?:durdur|duraklat|kapat|sustur)$/.test(g) && /müzi|şarkı|video|^(?:durdur|duraklat)$/.test(g)) return { action: 'medya', tus: 'duraklat' };
+    if (/^(?:müziği|şarkıyı|videoyu)\s+(?:devam ettir|başlat|oynat|aç|sürdür)$|^müziğe devam(?: et)?$|^(?:müziği )?kaldığı yerden devam(?: et)?$/.test(g)) return { action: 'medya', tus: 'oynat' };
+    if (/^(?:sonraki|sıradaki|diğer)\s+(?:şarkı|parça)(?:ya geç)?$|^şarkıyı (?:geç|atla|değiştir)$|^(?:bu şarkıyı )?atla$|^sonraki$/.test(g)) return { action: 'medya', tus: 'sonraki' };
+    if (/^(?:önceki)\s+(?:şarkı|parça)(?:ya dön)?$|^önceki$|^(?:şarkıyı|önceki şarkıyı) (?:tekrar|baştan) (?:çal|başlat)$/.test(g)) return { action: 'medya', tus: 'onceki' };
+    // Kamera
+    if (/^(?:bir\s+)?(?:fotoğraf|resim|foto)\s+(?:çek|çekelim|çekmek istiyorum)$|^(?:kamerayla\s+)?fotoğraf çek$/.test(g)) return { action: 'kamera', mod: 'foto' };
+    if (/^(?:bir\s+)?(?:selfie|özçekim|ön kamerayla fotoğraf)\s*(?:çek|çekelim|yap)?$|^ön kamerayı aç$/.test(g)) return { action: 'kamera', mod: 'selfie' };
+    if (/^(?:bir\s+)?video\s+(?:çek|kaydet|kaydı başlat|çekelim)$/.test(g)) return { action: 'kamera', mod: 'video' };
+    // Kısayollar (Aşil kısayolları erişilebilirlik servisi)
+    if (/^(?:ekran(?:ın)?\s+(?:görüntüsü(?:nü)?|resmi(?:ni)?|fotoğrafı(?:nı)?)\s+(?:al|çek)|ss al|ekran görüntüsü)$/.test(g)) return { action: 'kisayol', ad: 'ekran_goruntusu' };
+    if (/^(?:ekranı|telefonu)\s+kilitle$|^kilitle$/.test(g)) return { action: 'kisayol', ad: 'kilitle' };
+    if (/^ana ekrana? (?:dön|git|geç)$|^ana ekran$/.test(g)) return { action: 'kisayol', ad: 'ana_ekran' };
+    if (/^son uygulamalar(?:ı)?(?:\s+(?:aç|göster))?$/.test(g)) return { action: 'kisayol', ad: 'son_uygulamalar' };
+    if (/^(?:bildirim paneli(?:ni)?|bildirimleri)\s+(?:aç|göster|indir)$/.test(g)) return { action: 'kisayol', ad: 'bildirimler' };
+    if (/^hızlı ayarlar(?:ı)?\s+(?:aç|göster)$/.test(g)) return { action: 'kisayol', ad: 'hizli_ayarlar' };
+    return null;
+  }
+
+  // ==================================================================
   // Aşama 5 — zaman: günlük özet, takvim okuma / bulma / taşıma / silme, alarmlar
   // ==================================================================
   var GUNLER = 'pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar';
@@ -399,7 +444,7 @@
       .replace(/[.!?]+$/, '').replace(/\s+lütfen$/, '').replace(/\s+/g, ' ').trim();
     var m;
     if (NOT_CMD.test(t) || MULTI.test(t)) return null;
-    var rc = zamanKomutu(t) || konumKomutu(t) || cevapKomutu(t) || mesajOkuKomutu(t) || rehberKomutu(t);
+    var rc = cihazKomutu(t) || zamanKomutu(t) || konumKomutu(t) || cevapKomutu(t) || mesajOkuKomutu(t) || rehberKomutu(t);
     if (rc) return rc;
     if (/whats ?app|vatsap|watsap/.test(t)) {
       var w = t.replace(/(whats ?app|vatsap|watsap)(['’]?(tan|dan|ta|da))?/g, ' ').replace(/\s+/g, ' ').trim();
@@ -481,6 +526,12 @@
       case 'replyMessage': return mesajaCevap(c);
       case 'shareLocation': return konumPaylas(c);
       case 'gunOzeti': return gunOzeti(c);
+      case 'durum': return cihazDurumu(c);
+      case 'parlaklik': return parlaklikAyarla(c);
+      case 'dnd': return rahatsizEtme(c);
+      case 'medya': return medyaKontrol(c);
+      case 'kamera': return N.openCamera ? { say: { foto: 'Kamerayı açıyorum; çekmek için deklanşöre bas.', selfie: 'Ön kamerayı açmayı deniyorum; açılmazsa kamerada çevir düğmesine bas.', video: 'Video kamerasını açıyorum; kayda sen başla.' }[c.mod], run: function () { N.openCamera(c.mod); } } : { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+      case 'kisayol': return kisayol(c);
       case 'calRead': return takvimOku(c);
       case 'calMove': return takvimTasi(c);
       case 'calDelete': return takvimSil(c);
@@ -788,6 +839,70 @@
         return { say: 'Konumunu alıyorum{ A}; ' + (!hedef ? 'paylaşma menüsü birazdan açılacak.' : 'mesaj birazdan hazır olacak, göndermediysem gönder\'e sen bas.') };
       } },
     };
+  }
+
+  // ---- Telefon kontrolü (Aşama 6)
+  function boyut(b) { var gb = b / 1073741824; return gb >= 10 ? Math.round(gb) + ' GB' : gb >= 1 ? gb.toFixed(1).replace('.', ',') + ' GB' : Math.round(b / 1048576) + ' MB'; }
+  function sureYaz(ms) { var dk = Math.round(ms / 60000), s = Math.floor(dk / 60), d = dk % 60; return (s ? s + ' saat ' : '') + (d ? d + ' dakika' : '').trim() || '1 dakikadan az'; }
+  function cihazDurumu(c) {
+    if (!N.deviceStatus) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    var d = parse(N.deviceStatus()), par = [];
+    if (c.konu !== 'depo') {
+      var p = 'Pilin yüzde ' + d.pil;
+      if (d.dolu) p += ', şarj dolu';
+      else if (d.sarjda) p += ', ' + (d.kablosuz ? 'kablosuz ' : '') + 'şarj oluyor' + (d.dolumaKalanMs ? ' (dolmasına yaklaşık ' + sureYaz(d.dolumaKalanMs) + ')' : '');
+      else if (d.pil <= 15) p += '; azaldı, şarja takmanı öneririm' + (d.tasarruf ? '' : ' (pil tasarrufunu da açabilirsin)');
+      if (d.sicaklik >= 42) p += '. Telefon ısınmış (' + Math.round(d.sicaklik) + ' °C)';
+      par.push(p);
+    }
+    if (c.konu !== 'pil' && d.depoToplam) {
+      var orani = Math.round(100 * (d.depoToplam - d.depoBos) / d.depoToplam);
+      par.push((c.konu === 'hepsi' ? 'depolamada ' : 'Depolamada ') + boyut(d.depoBos) + ' boş yer var (' + boyut(d.depoToplam) + '\'ın yüzde ' + orani + '\'i dolu)' + (orani >= 90 ? '; yer azalıyor' : ''));
+    }
+    return { say: par.join('; ') + '.', card: { type: 'action', title: c.konu === 'depo' ? 'Depolama' : 'Pil', actions: [{ label: c.konu === 'depo' ? 'Depolama ayarları' : 'Pil ayarları', act: 'ayar:' + (c.konu === 'depo' ? 'depolama' : 'pil') }] } };
+  }
+  function izinKarti(baslik, ayar) { return { type: 'action', title: baslik, actions: [{ label: 'İzni aç', act: 'ayar:' + ayar }] }; }
+  function parlaklikAyarla(c) {
+    if (!N.setBrightness) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    var r = parse(N.setBrightness(c.mod, c.deger || 0));
+    if (r.izin === false) return { say: 'Parlaklığı değiştirebilmem için "Sistem ayarlarını değiştirme" iznini bir kez açman gerekiyor.', card: izinKarti('Parlaklık izni', 'parlaklik_izni') };
+    if (!r.ok) return { say: 'Parlaklığı değiştiremedim.' };
+    return { say: c.mod === 'otomatik_ac' ? 'Otomatik parlaklığı açtım.' : c.mod === 'otomatik_kapat' ? 'Otomatik parlaklığı kapattım.' : 'Parlaklığı yüzde ' + r.yuzde + ' yaptım.' };
+  }
+  function rahatsizEtme(c) {
+    if (!N.setDnd) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    var r = parse(N.setDnd(c.ac));
+    if (r.izin === false) return { say: 'Rahatsız etme modunu açıp kapatabilmem için "Rahatsız Etmeyin erişimi"ni bir kez vermen gerekiyor.', card: izinKarti('Rahatsız etme izni', 'rahatsiz_izni') };
+    if (!r.ok) return { say: 'Rahatsız etme modunu değiştiremedim.' };
+    if (!c.ac) return { say: 'Rahatsız etme modunu kapattım; bildirimler açık.' };
+    if (c.dakika && N.addReminder) {
+      var at = Date.now() + c.dakika * 60000, a = parse(N.addReminder(at, '🔕 Rahatsız etme kapat'));
+      if (a.ok) return { say: 'Rahatsız etme modunu açtım; ' + saatYaz(at) + '\'de kendiliğinden kapatacağım. Öncelikli kişiler yine ulaşabilir.', card: { type: 'action', title: 'Rahatsız etme', actions: [{ label: 'Şimdi kapat', act: 'say:rahatsız etme modunu kapat' }] } };
+    }
+    return { say: 'Rahatsız etme modunu açtım. Öncelikli kişiler yine ulaşabilir; kapatmak için "rahatsız etme modunu kapat" de.' };
+  }
+  function medyaKontrol(c) {
+    if (c.tus === 'ne') {
+      if (!N.nowPlaying) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+      var r = parse(N.nowPlaying());
+      if (r.erisim === false) return erisimYok();
+      if (r.yok || !r.baslik) return { say: 'Şu an çalan bir şey görmüyorum.' };
+      return { say: (r.caliyor ? 'Çalan: ' : 'Son çalan: ') + r.baslik + (r.sanatci ? ', ' + r.sanatci : '') + (r.uygulama ? ' (' + r.uygulama + ')' : '') + '.' };
+    }
+    if (!N.mediaKey) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    return { say: { duraklat: 'Durdurdum.', oynat: 'Devam ettiriyorum.', sonraki: 'Sonraki şarkıya geçtim.', onceki: 'Önceki şarkıya döndüm.' }[c.tus], run: function () { N.mediaKey(c.tus); } };
+  }
+  function kisayol(c) {
+    if (!N.globalAction) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    var ad = { ekran_goruntusu: 'Ekran görüntüsü', kilitle: 'Ekranı kilitleme', ana_ekran: 'Ana ekran', son_uygulamalar: 'Son uygulamalar', bildirimler: 'Bildirim paneli', hizli_ayarlar: 'Hızlı ayarlar' }[c.ad];
+    var sor = function () { return parse(N.globalAction(c.ad)); };
+    return { say: { ekran_goruntusu: 'Ekran görüntüsünü alıyorum.', kilitle: 'Ekranı kilitliyorum.', ana_ekran: 'Ana ekrana dönüyorum.', son_uygulamalar: 'Son uygulamaları açıyorum.', bildirimler: 'Bildirim panelini açıyorum.', hizli_ayarlar: 'Hızlı ayarları açıyorum.' }[c.ad],
+             run: function () {
+               var r = sor();
+               if (r.erisim === false) { bildir(ad + ' için "Aşil kısayolları" erişilebilirlik servisini bir kez açman gerekiyor'); if (N.openSystemSettings) N.openSystemSettings('erisilebilirlik'); }
+               else if (r.locked) bildir('Önce telefonun kilidini aç');
+               else if (!r.ok) bildir(ad + ' bu telefonda yapılamadı');
+             } };
   }
 
   // ---- Takvim (Aşama 5): okuma serbest, taşıma / silme HER ZAMAN onaylı

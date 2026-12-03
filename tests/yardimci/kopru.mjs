@@ -13,7 +13,7 @@ const GECMIS = [
   { name: 'Zeynep', number: '05301234567', time: SIMDI - 26 * 3600e3, type: 'cevapsiz', duration: 0 },
 ];
 const norm = (s) => s.toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[c]);
-export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null, okunmamis = null, sms = null, smsIzin = true, cevapOk = true, cevaplanabilir = [], konum = { lat: 39.7767, lon: 30.5206, acc: 12 }, etkinlikler = null, takvimIzin = true, hatirlatmalar = null } = {}) {
+export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null, okunmamis = null, sms = null, smsIzin = true, cevapOk = true, cevaplanabilir = [], konum = { lat: 39.7767, lon: 30.5206, acc: 12 }, etkinlikler = null, takvimIzin = true, hatirlatmalar = null, cihaz = {}, parlaklikIzin = true, dndIzin = true, erisilebilirlik = true, calan = null } = {}) {
   const yapilan = [];
   const N = {
     isNative: () => true, listen() {}, stopListening() {}, speak() {}, pauseWake() {},
@@ -51,6 +51,16 @@ export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null
       return JSON.stringify({ ok: true, list: l });
     },
     isLocked: () => kilit,
+    deviceStatus: () => JSON.stringify({ ok: true, pil: 64, sarjda: false, dolu: false, kablosuz: false, sicaklik: 31, tasarruf: false,
+      depoToplam: 256 * 1073741824, depoBos: 40.5 * 1073741824, ...cihaz }),
+    setBrightness: (mod, d) => { yapilan.push(['parlaklik', mod, d]); return JSON.stringify(parlaklikIzin ? { ok: true, yuzde: mod === 'seviye' ? d : mod === 'en_yuksek' ? 100 : 70 } : { ok: false, izin: false }); },
+    setDnd: (ac) => { yapilan.push(['dnd', ac]); return JSON.stringify(dndIzin ? { ok: true } : { ok: false, izin: false }); },
+    addReminder: (at, text) => { yapilan.push(['addReminder', at, text]); return JSON.stringify({ ok: true, id: 'r1', at }); },
+    mediaKey: (tus) => { yapilan.push(['medya', tus]); return '{"ok":true}'; },
+    nowPlaying: () => JSON.stringify(calan ? { ok: true, caliyor: true, ...calan } : { ok: true, yok: true }),
+    openCamera: (mod) => { yapilan.push(['kamera', mod]); return '{"ok":true}'; },
+    globalAction: (ad) => { yapilan.push(['kisayol', ad]); return JSON.stringify(erisilebilirlik ? { ok: true } : { ok: false, erisim: false }); },
+    openSystemSettings: (ad) => yapilan.push(['ayar', ad]),
     calendarEvents(since, until, q) {
       if (kilit) return JSON.stringify({ ok: false, locked: true });
       if (!takvimIzin) return JSON.stringify({ ok: false, izin: false });

@@ -218,6 +218,35 @@ class AsilBridge(private val act: AsilWebActivity) {
         act.izinIste(arrayOf(r, w), Runnable { act.emit("asil:perm", JSONObject().put("izin", "takvim").put("ok", act.hasPerm(r)).toString()) })
     }
     @JavascriptInterface fun showAlarms(): String = phone.showAlarms()
+    // Aşama 6 — telefon kontrolü
+    @JavascriptInterface fun deviceStatus(): String = CihazKontrol.durum(act)
+    @JavascriptInterface fun setBrightness(mod: String?, deger: Int): String = CihazKontrol.parlaklik(act, mod ?: "seviye", deger)
+    @JavascriptInterface fun setDnd(ac: Boolean): String = CihazKontrol.rahatsizEtme(act, ac)
+    @JavascriptInterface fun mediaKey(tus: String?): String = CihazKontrol.medyaTusu(act, tus ?: "oynat_duraklat")
+    @JavascriptInterface fun nowPlaying(): String = CihazKontrol.calanSarki(act)
+    @JavascriptInterface fun openCamera(mod: String?): String {
+        act.runOnUiThread { try { act.startActivity(CihazKontrol.kamera(act, mod ?: "foto")) } catch (_: Exception) { act.emit("asil:toast", "\"Kamera açılamadı\"") } }
+        return JSONObject().put("ok", true).toString()
+    }
+    /** Aşil kısayolları (erişilebilirlik). Kapalıysa {ok:false, erisim:false}. Ekranı kilitle kilitliyken de çalışır; diğerleri kilitte reddedilir. */
+    @JavascriptInterface fun globalAction(ad: String?): String {
+        val a = ad ?: ""
+        if (!AsilErisim.acikMi()) return JSONObject().put("ok", false).put("erisim", false).toString()
+        if (a != "kilitle" && isLocked()) return JSONObject().put("ok", false).put("locked", true).toString()
+        // Ekran görüntüsü Aşil'in kendi ekranını değil, arkadaki uygulamayı çeksin: Aşil önce arkaya çekilir
+        if (a == "ekran_goruntusu") {
+            act.runOnUiThread { act.moveTaskToBack(true); android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ AsilErisim.yap(a) }, 900) }
+            return JSONObject().put("ok", true).toString()
+        }
+        var ok = false
+        val l = java.util.concurrent.CountDownLatch(1)
+        act.runOnUiThread { ok = AsilErisim.yap(a); l.countDown() }
+        try { l.await(1, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Exception) { }
+        return JSONObject().put("ok", ok).toString()
+    }
+    @JavascriptInterface fun openSystemSettings(ad: String?) {
+        act.runOnUiThread { try { act.startActivity(CihazKontrol.ayarEkrani(act, ad ?: "")) } catch (_: Exception) { try { act.startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (_: Exception) { } } }
+    }
     @JavascriptInterface fun dismissAlarm(hour: Int, minute: Int): String = phone.dismissAlarm(hour, minute)
     @JavascriptInterface fun setAlarm(hour: Int, minute: Int, label: String?): String = Reminders.setAlarm(act, hour, minute, label ?: "Aşil")
     @JavascriptInterface fun openChat() {

@@ -443,4 +443,36 @@ export const VERI = {
       ['ilaç hatırlatmasını 1 saat ertele', 'hatirlatma_ertele'], ['5 dakika daha ertele', 'hatirlatma_ertele']],
     sinav: [['toplantı hatırlatmasını sil', 'hatirlatma_iptal'], ['15 dakika ertele', 'hatirlatma_ertele'], ['kargo hatırlatmasını yarına ertele', 'hatirlatma_ertele']],
   },
+
+  // ---------------- Aşama 6: telefon kontrolü ----------------
+  cihaz_durum: {
+    egitim: ['pilim kaç', 'şarj ne durumda', 'şarjda mıyım', 'pil ne zaman dolar', 'pil yüzde kaç', 'batarya durumu', 'şarjım ne kadar kaldı', 'pil bitiyor mu',
+      'ne kadar yer kaldı', 'depolama ne durumda', 'hafıza doldu mu', 'telefonda ne kadar boş yer var', 'telefonun durumu', 'şarj oluyor mu', 'Aşil pilim kaç',
+      'depolama alanı ne kadar', 'pil seviyesi'],
+    sinav: ['batarya yüzde kaç', 'şarj doldu mu', 'hafızada yer var mı', 'telefon ne durumda', 'pilim ne durumda'],
+  },
+  parlaklik: {
+    egitim: ['parlaklığı artır', 'parlaklığı azalt', 'parlaklığı yüzde 40 yap', 'parlaklığı sonuna kadar aç', 'parlaklığı en düşüğe al', 'ekranı karart', 'ekranı aydınlat',
+      'otomatik parlaklığı aç', 'otomatik parlaklığı kapat', 'parlaklığı yarıya indir', 'parlaklığı biraz düşür', 'parlaklığı %70 yap'],
+    sinav: ['parlaklığı yükselt', 'parlaklığı yüzde 20 yap', 'ekran parlaklığını azalt', 'parlaklığı maksimum yap'],
+  },
+  rahatsiz_etme: {
+    egitim: ['rahatsız etme modunu aç', 'rahatsız etme modunu kapat', 'rahatsız etmeyi aç', 'rahatsız etmeyi kapat', '1 saatliğine rahatsız etme modunu aç',
+      'rahatsız etme modunu 2 saat aç', 'yarım saat rahatsız etme', 'rahatsız etmeyin modunu aç', 'bildirimleri sustur', 'rahatsız etme modunu kaldır'],
+    sinav: ['30 dakikalığına rahatsız etme modunu aç', 'rahatsız etmeyi bitir', 'rahatsız etme aç'],
+  },
+  medya: {
+    egitim: ['müziği durdur', 'durdur', 'duraklat', 'şarkıyı durdur', 'müziğe devam et', 'müziği devam ettir', 'müziği başlat', 'sonraki şarkı', 'şarkıyı geç', 'sıradaki şarkı',
+      'atla', 'önceki şarkı', 'bu şarkı ne', 'ne çalıyor', 'çalan şarkı ne', 'bu şarkı kimin', 'videoyu durdur', 'müziği kapat'],
+    sinav: ['şarkıyı atla', 'müziği duraklat', 'bu ne şarkı', 'sonraki parça', 'kaldığı yerden devam et'],
+  },
+  kamera: {
+    egitim: ['fotoğraf çek', 'bir fotoğraf çek', 'resim çek', 'selfie çek', 'özçekim yap', 'ön kamerayı aç', 'video çek', 'video kaydet', 'bir video çek', 'foto çek'],
+    sinav: ['fotoğraf çekelim', 'selfie çekelim', 'video kaydı başlat'],
+  },
+  kisayol: {
+    egitim: ['ekran görüntüsü al', 'ss al', 'ekranın fotoğrafını çek', 'ekran görüntüsü', 'ekranı kilitle', 'telefonu kilitle', 'ana ekrana dön', 'ana ekran',
+      'son uygulamaları aç', 'bildirimleri aç', 'bildirim panelini aç', 'hızlı ayarları aç'],
+    sinav: ['ekranın resmini al', 'ana ekrana git', 'son uygulamalar'],
+  },
 };

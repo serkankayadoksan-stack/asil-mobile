@@ -56,3 +56,12 @@ Object.assign(SINAV2, {
   alarm_yonetim: [['alarmlarımı listele', 'alarm_liste'], ["6:45'teki alarmı kapat", 'alarm_iptal']],
   hatirlatma_degistir: [['su içme hatırlatmasını sil', 'hatirlatma_iptal'], ['20 dakika ertele', 'hatirlatma_ertele']],
 });
+// Aşama 6 kör sınavı
+Object.assign(SINAV2, {
+  cihaz_durum: ['şarjım kaç', 'depoda ne kadar yer var'],
+  parlaklik: ['parlaklığı biraz artır', 'parlaklığı yüzde 60 yap'],
+  rahatsiz_etme: ['iki saatliğine rahatsız etme modunu aç'],
+  medya: ['şarkıyı değiştir', 'müziği sustur', 'çalan ne'],
+  kamera: ['ön kamerayla fotoğraf çek'],
+  kisayol: ['ekran görüntüsü çek', 'hızlı ayarları göster'],
+});

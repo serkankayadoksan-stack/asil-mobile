@@ -71,7 +71,7 @@ function tip(metin) {
 function ustlenir(metin) {
   if (bekliyor()) return 'once';
   // Çağrı geçmişi, geri arama, rehbere ekleme, numara paylaşma: sohbet ekranının köprüsü yapar (rehber seçimi ve onayla)
-  try { const kc = globalThis.AsilPhone?.parseCommand?.(metin); if (kc && ['callLog', 'callBack', 'addContact', 'shareContact', 'readMessages', 'replyMessage', 'markRead', 'shareLocation', 'gunOzeti', 'calRead', 'calMove', 'calDelete', 'alarmList', 'alarmCancel'].includes(kc.action)) return null; } catch { /* yok */ }
+  try { const kc = globalThis.AsilPhone?.parseCommand?.(metin); if (kc && ['callLog', 'callBack', 'addContact', 'shareContact', 'readMessages', 'replyMessage', 'markRead', 'shareLocation', 'gunOzeti', 'calRead', 'calMove', 'calDelete', 'alarmList', 'alarmCancel', 'durum', 'parlaklik', 'dnd', 'medya', 'kamera', 'kisayol'].includes(kc.action)) return null; } catch { /* yok */ }
   try { if (hafiza.ayristir(metin)) return 'once'; } catch { /* yok */ }
   const g = (() => { try { return gorevleriBol(metin, { telefonAyristir: telefon.ayristir, simdi: new Date() }); } catch { return []; } })();
   if (g.length >= 2 && g.every((x) => x.tur !== 'bilinmiyor')) return 'once';

@@ -92,6 +92,12 @@ object Reminders {
         for (i in 0 until a.length()) { val o = a.optJSONObject(i) ?: continue; if (o.optString("id") == id) item = o else keep.put(o) }
         store(ctx, keep)
         val text = item?.optString("text") ?: return
+        // "🔕" = süreli rahatsız etme bitti (Aşama 6): modu kapat, kısa bildirim ver
+        if (text.startsWith("🔕")) {
+            CihazKontrol.rahatsizEtme(ctx, false)
+            notify(ctx, id, "Rahatsız etme modu kapandı; bildirimler yeniden açık.")
+            return
+        }
         // "10 dakika ertele" için son çalan hatırlatma (yalnız bu telefonda)
         ctx.getSharedPreferences("asil_reminders", Context.MODE_PRIVATE).edit()
             .putString("son_metin", text).putLong("son_zaman", System.currentTimeMillis()).apply()

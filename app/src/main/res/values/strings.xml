@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Aşil</string>
+    <string name="erisim_aciklama">Aşil kısayolları: sesli komutla ekran görüntüsü alma, ekranı kilitleme, ana ekrana dönme ve bildirim panelini açma. Ekrandaki içerik okunmaz, hiçbir şey kaydedilmez.</string>
 </resources>
