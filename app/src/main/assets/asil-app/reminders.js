@@ -74,12 +74,68 @@
    * @returns {null | {kind:'list'} | {kind:'cancel'} | {kind:'remind', at:number, text:string, when:string, guessed?:boolean}
    *   | {kind:'alarm', hour:number, minute:number, label:string, when:string} | {kind:'ask', text:string, missing:'time'|'text'}}
    */
+  // ---- Aşama 9: tekrar ve rutinler
+  var GUN_ADI = ['pazar', 'pazartesi', 'salı', 'çarşamba', 'perşembe', 'cuma', 'cumartesi'];
+  var TEKRAR = /(?:^|\s)(her\s+gün|hergün|her\s+sabah|her\s+akşam|her\s+gece|(?:her\s+)?hafta\s*içi(?:\s+her\s+gün)?|(?:her\s+)?hafta\s*sonu|hafta\s*sonları|her\s+(pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar)(?:\s+günü)?|her\s+hafta|her\s+ay(?:ın)?\s+(\d{1,2})\S*)(?=$|\s)/;
+  /** "her gün" → {kural:'gunluk', yerine:' '} ; yerine: zaman çözümü için cümlede kalan kısım */
+  function tekrarBul(n) {
+    var m = n.match(TEKRAR); if (!m) return null;
+    var p = m[1], kural, yerine = ' ', soz;
+    if (/^(?:her\s+gün|hergün)/.test(p)) { kural = 'gunluk'; soz = 'her gün'; }
+    else if (/^her\s+(sabah|akşam|gece)/.test(p)) { kural = 'gunluk'; yerine = ' ' + p.split(/\s+/)[1] + ' '; soz = p; }
+    else if (/içi/.test(p)) { kural = 'haftaici'; soz = 'hafta içi her gün'; }
+    else if (/sonu|sonları/.test(p)) { kural = 'haftasonu'; soz = 'hafta sonları'; }
+    else if (m[2]) { kural = 'haftalik'; yerine = ' ' + m[2] + ' '; soz = 'her ' + m[2]; }
+    else if (m[3]) { kural = 'aylik:' + (+m[3]); yerine = ' ayın ' + m[3] + "'i "; soz = 'her ayın ' + (+m[3]) + "'i"; }
+    else { kural = 'haftalik'; soz = 'her hafta'; }
+    if (/^aylik:/.test(kural) && (+m[3] < 1 || +m[3] > 31)) return { gecersiz: true };
+    return { kural: kural, soz: soz, n: n.replace(m[0], yerine).replace(/\s+/g, ' ').trim() };
+  }
+  /** Kurala uyan ve şimdiden sonraki ilk zaman (İstanbul duvar saati) */
+  function ilkZaman(at, kural, nowMs) {
+    var T = TR(), uy = function (ms) { var g = T.trNow(ms).getDay(); return kural === 'haftaici' ? g >= 1 && g <= 5 : kural === 'haftasonu' ? g === 0 || g === 6 : true; };
+    var adim = kural === 'haftalik' ? 7 * 864e5 : 864e5, n = 0;
+    if (/^aylik:/.test(kural)) {
+      var g = +kural.slice(6), d = T.trNow(at);
+      var ay = function (y, mo) { var son = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(); return istanbulMs(y, mo, Math.min(g, son), d.getHours(), d.getMinutes()); };
+      var y = d.getFullYear(), mo = d.getMonth(), x = ay(y, mo);
+      while (x <= nowMs && n++ < 24) { mo++; if (mo > 11) { mo = 0; y++; } x = ay(y, mo); }
+      return x;
+    }
+    while ((at <= nowMs || !uy(at)) && n++ < 400) at += kural === 'haftalik' && at > nowMs ? 864e5 : adim;
+    return at;
+  }
+  function tekrarYaz(kural, h, mi, soz) {
+    var saat = String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0');
+    if (kural === 'haftalik' && soz && soz !== 'her hafta') return soz + ' ' + saat;
+    if (kural === 'gunluk') return 'her gün ' + saat;
+    if (kural === 'haftaici') return 'hafta içi her gün ' + saat;
+    if (kural === 'haftasonu') return 'hafta sonları ' + saat;
+    if (/^aylik:/.test(kural)) return 'her ayın ' + kural.slice(6) + "'i " + saat;
+    return 'her hafta ' + saat;
+  }
+  var RUTIN = /(?:sabah|günlük|gün)\s+özet|günümü\s+özetle|akşam\s+özet|yarını\s+özetle|yarının\s+özet/;
+  function rutin(t, nowMs) {
+    if (!RUTIN.test(t)) return null;
+    var aksam = /akşam|yarın/.test(t);
+    if (/(?:kapat|iptal|sil|durdur|kaldır|istemiyorum|gönderme|vazgeç)/.test(t)) return { kind: 'routine_off', tur: aksam ? 'aksam' : 'sabah' };
+    if (!/(?:^|\s)(?:her|hergün)(?:\s|$)|(?:^|\s)(?:kur|ayarla|aç|başlat|oluştur)|rutin|hafta\s*içi/.test(t)) return null;   // "günümü özetle": şimdi okunur (köprü)
+    var T = TR(), n = T && T.numbers ? T.numbers(t) : t, c = clock(n);
+    var h = c && !c.guessed ? to24(c) : aksam ? 21 : 8, mi = c && !c.guessed ? c.m : 0;
+    if (c && !c.guessed && !c.part && !c.explicit24 && aksam && h < 12) h += 12;
+    if (h > 23 || mi > 59) return null;
+    var kural = /hafta\s*içi/.test(t) ? 'haftaici' : 'gunluk', b = T.trNow(nowMs);
+    var at = ilkZaman(istanbulMs(b.getFullYear(), b.getMonth(), b.getDate(), h, mi), kural, nowMs);
+    return { kind: 'routine', tur: aksam ? 'aksam' : 'sabah', at: at, tekrar: kural, h: h, m: mi, when: tekrarYaz(kural, h, mi) };
+  }
+
   function temizle(s) { return s ? String(s).replace(/\b(?:yarınki|bugünkü|akşamki|sabahki|son|benim|olan)\b/g, ' ').replace(/['’]\S*/g, '').replace(/\s+/g, ' ').trim() || null : null; }
 
   function parse(text, now) {
     var t = hourWords(low(text));
     if (!t) return null;
-    if (LIST.test(t)) return { kind: 'list' };
+    if (LIST.test(t) || /^(?:rutinlerim|rutinler(?:im)?(?:i)?\s+(?:neler|göster|listele)|tekrarlayan\s+hatırlatmalar\S*)\s*\??$/.test(t)) return { kind: 'list' };
+    var rt = rutin(t, now ? +new Date(now) : Date.now()); if (rt) return rt;
     var mm;
     if ((mm = t.match(SNOOZE))) return { kind: 'move', match: null, to: mm[1] ? mm[1] + ' ' + mm[2] : '10 dakika', snooze: true };
     if ((mm = t.match(MOVE)) && !/^(?:bütün|tüm)$/.test(mm[1] || '')) return { kind: 'move', match: temizle(mm[1]), to: mm[2] };
@@ -91,6 +147,9 @@
     var T = TR(), nowMs = now ? +new Date(now) : Date.now();
     var n = T && T.numbers ? T.numbers(t.replace(/(^|\s)bir\s+(saat|dakika|dk)(?=\s)/g, '$11 $2')) : t;
     n = n.replace(/(\d{1,2}\s+(?:ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık))(?:['’]?(?:t[ae]|d[ae]|ında|inde|ünde|unda|nda|nde))(?=$|\s)/g, '$1');
+    var tk = tekrarBul(n);
+    if (tk && tk.gecersiz) return { kind: 'ask', missing: 'time', alarm: false, text: '' };
+    if (tk) n = tk.n;
     var base = T.trNow(nowMs);   // İstanbul duvar saati (yerel alanlarda)
     var exprs = [], at = null, when = '', guessed = false;
 
@@ -110,7 +169,7 @@
     if (at == null) {
       var day = T.date(n, nowMs), c = clock(n);
       if (day) exprs.push(/(?:haftaya|gelecek hafta|önümüzdeki hafta|bu)?\s*(?:bugün|yarın|öbür gün|ertesi gün|yarından sonra|pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar)(?:\s+günü)?|\d{1,2}\s+(?:ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)\S*|ayın\s+\d{1,2}\S*/);
-      if (!day && !c) return { kind: 'ask', missing: 'time', alarm: alarm, text: content(text, n, []) };
+      if (!day && !c) return { kind: 'ask', missing: 'time', alarm: alarm, text: content(text, n, []), tekrarSoz: tk ? tk.soz : '' };
       if (c) exprs.push(c.expr);
       var y, mo, d;
       if (day) { var p = day.iso.split('-'); y = +p[0]; mo = +p[1] - 1; d = +p[2]; }
@@ -121,8 +180,14 @@
       var ambiguous = c && !c.explicit24 && !c.part && !c.guessed && c.h >= 1 && c.h <= 12;
       if (ambiguous && c.h <= 6) h = c.h + 12;                                    // "saat 3'te" → 15:00
       at = istanbulMs(y, mo, d, h, mi);
-      if (ambiguous && c.h >= 7 && c.h <= 11 && at <= nowMs && istanbulMs(y, mo, d, h + 12, mi) > nowMs) { h += 12; at = istanbulMs(y, mo, d, h, mi); }   // sabah geçtiyse akşam
+      if (!tk && ambiguous && c.h >= 7 && c.h <= 11 && at <= nowMs && istanbulMs(y, mo, d, h + 12, mi) > nowMs) { h += 12; at = istanbulMs(y, mo, d, h, mi); }   // sabah geçtiyse akşam
       if (!day && at <= nowMs) { at += 86400000; }                              // saat bugün geçtiyse yarın
+      if (tk) {   // tekrarlayan: kurala uyan ilk zaman; "geçti" diye sorulmaz
+        at = ilkZaman(at, tk.kural, nowMs);
+        var body0 = content(text, n, exprs);
+        if (!body0) return { kind: 'ask', missing: 'text', at: at, when: tekrarYaz(tk.kural, h, mi, tk.soz), alarm: false, tekrar: tk.kural };
+        return { kind: 'remind', at: at, text: body0, when: tekrarYaz(tk.kural, h, mi, tk.soz), guessed: guessed, tekrar: tk.kural };
+      }
       if (at <= nowMs) return { kind: 'ask', missing: 'past', alarm: alarm, text: content(text, n, exprs) };
       var dd = T.trNow(at), today = T.trNow(nowMs), tomorrow = T.trNow(nowMs + 86400000);
       var same = function (a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); };
@@ -136,5 +201,5 @@
     return { kind: 'remind', at: at, text: body, when: when, guessed: guessed };
   }
 
-  root.AsilReminder = { parse: parse, clock: clock };
+  root.AsilReminder = { parse: parse, clock: clock, tekrarYaz: tekrarYaz };
 })(typeof window !== 'undefined' ? window : globalThis);

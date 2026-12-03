@@ -357,7 +357,7 @@
     if (/^(?:alarmlar(?:ım|ımı|ı)?|kurulu alarmlar(?:ı)?)(?:\s+(?:göster|neler|ne|listele|aç))?$/.test(g)) return { action: 'alarmList' };
     if ((m = g.match(/^(?:(.+?)['’]?(?:deki|daki|teki|taki)\s+)?alarm(?:ı|ımı)?\s+(?:iptal et|kapat|sil|kaldır)$/))) return { action: 'alarmCancel', when: m[1] || null };
     // Günlük özet
-    if (/^(?:bugün|yarın)?\s*(?:neler var|ne var|programım(?:\s+ne| nasıl)?|beni neler bekliyor|günüm nasıl(?: geçecek)?|ne işlerim var|işlerim neler)$|^(?:bugünkü|yarınki)\s+programım|^(?:bugün|yarın)?\s*programımda\s+(?:neler|ne)\s+var$|^(?:günlük\s+)?özet(?:imi|i)?\s+(?:ver|söyle|oku|çıkar)$|^günlük özet$|^günü özetle$/.test(g))
+    if (/^(?:bugün|yarın)?\s*(?:neler var|ne var|programım(?:\s+ne| nasıl)?|beni neler bekliyor|günüm nasıl(?: geçecek)?|ne işlerim var|işlerim neler)$|^(?:bugünkü|yarınki)\s+programım|^(?:bugün|yarın)?\s*programımda\s+(?:neler|ne)\s+var$|^(?:günlük\s+)?özet(?:imi|i)?\s+(?:ver|söyle|oku|çıkar)$|^günlük özet$|^(?:bugün(?:kü)?\s+)?gün(?:ü|ümü)\s+özetle$|^(?:bugünü|yarını)\s+özetle$/.test(g))
       return { action: 'gunOzeti', gun: /yarın/.test(g) ? 1 : 0 };
     // Takvimden silme / taşıma (onaylı)
     if ((m = g.match(new RegExp('^(.*?)\\s*(' + ETK + '\\S*)\\s+(.+?)\\s+(?:al|taşı|ertele|kaydır|çek|yap)$'))) && !/hatırlat/.test(g)) {
@@ -1069,7 +1069,7 @@
     } else if (t.izin === false) parca.push('takvimine bakmak için izin gerekiyor');
     try {
       var rl = parse(N.listReminders ? N.listReminders() : '[]'); if (!Array.isArray(rl)) rl = [];
-      var hg = rl.filter(function (x) { return x.at >= (c.gun ? bas : now) && x.at < bit; });
+      var hg = rl.filter(function (x) { return x.at >= (c.gun ? bas : now) && x.at < bit && !/^[🌅🌙]/u.test(String(x.text)); });
       if (hg.length) { parca.push(hg.length + ' hatırlatman var: ' + hg.slice(0, 3).map(function (x) { return saatYaz(x.at) + ' ' + String(x.text).replace(/^📨\s*/, 'mesaj: '); }).join(', ')); hg.slice(0, 3).forEach(function (x) { kart.push({ left: String(x.text).replace(/^📨\s*/, ''), sub: 'Hatırlatma', right: saatYaz(x.at) }); }); }
     } catch (e) {}
     if (!c.gun) {

@@ -321,15 +321,16 @@
   function remReply(r, locked) {
     var RM = window.AsilReminder;
     if (r.kind === 'move') return remMove(r, locked);
+    if (r.kind === 'routine' || r.kind === 'routine_off') return rutinKur(r, locked);
     if (r.kind === 'list' || r.kind === 'cancel') {
       if (!native || !N.listReminders) return { text: 'Hatırlatmalar sadece telefon uygulamasında çalışır{ A}.', src: 'local' };
       if (locked) return lockReply('Hatırlatma');
       var list = parse(N.listReminders()); if (!Array.isArray(list)) list = [];
       if (!list.length) return { text: 'Kurulu hatırlatman yok{ A}.', src: 'phone' };
-      var fmt = function (x) { return remWhen(x.at) + ' — ' + x.text; };
+      var fmt = function (x) { return remSaat(x) + ' — ' + remAd(x); };
       if (r.kind === 'cancel' && r.match) {   // "fatura hatırlatmasını sil"
         var es = remBul(list, r.match);
-        if (!es.length) return { text: '"' + r.match + '" ile ilgili hatırlatma bulamadım{ A}.', src: 'phone', card: { type: 'list', title: 'Hatırlatmalar', rows: list.slice(0, 6).map(function (x) { return { left: x.text, right: remWhen(x.at) }; }) } };
+        if (!es.length) return { text: '"' + r.match + '" ile ilgili hatırlatma bulamadım{ A}.', src: 'phone', card: { type: 'list', title: 'Hatırlatmalar', rows: list.slice(0, 6).map(remSatir) } };
         if (es.length === 1) { N.cancelReminder(es[0].id); return { text: 'İptal ettim{ A}: ' + fmt(es[0]) + '.', src: 'phone' }; }
         list = es;
       }
@@ -338,12 +339,12 @@
         return { text: list.length === 1 ? 'İptal ettim{ A}: ' + fmt(list[0]) + '.' : list.length + ' hatırlatmanın hepsini iptal ettim{ A}.', src: 'phone' };
       }
       return { text: (r.kind === 'cancel' ? 'Hangisini iptal edeyim{ A}?' : list.length + ' hatırlatman var{ A}.'), src: 'phone',
-        card: { type: 'list', title: 'Hatırlatmalar', rows: list.slice(0, 8).map(function (x) { return { left: x.text, right: remWhen(x.at) }; }),
-          actions: r.kind === 'cancel' ? list.slice(0, 4).map(function (x) { return { label: 'İptal: ' + x.text.slice(0, 18), act: 'remCancel:' + x.id }; }) : [] } };
+        card: { type: 'list', title: 'Hatırlatmalar', rows: list.slice(0, 8).map(remSatir),
+          actions: r.kind === 'cancel' ? list.slice(0, 4).map(function (x) { return { label: 'İptal: ' + remAd(x).slice(0, 18), act: 'remCancel:' + x.id }; }) : [] } };
     }
     if (r.kind === 'ask') {
       if (r.missing === 'past') return { text: 'O saat geçti{ A}. Başka bir saat söyler misin?', src: 'phone' };
-      state.remDraft = { at: r.at || null, when: r.when || '', text: r.text || '', alarm: !!r.alarm, t: Date.now() };
+      state.remDraft = { at: r.at || null, when: r.when || '', text: r.text || '', alarm: !!r.alarm, tekrar: r.tekrar || '', tekrarSoz: r.tekrarSoz || '', t: Date.now() };
       return { text: r.missing === 'text' ? 'Neyi hatırlatayım{ A}?' : (r.alarm ? 'Alarmı saat kaçta kurayım{ A}?' : 'Ne zaman hatırlatayım{ A}? Örneğin "yarın saat 3\'te" ya da "20 dakika sonra".'), src: 'phone' };
     }
     if (!native || !N.addReminder) return { text: 'Hatırlatma ve alarm sadece telefon uygulamasında kurulabilir{ A}.', src: 'local' };
@@ -352,17 +353,54 @@
       if (!a.ok) return { text: 'Saat uygulamasında alarm kuramadım{ A}. İstersen aynı saate hatırlatma kurayım: "' + r.when + ' hatırlat" de.', src: 'phone' };
       return { text: 'Tamam{ A}, ' + r.when + ' için alarm kurdum.', src: 'phone' };
     }
+    if (r.tekrar) {   // Aşama 9: tekrarlayan hatırlatma
+      if (!N.addRepeating) return { text: 'Tekrarlayan hatırlatma için uygulamanın yeni sürümü gerekiyor{ A}.', src: 'phone' };
+      var rr = parse(N.addRepeating(r.at, r.text, r.tekrar));
+      if (!rr.ok) return { text: 'Tekrarlayan hatırlatmayı kuramadım{ A}.', src: 'phone' };
+      return { text: 'Tamam{ A}, ' + r.when + ' "' + r.text + '" diye hatırlatacağım; ilki ' + remWhen(r.at).toLocaleLowerCase('tr-TR') + '.' + (r.guessed ? ' Saat söylemediğin için ' + r.when.split(' ').pop() + ' olarak kurdum.' : '') +
+          (rr.exact === false ? ' Telefonda tam saat izni kapalı olduğu için birkaç dakika sapabilir.' : '') + ' Durdurmak için "' + r.text.toLocaleLowerCase('tr-TR').split(' ')[0] + ' hatırlatmasını sil" demen yeterli.', src: 'phone',
+        card: { type: 'action', title: 'Tekrarlayan hatırlatma', actions: [{ label: 'Durdur', act: 'remCancel:' + rr.id }] } };
+    }
     var res = parse(N.addReminder(r.at, r.text));
     if (!res.ok) return { text: 'Hatırlatmayı kuramadım{ A}.', src: 'phone' };
     return { text: 'Tamam{ A}, ' + r.when + ' "' + r.text + '" diye hatırlatacağım.' + (r.guessed ? ' Saat söylemediğin için saati ' + r.when.split(' saat ')[1] + ' olarak kurdum.' : '') +
         (res.exact === false ? ' Telefonda tam saat izni kapalı olduğu için birkaç dakika sapabilir.' : ''), src: 'phone',
       card: { type: 'action', title: 'Hatırlatma', actions: [{ label: 'İptal et', act: 'remCancel:' + res.id }] } };
   }
+  // ---- Aşama 9: rutinler. "🌅 bugün ne var" (sabah özeti) / "🌙 yarın ne var" (akşam özeti) tekrarlayan hatırlatma olarak saklanır.
+  var RUTIN_ISARET = { sabah: '🌅', aksam: '🌙' }, RUTIN_KOMUT = { sabah: 'bugün ne var', aksam: 'yarın ne var' }, RUTIN_AD = { sabah: 'Sabah özeti', aksam: 'Akşam özeti' };
+  function remAd(x) { var t = String(x.text || ''); return t.indexOf('🌅') === 0 ? RUTIN_AD.sabah : t.indexOf('🌙') === 0 ? RUTIN_AD.aksam : t.replace(/^📨\s*/, 'Mesaj: '); }
+  function remSaat(x) {
+    if (!x.tekrar) return remWhen(x.at);
+    var T = window.AsilTR, d = T.trNow(x.at), RM = window.AsilReminder;
+    var soz = x.tekrar === 'haftalik' ? 'her ' + ['pazar', 'pazartesi', 'salı', 'çarşamba', 'perşembe', 'cuma', 'cumartesi'][d.getDay()] : '';
+    var y = RM.tekrarYaz(x.tekrar, d.getHours(), d.getMinutes(), soz);
+    return y.charAt(0).toLocaleUpperCase('tr-TR') + y.slice(1);
+  }
+  function remSatir(x) { return { left: remAd(x), right: remSaat(x) }; }
+  function rutinKur(r, locked) {
+    if (!native || !N.listReminders) return { text: 'Rutinler sadece telefon uygulamasında çalışır{ A}.', src: 'local' };
+    var isaret = RUTIN_ISARET[r.tur], ad = RUTIN_AD[r.tur];
+    var list = parse(N.listReminders()); if (!Array.isArray(list)) list = [];
+    var eski = list.filter(function (x) { return String(x.text).indexOf(isaret) === 0; });
+    if (r.kind === 'routine_off') {
+      if (!eski.length) return { text: ad + ' zaten kurulu değil{ A}.', src: 'phone' };
+      eski.forEach(function (x) { N.cancelReminder(x.id); });
+      return { text: ad + 'ni kapattım{ A}.', src: 'phone' };
+    }
+    if (!N.addRepeating) return { text: 'Rutinler için uygulamanın yeni sürümü gerekiyor{ A}.', src: 'phone' };
+    eski.forEach(function (x) { N.cancelReminder(x.id); });   // aynı rutinden bir tane olur: saati değişir
+    var res = parse(N.addRepeating(r.at, isaret + ' ' + RUTIN_KOMUT[r.tur], r.tekrar));
+    if (!res.ok) return { text: ad + 'ni kuramadım{ A}.', src: 'phone' };
+    return { text: 'Tamam{ A}, ' + r.when + ' ' + (r.tur === 'sabah' ? 'günün' : 'yarının') + ' özetini bildirim olarak göndereceğim: takvim, hatırlatmalar' + (r.tur === 'sabah' ? ', cevapsız aramalar ve okunmamış mesajlar' : '') +
+        '. Bildirime dokununca ayrıntısını sesli okurum.' + (eski.length ? ' Eski saati değiştirdim.' : '') + (res.exact === false ? ' Telefonda tam saat izni kapalı olduğu için birkaç dakika sapabilir.' : ''), src: 'phone',
+      card: { type: 'action', title: ad, actions: [{ label: 'Kapat', act: 'remCancel:' + res.id }] } };
+  }
   /** Hatırlatmada metin araması (Türkçe harf ve ek farkını tolere eder) */
   function remBul(list, q) {
     var kat = function (s) { return String(s || '').toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, function (c) { return { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' }[c]; }); };
     var w = kat(q).split(/\s+/).filter(function (x) { return x.length >= 3; }).map(function (x) { return x.slice(0, Math.max(3, x.length - 2)); });
-    return list.filter(function (x) { var t = kat(x.text); return w.length && w.every(function (k) { return t.indexOf(k) >= 0; }); });
+    return list.filter(function (x) { var t = kat(remAd(x) + ' ' + x.text); return w.length && w.every(function (k) { return t.indexOf(k) >= 0; }); });
   }
   /** Erteleme / taşıma: "hatırlatmayı yarına ertele", "fatura hatırlatmasını 5'e al", "10 dakika ertele" */
   function remMove(r, locked) {
@@ -415,10 +453,10 @@
       if (t.split(/\s+/).length > 12) return null;
       var kk = window.AsilRouter.classify(t, { skipPhone: true }).kind;   // başka bir komutsa ("hatırlatmayı iptal et", "annemi ara") taslak bırakılır
       if (['cloud', 'private', 'fragment', 'quick'].indexOf(kk) < 0) return null;
-      r = { kind: 'remind', at: d.at, when: d.when, text: t.charAt(0).toLocaleUpperCase('tr-TR') + t.slice(1).replace(/[.!?]+$/, '') };
+      r = { kind: 'remind', at: d.at, when: d.when, tekrar: d.tekrar || undefined, text: t.charAt(0).toLocaleUpperCase('tr-TR') + t.slice(1).replace(/[.!?]+$/, '') };
       return remReply(r);
     }
-    r = RM.parse(t + ' ' + (d.text || '') + (d.alarm ? ' uyandır' : ' hatırlat'));
+    r = RM.parse((d.tekrarSoz ? d.tekrarSoz + ' ' : '') + t + ' ' + (d.text || '') + (d.alarm ? ' uyandır' : ' hatırlat'));
     if (!r || r.kind === 'ask' && r.missing === 'time') return null;
     return remReply(r);
   }

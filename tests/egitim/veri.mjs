@@ -526,6 +526,17 @@ export const VERI = {
       ['Aşil, ehliyetimin fotoğrafını bul', 'derin_arama'], ['resimlerde fatura ara', 'derin_arama'], ['fotoğraf çek', 'kamera'], ['ekran görüntüsü al', 'kisayol']],
     sinav: [['kimlik fotoğrafımı bul', 'derin_arama'], ['fotoğraflarımda adres ara', 'derin_arama'], ['ilan panosunun fotoğrafını bul', 'derin_arama'], ['selfie çek', 'kamera']],
   },
+  rutin: {
+    egitim: [["her sabah 8'de günümü özetle", 'rutin'], ['sabah özetini aç', 'rutin'], ["her akşam 9'da yarını özetle", 'rutin'], ['hafta içi her sabah 7 buçukta sabah özeti kur', 'rutin'],
+      ['sabah özetini kapat', 'rutin'], ['akşam özetini iptal et', 'rutin'], ['Aşil, her sabah günlük özet gönder', 'rutin'], ['günümü özetle', 'gun_ozeti'], ['bugün ne var', 'gun_ozeti'], ['rutinlerim', 'hatirlatma_liste']],
+    sinav: [["her gün sabah 7'de günlük özet kur", 'rutin'], ['sabah özetini istemiyorum', 'rutin'], ['yarın neler var', 'gun_ozeti']],
+  },
+  hatirlatma_tekrar: {
+    egitim: [["her gün saat 9'da ilacımı içmemi hatırlat", 'hatirlatma_tekrar', { metin: 'ilacımı' }], ["her pazartesi 10'da haftalık toplantıyı hatırlat", 'hatirlatma_tekrar'], ["her ayın 5'inde kirayı hatırlat", 'hatirlatma_tekrar'],
+      ["hafta içi her gün 18:00'de spor yapmamı hatırlat", 'hatirlatma_tekrar'], ['her akşam çöpü çıkarmayı hatırlat', 'hatirlatma_tekrar'], ['her gün ilaç içmeyi hatırlat', 'hatirlatma_tekrar'],
+      ["hafta sonları 10'da pazara gitmeyi hatırlat", 'hatirlatma_tekrar'], ["her cuma 5'te haftalık raporu hatırlat", 'hatirlatma_tekrar'], ["yarın 9'da Ahmet'i aramayı hatırlat", 'hatirlatma']],
+    sinav: [["her sabah 7'de su içmeyi hatırlat", 'hatirlatma_tekrar'], ["her ayın 15'inde aidatı hatırlat", 'hatirlatma_tekrar'], ["her salı 14:00'te sunum hazırlığını hatırlat", 'hatirlatma_tekrar']],
+  },
   hafiza_duzelt: {
     egitim: [['Gökmen müşterim değil', 'hafiza'], ['eşimin adı Ayşe değil Selin', 'hafiza'], ['hafızadan Gökmeni sil', 'hafiza'], ['Gökmen hakkında ne biliyorsun', 'hafiza'],
       ['Kemal artık ev sahibim değil', 'hafiza'], ['eşimin adını unut', 'hafiza'], ['hafızanı tamamen sil', 'hafiza']],

@@ -76,7 +76,7 @@ export function karar(metin) {
     }
     if (k.kind === 'remind') {
       const r = k.rem;
-      const e = r.kind === 'list' ? 'hatirlatma_liste' : r.kind === 'cancel' ? 'hatirlatma_iptal' : r.kind === 'move' ? 'hatirlatma_ertele' : r.alarm || r.kind === 'alarm' ? 'alarm' : 'hatirlatma';
+      const e = r.kind === 'routine' || r.kind === 'routine_off' ? 'rutin' : r.tekrar || r.tekrarSoz ? 'hatirlatma_tekrar' : r.kind === 'list' ? 'hatirlatma_liste' : r.kind === 'cancel' ? 'hatirlatma_iptal' : r.kind === 'move' ? 'hatirlatma_ertele' : r.alarm || r.kind === 'alarm' ? 'alarm' : 'hatirlatma';
       return { etiket: e, veri: r, yol: 'hatırlatma' };
     }
     if (mu === 'sonra' && ['cloud', 'private', 'fragment', 'toolong'].includes(k.kind)) return { ...motorEtiketi(metin), yol: 'motor-sonra' };

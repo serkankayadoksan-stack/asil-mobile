@@ -202,6 +202,8 @@ class AsilBridge(private val act: AsilWebActivity) {
     // ---- hatırlatma ve alarm (telefonda saklanır)
     @JavascriptInterface fun addReminder(at: Double, text: String?): String = Reminders.add(act, at.toLong(), text ?: "")
     @JavascriptInterface fun listReminders(): String = Reminders.list(act)
+    // Aşama 9: tekrarlayan hatırlatma ve rutinler (tekrar: gunluk | haftaici | haftasonu | haftalik | aylik:G)
+    @JavascriptInterface fun addRepeating(at: Double, text: String?, tekrar: String?): String = Reminders.add(act, at.toLong(), text ?: "", tekrar ?: "")
     @JavascriptInterface fun cancelReminder(id: String?): Boolean = Reminders.cancel(act, id ?: "")
     @JavascriptInterface fun moveReminder(id: String?, at: Double): String = Reminders.move(act, id ?: "", at.toLong())
     @JavascriptInterface fun lastFiredReminder(): String = Reminders.lastFired(act)

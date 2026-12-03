@@ -76,5 +76,7 @@ Object.assign(SINAV2, {
   hafiza_duzelt: [['Yusuf müşterim değil', 'hafiza']],
   belge_icerik: [['hangi belgede kat irtifakı yazıyor', 'derin_arama'], ['belgelerimde aidat borcu ara', 'derin_arama'], ['emlak vergisi geçen pdf', 'derin_arama']],
   foto_yazi: [['satılık tabelasının fotoğrafını bul', 'derin_arama'], ['ekran görüntülerinde randevu ara', 'derin_arama'], ['plaka yazan fotoğraf', 'derin_arama']],
+  rutin: [['her sabah günümü özetle', 'rutin'], ['akşam özetini kapat', 'rutin']],
+  hatirlatma_tekrar: [["her gün 8'de vitaminimi hatırlat", 'hatirlatma_tekrar'], ["her perşembe akşam 7'de halı sahayı hatırlat", 'hatirlatma_tekrar']],
   dosya_eylem: [['ilkini aç', 'dosya_eylem'], ["ikinciyi Tolga'ya gönder", 'dosya_eylem']],
 });
