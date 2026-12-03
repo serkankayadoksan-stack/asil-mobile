@@ -407,7 +407,23 @@
     return null;
   }
 
+  // Aşama 9.3: "maillerimi oku" → "mesajlarımı oku" (kanal: eposta); okuma kalıpları ortak
+  var EPOSTA = /(?:^|\s)(?:e-?posta|e-?mail|i?meyl|mail|gmail|outlook)(l[ae]r)?((?:[ıiuü]m[ıi])|(?:[ıiuü]m)|m[ıi]|m|[ıi]n[ıi]|n[ıi]|[ıi]nd[ae]|y[ıi]|[ıi]|d[ae])?(?=$|\s)/;
+  function epostaCevir(t) {
+    var m = t.match(EPOSTA); if (!m) return null;
+    var ek = m[2] || '', y = 'mesaj' + (m[1] ? 'lar' : '');
+    if (/^[ıiuü]?m[ıi]$/.test(ek)) y += 'ımı'; else if (/^[ıiuü]?m$/.test(ek)) y += 'ım'; else if (/^[ıi]?n[ıi]$/.test(ek)) y += 'ını'; else if (/^(?:[ıi]|y[ıi])$/.test(ek)) y += 'ı';
+    return t.replace(m[0], (m[0].charAt(0) === ' ' ? ' ' : '') + y).replace(/\s+/g, ' ').trim();
+  }
   function mesajOkuKomutu(t) {
+    // "Ahmet'e mail at: yarın geliyorum" → e-posta uygulaması yeni ileti olarak açılır (göndermeyi kullanıcı yapar)
+    var em = t.match(/^(?:(.+?)['’]?(?:y?[ae])\s+)?(?:bir\s+)?(?:e-?posta|e-?mail|mail)\s+(?:at|yaz|gönder|yolla)(?:\s*[:,]\s*|\s+)?(.*)$/);
+    if (em && !/^(?:nasıl|ne)/.test(t)) return { action: 'epostaYaz', who: em[1] || null, text: (em[2] || '').replace(/^(?:diye|olarak)\s+/, '').trim() || null };
+    var ep = epostaCevir(t);
+    if (ep) { var c0 = mesajOkuKomutuIc(ep); if (c0 && c0.action === 'readMessages') { c0.kanal = 'eposta'; return c0; } return null; }
+    return mesajOkuKomutuIc(t);
+  }
+  function mesajOkuKomutuIc(t) {
     var m, kanal = kanalBul(t), d = donem(t), g = t.replace(KANAL_EKI, ' ').replace(/\s+/g, ' ').trim();
     var oku = { action: 'readMessages', kanal: kanal, period: d };
     if (/^(?:hepsini|devamını|kalanları|diğerlerini|tümünü)\s*(?:de\s+)?(?:oku|okur musun|söyle)$/.test(g)) return { action: 'readMessages', mode: 'devam' };
@@ -497,7 +513,7 @@
       if (m) return { action: 'whatsapp', who: m[1], text: '' };
     }
     m = t.match(/^(.+?)\s+(?:bir\s+)?(?:ara|arar mısın|arayabilir misin|arasana|telefon et|telefonla ara|çevir|aramanı istiyorum|ararsın)$/);
-    if (m && !/(?:^|\s)(?:bul|getir|göster|sms|mesaj|whats|belge\S*|dosya\S*|pdf\S*|evrak\S*|fotoğraf\S*|resim\S*|görüntü\S*|foto\S*)(?:\s|$)/.test(m[1])) return { action: 'call', who: m[1].replace(/\s+hemen$/, '') };
+    if (m && !/(?:^|\s)(?:bul|getir|göster|sms|mesaj|whats|belge\S*|dosya\S*|pdf\S*|evrak\S*|fotoğraf\S*|resim\S*|görüntü\S*|foto\S*|e-?posta\S*|e-?mail\S*|mail\S*|gmail\S*)(?:\s|$)/.test(m[1])) return { action: 'call', who: m[1].replace(/\s+hemen$/, '') };
     m = t.match(/^(.+?)\s+(?:rota|yol tarifi|navigasyon)(?:\s+(?:ayarla|oluştur|başlat|aç|ver|çiz))?$/) ||
         t.match(/^(.+?)\s+(?:nasıl giderim|götür beni|beni götür)$/);
     if (m) return { action: 'route', destination: m[1].replace(/['’]?(y?[ae]|n[ae])$/, '') };
@@ -563,6 +579,7 @@
       case 'replyMessage': return mesajaCevap(c);
       case 'shareLocation': return konumPaylas(c);
       case 'yerKaydet': return yerKaydet(c);
+      case 'epostaYaz': return epostaYaz(c);
       case 'yerSil': return yerSil(c);
       case 'yerler': return yerListesi();
       case 'gunOzeti': return gunOzeti(c);
@@ -623,8 +640,8 @@
   }
 
   // ---- Mesaj okuma. Mesaj metni yalnız gösterilir / okunur; ASLA komut olarak yorumlanmaz.
-  var KANAL_ADI = { whatsapp: 'WhatsApp', sms: 'SMS', telegram: 'Telegram', instagram: 'Instagram', messenger: 'Messenger' };
-  var KANAL_DE = { whatsapp: "WhatsApp'ta ", sms: "SMS'te ", telegram: "Telegram'da ", instagram: "Instagram'da ", messenger: "Messenger'da " };
+  var KANAL_ADI = { whatsapp: 'WhatsApp', sms: 'SMS', telegram: 'Telegram', instagram: 'Instagram', messenger: 'Messenger', eposta: 'E-posta' };
+  var KANAL_DE = { whatsapp: "WhatsApp'ta ", sms: "SMS'te ", telegram: "Telegram'da ", instagram: "Instagram'da ", messenger: "Messenger'da ", eposta: '' };
   // Genel gönderen sözcükleri: "bankadan SMS geldi mi", "kargodan mesaj var mı"
   var GENEL_GONDEREN = {
     banka: /akbank|garanti|bbva|yap[ıi] ?kredi|ykb|i[şs] ?bank|isbank|ziraat|halkbank|vak[ıi]f|qnb|finansbank|denizbank|enpara|\bteb\b|\bing\b|kuveyt|albaraka|fibabanka|odeabank|[şs]ekerbank|papara|banka/i,
@@ -650,7 +667,9 @@
     return '«' + (s.length > 280 ? s.slice(0, 277) + '…' : s) + '»';
   }
   function kimden(x) { return x.grup && x.kisi && x.sohbet && x.kisi !== x.sohbet ? x.sohbet + ' grubunda ' + x.kisi : x.kisi || x.sohbet || 'Bilinmeyen'; }
-  function mesajSatiri(x) { var md = medyaMetni(x.metin); return kimden(x) + (md ? ' ' + md : ' yazdı: ' + alinti(x)); }
+  function mesajSatiri(x) { if (x.kanal === 'eposta') return kimden(x) + ' e-posta göndermiş: ' + alinti(x); var md = medyaMetni(x.metin); return kimden(x) + (md ? ' ' + md : ' yazdı: ' + alinti(x)); }
+  /** Kanal söylenmediyse "mesaj" e-postayı kapsamaz; e-posta istenince yalnız e-posta */
+  function kanalSuz(l, kn) { return (l || []).filter(function (x) { return kn ? x.kanal === kn : x.kanal !== 'eposta'; }); }
   function erisimYok() {
     return { say: 'Mesajları okuyabilmem için bildirim erişimi vermen gerekiyor. Açtıktan sonra gelen mesajları okuyabilirim; hiçbiri telefondan çıkmaz.',
              card: { type: 'action', title: 'Bildirim erişimi', actions: [{ label: 'Erişimi aç', act: 'perm:bildirim' }] } };
@@ -701,10 +720,15 @@
       if (r.locked) return LOCKED;
       if (r.eski) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
       if (!r.erisim) return erisimYok();
-      l = (r.list || []).filter(function (x) { return !kn || x.kanal === kn; });
+      l = kanalSuz(r.list, kn);
       if (kn === 'sms' || !kn) { var s1 = smsKutusu(10, 0, '', '', true); if (s1.ok) l = birlestir(l, s1.list); }
       l.sort(function (x, y) { return (y.zaman || 0) - (x.zaman || 0); });
-      if (!l.length) return { say: (kn ? KANAL_DE[kn] : '') + 'okunmamış mesajın yok.' };
+      if (!l.length) return { say: kn === 'eposta' ? 'Okunmamış e-postan yok (bildirim panelinde duran e-posta yok).' : (kn ? KANAL_DE[kn] : '') + 'okunmamış mesajın yok.' };
+      if (kn === 'eposta') {
+        okumaKuyrugu = l.slice(1);
+        return { say: (l.length === 1 ? '1 okunmamış e-postan var. ' : l.length + ' okunmamış e-postan var. En son ') + mesajSatiri(l[0]) + (okumaKuyrugu.length ? ' "Hepsini oku" dersen diğerlerini de okurum.' : ''),
+                 card: kartListe(l, 'Okunmamış e-postalar'), dis: true, baglam: baglamOf(l[0]) };
+      }
       var sohbetler = {};
       l.forEach(function (x) { var k = x.grup ? x.sohbet + ' grubu' : (x.kisi || x.sohbet); sohbetler[k] = (sohbetler[k] || 0) + (x.adet || 1); });
       var ad = Object.keys(sohbetler), ozet = ad.slice(0, 4).map(function (k) { return k + (sohbetler[k] > 1 ? ' (' + sohbetler[k] + ')' : ''); }).join(', ');
@@ -722,14 +746,21 @@
     r = arsiv({ kanal: kn === 'sms' ? 'sms' : kn, kisi: aranan, since: since, limit: 30 });
     if (r.locked) return LOCKED;
     if (r.eski) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
-    l = r.ok ? (r.list || []) : [];
+    l = r.ok ? kanalSuz(r.list, kn) : [];
     if (!kn || kn === 'sms') { var s2 = smsKutusu(30, since, aranan, '', false); if (s2.ok) l = birlestir(l, s2.list); }
     if (genel) l = l.filter(function (x) { return genel.test((x.kisi || '') + ' ' + (x.sohbet || '')); });
     if (c.period && c.period.until) l = l.filter(function (x) { return x.zaman < c.period.until; });
     if (!l.length) {
       if (!r.erisim && kn !== 'sms') return erisimYok();
+      if (kn === 'eposta') return { say: (kim ? bas1(kim) + ' adına' : (c.period ? c.period.etiket + ' ' : '') + 'gelen') + ' e-posta yok. E-postaları bildirimlerinden görüyorum; bildirim erişimi açılmadan önce gelenler ve bildirimi kapalı hesaplar görünmez.' };
       if (kim) return { say: (kn ? KANAL_DE[kn] : '') + bas1(kim) + (genel ? ' mesajı yok.' : ' adına kayıtlı mesaj yok. Ben yalnız bildirim erişimi açıldıktan sonra gelen mesajları görebiliyorum.') };
       return { say: (c.period ? c.period.etiket + ' ' : '') + 'gelen mesaj yok.' };
+    }
+    if (kn === 'eposta' && c.mode !== 'liste') {   // e-posta: son / kişiden
+      okumaKuyrugu = c.mode === 'kisi' ? l.slice(1, 10) : [];
+      return { say: (c.mode === 'son' ? 'Son e-posta ' : '') + kimden(l[0]) + (c.mode === 'son' ? ' kişisinden, ' : ' ') + saatYaz(l[0].zaman) + (c.mode === 'son' ? ': ' : ' e-posta göndermiş: ') + alinti(l[0])
+                    + (okumaKuyrugu.length ? ' ' + okumaKuyrugu.length + ' e-posta daha var; "hepsini oku" diyebilirsin.' : ''),
+               card: kartListe(l, c.mode === 'son' ? 'Son e-posta' : kimden(l[0])), dis: true, baglam: baglamOf(l[0]) };
     }
     if (c.mode === 'son') {
       okumaKuyrugu = [];
@@ -751,7 +782,7 @@
     gun.forEach(function (x) { var k = x.grup ? x.sohbet + ' grubu' : (x.kisi || x.sohbet); say[k] = (say[k] || 0) + 1; });
     var kimler = Object.keys(say).sort(function (a, b) { return say[b] - say[a]; });
     okumaKuyrugu = gun.slice(1, 15);
-    return { say: (c.period ? c.period.etiket + ' ' : 'Son 24 saatte ') + gun.length + ' mesaj gelmiş: ' + kimler.slice(0, 4).map(function (k) { return k + (say[k] > 1 ? ' (' + say[k] + ')' : ''); }).join(', ')
+    return { say: (c.period ? c.period.etiket + ' ' : 'Son 24 saatte ') + gun.length + (kn === 'eposta' ? ' e-posta' : ' mesaj') + ' gelmiş: ' + kimler.slice(0, 4).map(function (k) { return k + (say[k] > 1 ? ' (' + say[k] + ')' : ''); }).join(', ')
                   + (kimler.length > 4 ? ' ve diğerleri' : '') + '. En son ' + mesajSatiri(gun[0]) + (okumaKuyrugu.length ? ' "Hepsini oku" dersen sırayla okurum.' : ''),
              card: kartListe(gun, 'Gelen mesajlar'), dis: true, baglam: baglamOf(gun[0]) };
   }
@@ -797,6 +828,7 @@
     if (N.isLocked && N.isLocked()) return LOCKED;
     var h = cevapHedefi(c.who);
     if (!h) return { say: 'Kime cevap vereyim? Önce "son gelen mesajı oku" diyebilirsin.' };
+    if (h.kanal === 'eposta') return { say: 'E-postalara buradan cevap yazamıyorum; e-posta uygulamasında yazman gerekiyor. Gmail\'i açayım mı?', card: { type: 'action', title: 'E-posta', actions: [{ label: 'Gmail\'i aç', act: 'app:Gmail' }] } };
     if (h.bilinmiyor && !c.text) return { say: B_EK(h.kisi, 'e') + ' ne yazayım?', bekle: { tur: 'cevap_metin' }, baglam: h };
     if (!c.text) return { say: (h.grup ? h.kisi + ' grubuna' : B_EK(h.kisi, 'e')) + ' ne yazayım?', bekle: { tur: 'cevap_metin' }, baglam: h };
     if (h.bilinmiyor) h.kanal = 'whatsapp';
@@ -851,6 +883,14 @@
   }
   function konumMetni(k) { return '📍 Konumum: https://maps.google.com/?q=' + k.lat.toFixed(6) + ',' + k.lon.toFixed(6); }
   function bildir(s) { try { if (window.AsilChat && window.AsilChat.toast) window.AsilChat.toast(s); } catch (e) {} }
+  // ---- Aşama 9.3: e-posta yazma — alıcı ve gönderim e-posta uygulamasında kullanıcıda (hesaba bağlanılmaz)
+  function epostaYaz(c) {
+    var kim = c.who ? bas1(stripSuffix(c.who)) : '';
+    var url = 'mailto:?' + (c.text ? 'body=' + encodeURIComponent(c.text) : '');
+    return { say: 'E-posta uygulamanı yeni ileti olarak açıyorum' + (c.text ? ', metni yazdım' : '') + '; ' + (kim ? 'alıcıya ' + kim + '\'in adresini' : 'alıcıyı') + ' sen seçip gönder\'e basacaksın.',
+             run: function () { N.openUrl(url); } };
+  }
+
   // ---- Aşama 9.2: kayıtlı yerler (koordinatlar yalnız telefonda; JS'e yalnız ad döner)
   function yerAd(s) { var RM = window.AsilReminder; var a = String(s || '').replace(/^(?:benim|bizim)\s+/, '').replace(/\s+(?:konumu|konumum)$/, ''); return RM && RM.yerAdi ? RM.yerAdi(a) : a; }
   function yerGoster(a) { return a === 'ev' ? 'Ev' : a === 'ofis' ? 'Ofis' : a.charAt(0).toLocaleUpperCase('tr-TR') + a.slice(1); }
@@ -1112,7 +1152,11 @@
       var cg = N.callLog ? parse(N.callLog('cevapsiz', 10, gunBasi(now), '')) : null;
       if (cg && cg.ok && cg.list.length) parca.push(cg.list.length + ' cevapsız araman var (' + cg.list.slice(0, 2).map(kimAdi).join(', ') + ')');
       var ok = N.messages ? parse(N.messages(JSON.stringify({ okunmamis: true }))) : null;
-      if (ok && ok.ok && ok.erisim && ok.list.length) parca.push(ok.list.length + ' sohbette okunmamış mesajın var');
+      if (ok && ok.ok && ok.erisim) {
+        var om = kanalSuz(ok.list, ''), oe = kanalSuz(ok.list, 'eposta');
+        if (om.length) parca.push(om.length + ' sohbette okunmamış mesajın var');
+        if (oe.length) parca.push(oe.length + ' okunmamış e-postan var');
+      }
     }
     if (!parca.length) return { say: gun + ' için kayıtlı bir şey yok.' };
     return { say: gun + ' ' + parca.join('; ') + '.', card: kart.length ? { type: 'list', title: gun, rows: kart } : null };

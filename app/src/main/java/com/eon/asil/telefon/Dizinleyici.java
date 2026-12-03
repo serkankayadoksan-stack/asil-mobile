@@ -77,6 +77,7 @@ final class Dizinleyici {
             wp.put("kapsam", "bildirim");
             if (!bild) wp.put("not", "Bildirim erişimi kapalı; yalnızca içe aktarılan sohbetler aranır.");
             durum.put("whatsapp", wp);
+            durum.put("eposta", kaynak(c, dz, "eposta", bild, "Bildirim erişimi kapalı; e-postalar bildirimlerinden okunur."));
             JSObject ft = kaynak(c, dz, "fotograf", medyaIzni(c), "Fotoğraf erişim izni yok.");
             if (bekleyenFoto > 0) ft.put("bekleyen", bekleyenFoto);   // yazısı henüz okunmamış fotoğraf
             durum.put("fotograf", ft);
@@ -103,6 +104,7 @@ final class Dizinleyici {
                 case "arama_gecmisi": { long[] r = aramalar(c, dz, db, son); eklenen = (int) r[0]; yeniSon = Math.max(son, r[1]); break; }
                 case "takvim": dz.kaynagiSil(db, "takvim"); eklenen = takvim(c, dz, db); break;
                 case "whatsapp": { long[] r = bildirimler(c, dz, db, son); eklenen = (int) r[0]; yeniSon = Math.max(son, r[1]); break; }
+                case "eposta": { long[] r = epostalar(c, dz, db, son); eklenen = (int) r[0]; yeniSon = Math.max(son, r[1]); break; }
                 case "fotograf": { long[] r = fotograflar(c, dz, db, son); eklenen = (int) r[0]; yeniSon = Math.max(son, r[1]); break; }
                 case "belge": dz.kaynagiSil(db, "belge"); eklenen = klasorleriTara(c, dz, db); break;
                 default: break;
@@ -178,6 +180,20 @@ final class Dizinleyici {
             }
         }
         return n;
+    }
+
+    // ---------------- E-posta (Aşama 9.3): bildirimdeki gönderen + konu + önizleme ----------------
+    private static long[] epostalar(Context c, AramaDizini dz, SQLiteDatabase db, long son) {
+        long n = 0; long enSon = son;
+        for (JSONObject o : BildirimDeposu.sonrakiler(c, son)) {
+            long zaman = o.optLong("zaman");
+            enSon = Math.max(enSon, zaman);
+            if (!"eposta".equals(o.optString("kanal"))) continue;
+            String kisi = o.optString("kisi"), metin = o.optString("metin");
+            String konu = metin.contains("\n") ? metin.substring(0, metin.indexOf('\n')).trim() : metin;
+            if (dz.ekle(db, "eposta", "ep:" + zaman + ":" + Integer.toHexString((kisi + metin).hashCode()), kisi, null, metin, konu, zaman, "gelen", null)) n++;
+        }
+        return new long[] { n, enSon };
     }
 
     // ---------------- WhatsApp bildirim arşivi ----------------

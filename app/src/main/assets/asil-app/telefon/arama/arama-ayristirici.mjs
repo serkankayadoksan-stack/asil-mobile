@@ -35,8 +35,8 @@ export function donemAraligi(f, simdi = new Date()) {
   return null;
 }
 
-const NESNE = /\b(sms|kisa mesaj|konusma|konus|mesaj|yazisma|sohbet|belge|dosya|pdf|evrak|tapu|sozlesme|fotograf|resim|foto|ekran goruntu|gorustug|gorusme|aradig|aradim|arayan|arama gecmis|cevapsiz|e-?posta|mail|not(lar|larim)?\b|etkinlik|toplanti|randevu|numara|telefonu)/;
-const FIIL = /\b(bul|getir|goster|listele|ara\b|arat|neydi|ne konus|ne yaz|ne dedi|ne demis|kimlerle|kimler|kimi|hangi kisi|gecti|var mi|ne$|nedir|neydi|kac|numarasi$|yaziyor|geciyor|yazan|cektigim|(?:fotograf|resim|foto)(?:i|u|lari|lar|larim)$|resmi$|gecen (?:belge|dosya|pdf|evrak|fotograf|resim)|(?:belge|dosya|pdf|evrak)(?:de|da|te|ta|lerimde|larimda)\b)/;
+const NESNE = /\b(sms|kisa mesaj|konusma|konus|mesaj|yazisma|sohbet|belge|dosya|pdf|evrak|tapu|sozlesme|fotograf|resim|foto|ekran goruntu|gorustug|gorusme|aradig|aradim|arayan|arama gecmis|cevapsiz|e-?posta|mail|gmail|not(lar|larim)?\b|etkinlik|toplanti|randevu|numara|telefonu)/;
+const FIIL = /\b(bul|getir|goster|listele|ara\b|arat|neydi|ne konus|ne yaz|ne dedi|ne demis|kimlerle|kimler|kimi|hangi kisi|gecti|var mi|ne$|nedir|neydi|kac|numarasi$|yaziyor|geciyor|yazan|(?:yazan|gecen)$|cektigim|(?:fotograf|resim|foto)(?:i|u|lari|lar|larim)$|resmi$|gecen (?:belge|dosya|pdf|evrak|fotograf|resim)|(?:belge|dosya|pdf|evrak)(?:de|da|te|ta|lerimde|larimda)\b)/;
 
 /**
  * @param {string} metin
@@ -67,7 +67,11 @@ export function derinAramaAyristir(metin, { simdi = new Date() } = {}) {
     // "tapu fotoğrafı": fotoğraf açıkça istendi; belge/dosya da söylenmediyse yalnız fotoğraflarda aranır
     if (!/\b(belge|dosya|pdf|evrak)/.test(f)) { k.delete('belge'); if (!wp) k.delete('whatsapp'); }
   }
-  if (/\b(e-?posta|mail|gmail)/.test(f)) k.add('eposta');
+  if (/\b(e-?posta|mail|gmail)/.test(f) || /gmail/.test(f)) {
+    k.add('eposta');
+    // "e-postalarımda sözleşme ara": e-posta açıkça istendi; belge/dosya da söylenmediyse yalnız e-postada
+    if (!/\b(belge|dosya|pdf|evrak)/.test(f)) { k.delete('belge'); if (!wp) k.delete('whatsapp'); }
+  }
   if (/\bnot(lar|larim|larimda|u)?\b/.test(f)) k.add('not');
   if (/\b(etkinlik|toplanti|randevu|takvim)/.test(f) && !/\b(konus|mesaj|yazis)/.test(f)) k.add('takvim');
   if (/\bnumara(si|sini)?\b|\brehber|\btelefonu (ne|nedir|kac)/.test(f)) k.add('rehber');

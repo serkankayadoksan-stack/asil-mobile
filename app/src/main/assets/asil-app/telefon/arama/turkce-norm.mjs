@@ -58,7 +58,7 @@ export const ESANLAM = {
   adres: ['adres', 'konum', 'lokasyon'],
 };
 
-const DOLGU = new Set(('fotografi fotografini fotograflarda fotograflarimda fotograflarim fotografta resmi resmini resimlerde foto fotolar fotolarda ekran goruntusu goruntusunu goruntuleri goruntulerini goruntulerinde goruntulerimde cektigim cekilen yaziyor geciyor yazan hangi belgede dosyada belgelerimde dosyalarimda pdfte pdfde evrakta bana benim bizim ile ve veya bir bu su o icin gibi olan yaptigim yaptigimiz ettigim gecen butun tum hepsi '
+const DOLGU = new Set(('mail mailler maillerim maillerimde mailde mailleri maillerimi mailimde gmail gmailde eposta epostalar epostalarim epostalarimda epostada e posta postalar postalarim postalarimda postada outlook outlookta gelen fotografi fotografini fotograflarda fotograflarimda fotograflarim fotografta resmi resmini resimlerde foto fotolar fotolarda ekran goruntusu goruntusunu goruntuleri goruntulerini goruntulerinde goruntulerimde cektigim cekilen yaziyor geciyor yazan hangi belgede dosyada belgelerimde dosyalarimda pdfte pdfde evrakta bana benim bizim ile ve veya bir bu su o icin gibi olan yaptigim yaptigimiz ettigim gecen butun tum hepsi '
   + 'kelime kelimesi kelimesinin kelimesini gectigi gecen icinde hakkinda hakkindaki ilgili konulu bul getir goster listele ara arat '
   + 'neler ne kim kimler kimlerle kimi konustum konustugum konusmustuk konustuk konusmalari konusmalarini konusma konusmayi '
   + 'mesaj mesajlar mesajlari mesajlarini mesaji mesajini mesajlarimi yazisma yazismalari yazismalarini yazismayi sohbet sohbeti sohbetleri '

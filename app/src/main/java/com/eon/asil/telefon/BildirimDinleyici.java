@@ -43,6 +43,14 @@ public class BildirimDinleyici extends NotificationListenerService {
         KANAL.put("org.thunderdog.challegram", "telegram");
         KANAL.put("com.instagram.android", "instagram");
         KANAL.put("com.facebook.orca", "messenger");
+        // Aşama 9.3: e-posta (yalnız bildirimde görünen gönderen, konu ve önizleme; hesaba bağlanılmaz)
+        KANAL.put("com.google.android.gm", "eposta");
+        KANAL.put("com.microsoft.office.outlook", "eposta");
+        KANAL.put("com.samsung.android.email.provider", "eposta");
+        KANAL.put("com.yahoo.mobile.client.android.mail", "eposta");
+        KANAL.put("ch.protonmail.android", "eposta");
+        KANAL.put("ru.yandex.mail", "eposta");
+        KANAL.put("com.android.email", "eposta");
     }
 
     private static volatile BildirimDinleyici aktif;

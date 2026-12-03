@@ -80,5 +80,6 @@ Object.assign(SINAV2, {
   hatirlatma_tekrar: [["her gün 8'de vitaminimi hatırlat", 'hatirlatma_tekrar'], ["her perşembe akşam 7'de halı sahayı hatırlat", 'hatirlatma_tekrar']],
   konum_hatirlat: [['eve dönünce çamaşırları asmayı hatırlat', 'konum_hatirlat'], ['ofisten çıktığımda Gökmen\'i aramamı hatırlat', 'konum_hatirlat']],
   yerler: [['burası iş yerim', 'yer_kaydet'], ['ofis konumunu sil', 'yer_sil']],
+  eposta: [['okunmamış e-postalarım', 'mesaj_oku'], ["kargodan mail geldi mi", 'mesaj_oku'], ['gmailde teklif ara', 'derin_arama']],
   dosya_eylem: [['ilkini aç', 'dosya_eylem'], ["ikinciyi Tolga'ya gönder", 'dosya_eylem']],
 });

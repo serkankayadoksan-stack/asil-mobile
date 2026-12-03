@@ -41,7 +41,7 @@ const R = globalThis.AsilRouter, M = globalThis.AsilMotor, PH = globalThis.AsilP
 const P = (t) => { try { return telefonKomutuAyristir(t, { simdi: SIMDI }); } catch { return null; } };
 
 const KOPRU = { call: 'ara', whatsapp: 'whatsapp_mesaj', route: 'rota', music: 'muzik', openApp: 'uygulama_ac',
-  callLog: 'cagri_gecmisi', callBack: 'geri_ara', addContact: 'rehber_ekle', shareContact: 'numara_paylas', readMessages: 'mesaj_oku', replyMessage: 'mesaj_cevap', markRead: 'okundu', shareLocation: 'konum_paylas', yerKaydet: 'yer_kaydet', yerSil: 'yer_sil', yerler: 'yer_liste',
+  callLog: 'cagri_gecmisi', callBack: 'geri_ara', addContact: 'rehber_ekle', shareContact: 'numara_paylas', readMessages: 'mesaj_oku', replyMessage: 'mesaj_cevap', markRead: 'okundu', shareLocation: 'konum_paylas', yerKaydet: 'yer_kaydet', epostaYaz: 'eposta_yaz', yerSil: 'yer_sil', yerler: 'yer_liste',
   gunOzeti: 'gun_ozeti', calRead: 'takvim_oku', calMove: 'takvim_tasi', calDelete: 'takvim_sil', alarmList: 'alarm_liste', alarmCancel: 'alarm_iptal',
   durum: 'cihaz_durum', parlaklik: 'parlaklik', dnd: 'rahatsiz_etme', medya: 'medya', kamera: 'kamera', kisayol: 'kisayol', fileAct: 'dosya_eylem' };
 const TUR = { alias: 'takma_ad', contacts: 'rehber', 'fin-elsewhere': 'finans', quick: 'hesap', hello: 'nezaket', thanks: 'nezaket', bye: 'nezaket',

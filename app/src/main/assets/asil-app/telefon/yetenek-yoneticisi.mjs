@@ -158,10 +158,12 @@ function derinAramaYetenekleri(d, ek, ekle, yerelGerek) {
     else ekle('ara_belge', AD.ara_belge, G, DURUM.IZIN, 'Android tüm dosyalara erişimi kısıtlar; aranacak klasörü (ör. İndirilenler, WhatsApp Documents) bir kez seçmen gerekiyor.', { tur: 'ayar', deger: 'klasor_ekle' });
     ekle('ara_fotograf', AD.ara_fotograf, G, izinVar(d, 'medya') ? DURUM.AKTIF : DURUM.IZIN, izinVar(d, 'medya') ? `Fotoğraf adı, albümü, tarihi ve fotoğraftaki yazıya göre (ör. "tapu fotoğrafını bul"). Yazı telefonda okunur, fotoğraf hiçbir yere gönderilmez.${adet('fotograf')}` : 'Fotoğraf erişim izni gerekiyor.', izinVar(d, 'medya') ? undefined : { tur: 'izin', deger: ['medya'] });
   }
-  ekle('ara_eposta', AD.ara_eposta, G, DURUM.GELISTIRME, 'Gmail bağlantısı Aşama 3\'te.');
+  if (web) yerelGerek('ara_eposta', AD.ara_eposta, G);
+  else if (d.bildirimErisimi) ekle('ara_eposta', AD.ara_eposta, G, DURUM.AKTIF, `Gmail, Outlook ve diğer e-posta uygulamalarından gelen bildirimler (gönderen, konu, önizleme) aranır; hesabına bağlanılmaz, hiçbir şey telefondan çıkmaz. Bildirim erişiminden önceki e-postalar görünmez.${adet('eposta')}`);
+  else ekle('ara_eposta', AD.ara_eposta, G, DURUM.IZIN, 'Bildirim erişimi gerekiyor; e-postalar bildirimlerinden okunur.', { tur: 'ayar', deger: 'bildirim_erisimi' });
   ekle('ara_not', AD.ara_not, G, DURUM.ENTEGRASYON, 'Not uygulamalarının çoğu verisini paylaşmaz; hangi not uygulamasını kullandığın bilinmeli.');
   ekle('ara_eon', AD.ara_eon, G, ek.crmBagli || ek.finansBagli ? DURUM.AKTIF : DURUM.ENTEGRASYON, ek.crmBagli || ek.finansBagli ? 'Bağlı EON uygulamalarında.' : 'EON CRM / Finance kaynak kodu teslim edilince bağlanacak.');
-  ekle('pdf_icerik', 'PDF içi metin arama', G, DURUM.GELISTIRME, 'Sonraki sürüm: cihaz içi PDF metin çıkarma.');
+  ekle('pdf_icerik', 'Belge ve fotoğraf içi metin arama', G, web ? DURUM.ANDROID : DURUM.AKTIF, 'PDF, Word, Excel, PowerPoint ve fotoğraftaki yazı telefonda okunur (Aşama 8).');
   ekle('anlamsal_arama', 'Anlamsal (vektör) arama', G, DURUM.GELISTIRME, 'Şimdilik eşanlamlı ve kök eşleştirme kullanılıyor; cihaz içi vektör modeli sonraki sürümde.');
 }
 

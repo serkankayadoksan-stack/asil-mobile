@@ -548,6 +548,13 @@ export const VERI = {
       ['konumumu paylaş', 'konum_paylas']],
     sinav: [['burası ofisim', 'yer_kaydet'], ['burayı spor salonu diye kaydet', 'yer_kaydet'], ['kayıtlı konumlarım', 'yer_liste']],
   },
+  eposta: {
+    egitim: [['maillerimi oku', 'mesaj_oku', { kanal: 'eposta' }], ['okunmamış maillerim', 'mesaj_oku'], ['yeni mail var mı', 'mesaj_oku'], ['yeni e-postam var mı', 'mesaj_oku'], ['son maili oku', 'mesaj_oku'],
+      ["Ahmet'ten mail geldi mi", 'mesaj_oku', { kisi: 'ahmet' }], ['bankadan e-posta var mı', 'mesaj_oku'], ['bugün gelen mailleri oku', 'mesaj_oku'], ["Gökmen'in mailini oku", 'mesaj_oku'],
+      ['gmailde fatura ara', 'derin_arama'], ['maillerimde kargo ara', 'derin_arama'], ['e-postalarımda sözleşme ara', 'derin_arama'], ["Ahmet'e mail at", 'eposta_yaz'], ['mail at: toplantı yarın 10\'da', 'eposta_yaz'],
+      ['mesajlarımı oku', 'mesaj_oku', { kanal: '' }], ['mail nasıl yazılır', 'sohbet']],
+    sinav: [['e-postalarımı oku', 'mesaj_oku'], ['son gelen e-postayı oku', 'mesaj_oku'], ['mailde tapu geçen', 'derin_arama'], ["Serhat'a e-posta yaz", 'eposta_yaz']],
+  },
   hafiza_duzelt: {
     egitim: [['Gökmen müşterim değil', 'hafiza'], ['eşimin adı Ayşe değil Selin', 'hafiza'], ['hafızadan Gökmeni sil', 'hafiza'], ['Gökmen hakkında ne biliyorsun', 'hafiza'],
       ['Kemal artık ev sahibim değil', 'hafiza'], ['eşimin adını unut', 'hafiza'], ['hafızanı tamamen sil', 'hafiza']],

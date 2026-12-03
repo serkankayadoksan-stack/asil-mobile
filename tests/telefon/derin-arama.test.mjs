@@ -323,11 +323,15 @@ describe('D6. Yetenek Yöneticisi — derin arama kaynakları', () => {
     assert.equal(bul(yetenekleriHesapla(d, { apkSurumu: true }), 'ara_sms').durum, DURUM.AKTIF);
     assert.equal(bul(yetenekleriHesapla(d, { apkSurumu: false }), 'ara_arama_gecmisi').durum, DURUM.ANDROID);
   });
-  test('belge araması klasör seçilene kadar izin ister; PDF içeriği geliştirme aşamasında', () => {
+  test('belge araması klasör seçilene kadar izin ister; belge içeriği (Aşama 8) aktif', () => {
     const l = yetenekleriHesapla({}, { apkSurumu: true });
     assert.deepEqual(bul(l, 'ara_belge').eylem, { tur: 'ayar', deger: 'klasor_ekle' });
     assert.equal(bul(yetenekleriHesapla({ dizin: { klasorSayisi: 2 } }, {}), 'ara_belge').durum, DURUM.AKTIF);
-    assert.equal(bul(l, 'pdf_icerik').durum, DURUM.GELISTIRME);
+    assert.equal(bul(l, 'pdf_icerik').durum, DURUM.AKTIF);
+  });
+  test('e-posta araması bildirim erişimiyle aktif (Aşama 9.3)', () => {
+    assert.equal(bul(yetenekleriHesapla({}, { apkSurumu: true }), 'ara_eposta').durum, DURUM.IZIN);
+    assert.equal(bul(yetenekleriHesapla({ bildirimErisimi: true }, { apkSurumu: true }), 'ara_eposta').durum, DURUM.AKTIF);
   });
   test('WhatsApp: bildirim erişimi yoksa ama sohbet içe aktarıldıysa yalnızca o kapsamla aktif', () => {
     const y = bul(yetenekleriHesapla({ dizin: { whatsappIceAktarim: 3 } }, {}), 'ara_whatsapp');
