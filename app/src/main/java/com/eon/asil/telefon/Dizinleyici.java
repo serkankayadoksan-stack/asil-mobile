@@ -170,7 +170,6 @@ final class Dizinleyici {
                 if (dz.ekle(db, "takvim", "ev:" + k.getLong(0), null, null, aciklama.trim(), baslik, k.getLong(4), null, null)) n++;
             }
         }
-        bekleyenBelge = bekleyen;
         return n;
     }
 
