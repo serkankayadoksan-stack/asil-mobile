@@ -387,6 +387,12 @@
     if ((m = g.match(/^(?:konumumu|konumu|bulunduğum yeri|nerede olduğumu|yerimi|canlı konumumu)\s+(.+?)['’]?(?:y?[ae]|(?:y?la|y?le)|\s+ile)\s+(?:gönder|at|yolla|paylaş|ilet)$/)) ||
         (m = g.match(/^(.+?)['’]?(?:y?[ae])\s+(?:konumumu|konum|konumu|bulunduğum yeri|nerede olduğumu)\s+(?:gönder|at|yolla|paylaş|ilet)$/)))
       return { action: 'shareLocation', to: m[1].replace(/\s+(?:ile)$/, ''), channel: kanal };
+    // Aşama 9.2 — yerler: "burası evim", "burayı ofis olarak kaydet", "kayıtlı yerlerim", "ev konumunu sil"
+    if (/^(?:kayıtlı|kaydettiğim)\s+(?:yerler|konumlar)(?:ım|imi|ımı|im)?(?:\s+(?:neler|göster|listele))?$/.test(g)) return { action: 'yerler' };
+    if ((m = g.match(/^(?:burası|burayı|bulunduğum yer(?:i)?|şu an olduğum yer(?:i)?)\s+(.+?)(?:\s+(?:olarak|diye)\s+(?:kaydet|işaretle|hatırla|ayarla))?$/)) && !/^(?:neresi|ne|nasıl|kim|güzel|çok|hangi)/.test(m[1]))
+      return { action: 'yerKaydet', yer: m[1] };
+    if ((m = g.match(/^(.+?)\s+konum(?:u|um)\s+burası$|^(.+?)\s+konumunu\s+(?:buraya|burası olarak)\s+(?:ayarla|kaydet|değiştir)$/))) return { action: 'yerKaydet', yer: m[1] || m[2] };
+    if ((m = g.match(/^(.+?)\s+konum(?:unu|umu)\s+(?:sil|unut|kaldır)$/))) return { action: 'yerSil', yer: m[1] };
     return null;
   }
 
@@ -556,6 +562,9 @@
       case 'readMessages': { var po = mesajOku(c); if (po.baglam) sonOkunan = Object.assign({ zaman: Date.now() }, po.baglam); return po; }
       case 'replyMessage': return mesajaCevap(c);
       case 'shareLocation': return konumPaylas(c);
+      case 'yerKaydet': return yerKaydet(c);
+      case 'yerSil': return yerSil(c);
+      case 'yerler': return yerListesi();
       case 'gunOzeti': return gunOzeti(c);
       case 'durum': return cihazDurumu(c);
       case 'fileAct': return dosyaEylemi(c);
@@ -834,14 +843,41 @@
   }
 
   // ---- Konum paylaşma: konum yalnız onaydan sonra alınır; harita bağlantısı mesajla gider
-  function konumAl(cb) {
+  function konumAl(cb, taze) {
     var g = window.navigator && window.navigator.geolocation;
     if (!g) return cb(null, 'yok');
     g.getCurrentPosition(function (p) { cb({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }); },
-      function (e) { cb(null, e && e.code === 1 ? 'izin' : 'hata'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 120000 });
+      function (e) { cb(null, e && e.code === 1 ? 'izin' : 'hata'); }, { enableHighAccuracy: true, timeout: taze ? 25000 : 15000, maximumAge: taze ? 0 : 120000 });
   }
   function konumMetni(k) { return '📍 Konumum: https://maps.google.com/?q=' + k.lat.toFixed(6) + ',' + k.lon.toFixed(6); }
   function bildir(s) { try { if (window.AsilChat && window.AsilChat.toast) window.AsilChat.toast(s); } catch (e) {} }
+  // ---- Aşama 9.2: kayıtlı yerler (koordinatlar yalnız telefonda; JS'e yalnız ad döner)
+  function yerAd(s) { var RM = window.AsilReminder; var a = String(s || '').replace(/^(?:benim|bizim)\s+/, '').replace(/\s+(?:konumu|konumum)$/, ''); return RM && RM.yerAdi ? RM.yerAdi(a) : a; }
+  function yerGoster(a) { return a === 'ev' ? 'Ev' : a === 'ofis' ? 'Ofis' : a.charAt(0).toLocaleUpperCase('tr-TR') + a.slice(1); }
+  function yerKaydet(c) {
+    if (!N.savePlace) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    var ad = yerAd(c.yer);
+    if (!ad || ad.length < 2) return { say: 'Burayı hangi adla kaydedeyim? Örneğin "burası evim".' };
+    return { say: 'Konumunu alıyorum; burayı "' + yerGoster(ad) + '" olarak kaydedeceğim.', run: function () {
+      konumAl(function (k, hata) {
+        if (!k) return bildir(hata === 'izin' ? 'Konum izni verilmedi' : 'Konum alınamadı; konum servisinin açık olduğundan emin ol');
+        var r = parse(N.savePlace(ad, k.lat, k.lon, k.acc || 0));
+        if (!r.ok) return bildir('Konumu kaydedemedim');
+        bildir(yerGoster(ad) + ' konumunu kaydettim' + (k.acc > 150 ? ' (konum tam net değil; açık alanda tekrar söyleyebilirsin)' : ''));
+      }, true);
+    } };
+  }
+  function yerSil(c) {
+    if (!N.deletePlace) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    var ad = yerAd(c.yer);
+    return { say: N.deletePlace(ad) ? yerGoster(ad) + ' konumunu sildim.' : yerGoster(ad) + ' diye kayıtlı bir yer yok.' };
+  }
+  function yerListesi() {
+    if (!N.places) return { say: 'Bu özellik için uygulamanın yeni sürümü gerekiyor.' };
+    var l = parse(N.places()); if (!Array.isArray(l)) l = [];
+    if (!l.length) return { say: 'Kayıtlı yerin yok. Bir yerdeyken "burası evim" ya da "burayı ofis olarak kaydet" diyebilirsin.' };
+    return { say: 'Kayıtlı yerlerin: ' + l.map(yerGoster).join(', ') + '.' };
+  }
   function konumPaylas(c) {
     var hedef = null;
     if (c.to) {

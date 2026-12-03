@@ -537,6 +537,17 @@ export const VERI = {
       ["hafta sonları 10'da pazara gitmeyi hatırlat", 'hatirlatma_tekrar'], ["her cuma 5'te haftalık raporu hatırlat", 'hatirlatma_tekrar'], ["yarın 9'da Ahmet'i aramayı hatırlat", 'hatirlatma']],
     sinav: [["her sabah 7'de su içmeyi hatırlat", 'hatirlatma_tekrar'], ["her ayın 15'inde aidatı hatırlat", 'hatirlatma_tekrar'], ["her salı 14:00'te sunum hazırlığını hatırlat", 'hatirlatma_tekrar']],
   },
+  konum_hatirlat: {
+    egitim: [['eve gelince çöpü çıkarmayı hatırlat', 'konum_hatirlat', { metin: 'çöpü' }], ["ofise varınca Ahmet'i aramamı hatırlat", 'konum_hatirlat'], ['evden çıkınca anahtarları almamı hatırlat', 'konum_hatirlat'],
+      ['markete gidince ekmek almayı hatırlat', 'konum_hatirlat'], ['işten çıkınca annemi aramamı hatırlat', 'konum_hatirlat'], ['her eve geldiğimde kombiyi açmamı hatırlat', 'konum_hatirlat'],
+      ['spor salonuna gidince su almayı hatırlat', 'konum_hatirlat'], ['çöpü çıkarmayı eve gelince hatırlat', 'konum_hatirlat'], ['eve gelince hatırlat', 'konum_hatirlat'], ['Aşil, ofisten ayrılınca lambaları kapatmayı hatırlat', 'konum_hatirlat']],
+    sinav: [['eve vardığımda kargoyu açmayı hatırlat', 'konum_hatirlat'], ['annemlere gidince ilaçları götürmeyi hatırlat', 'konum_hatirlat'], ['işe gidince faturayı yatırmayı hatırlat', 'konum_hatirlat']],
+  },
+  yerler: {
+    egitim: [['burası evim', 'yer_kaydet'], ['burayı ofis olarak kaydet', 'yer_kaydet'], ['ev konumum burası', 'yer_kaydet'], ['burası annemlerin evi', 'yer_kaydet'], ['kayıtlı yerlerim', 'yer_liste'], ['ev konumunu sil', 'yer_sil'],
+      ['konumumu paylaş', 'konum_paylas']],
+    sinav: [['burası ofisim', 'yer_kaydet'], ['burayı spor salonu diye kaydet', 'yer_kaydet'], ['kayıtlı konumlarım', 'yer_liste']],
+  },
   hafiza_duzelt: {
     egitim: [['Gökmen müşterim değil', 'hafiza'], ['eşimin adı Ayşe değil Selin', 'hafiza'], ['hafızadan Gökmeni sil', 'hafiza'], ['Gökmen hakkında ne biliyorsun', 'hafiza'],
       ['Kemal artık ev sahibim değil', 'hafiza'], ['eşimin adını unut', 'hafiza'], ['hafızanı tamamen sil', 'hafiza']],

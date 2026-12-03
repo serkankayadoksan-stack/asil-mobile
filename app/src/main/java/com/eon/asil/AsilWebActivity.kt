@@ -84,7 +84,7 @@ abstract class AsilWebActivity : AppCompatActivity(), com.eon.asil.telefon.Telef
     // ---- Aşil Mobile telefon işlemleri: izin isteme ve sonuç bekleyen ekranlar (dosya/klasör seçimi) ----
     private var permThen: Runnable? = null
     private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        permThen?.run(); permThen = null
+        val r = permThen; permThen = null; r?.run()   // r yeni bir izin isteyebilir (ön plan → arka plan konumu)
     }
     private var docThen: com.eon.asil.telefon.TelefonKoprusu.SonucDinleyici? = null
     private val docLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->

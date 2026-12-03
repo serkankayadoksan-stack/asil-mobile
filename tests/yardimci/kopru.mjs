@@ -13,8 +13,9 @@ const GECMIS = [
   { name: 'Zeynep', number: '05301234567', time: SIMDI - 26 * 3600e3, type: 'cevapsiz', duration: 0 },
 ];
 const norm = (s) => s.toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[c]);
-export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null, okunmamis = null, sms = null, smsIzin = true, cevapOk = true, cevaplanabilir = [], konum = { lat: 39.7767, lon: 30.5206, acc: 12 }, etkinlikler = null, takvimIzin = true, hatirlatmalar = null, cihaz = {}, parlaklikIzin = true, dndIzin = true, erisilebilirlik = true, calan = null } = {}) {
+export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null, okunmamis = null, sms = null, smsIzin = true, cevapOk = true, cevaplanabilir = [], konum = { lat: 39.7767, lon: 30.5206, acc: 12 }, etkinlikler = null, takvimIzin = true, hatirlatmalar = null, cihaz = {}, parlaklikIzin = true, dndIzin = true, erisilebilirlik = true, calan = null, kayitliYerler = [] } = {}) {
   const yapilan = [];
+  const yerler = new Set(kayitliYerler);
   const N = {
     isNative: () => true, listen() {}, stopListening() {}, speak() {}, pauseWake() {},
     findContacts(q) {
@@ -78,6 +79,9 @@ export function kur({ izin = true, kilit = false, erisim = true, mesajlar = null
     call: (n) => { yapilan.push(['call', n]); return '{"ok":true}'; },
     whatsapp: (n, t) => { yapilan.push(['whatsapp', n, t]); return '{"ok":true}'; },
     addContact: (a, n) => { yapilan.push(['addContact', a, n]); return '{"ok":true}'; },
+    savePlace: (ad, lat, lon, acc) => { yapilan.push(['savePlace', ad, lat, lon, acc]); yerler.add(ad); return JSON.stringify({ ok: true, ad }); },
+    deletePlace: (ad) => yerler.delete(ad),
+    places: () => JSON.stringify([...yerler]),
     openFile: (u) => { yapilan.push(['openFile', u]); return '{"ok":true}'; },
     shareFile: (u, n) => { yapilan.push(['shareFile', u, n]); return '{"ok":true}'; },
     share: (t) => yapilan.push(['share', t]), openUrl: (u) => yapilan.push(['openUrl', u]),

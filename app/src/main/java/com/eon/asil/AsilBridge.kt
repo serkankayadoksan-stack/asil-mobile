@@ -19,6 +19,8 @@ class AsilBridge(private val act: AsilWebActivity) {
     private val phone = PhoneActions(act)
     private val files = FileSaver(act)
 
+    init { try { Konumlar.yenidenKur(act) } catch (_: Exception) { } }   // Aşama 9.2: konum bölgeleri her açılışta tazelenir
+
     @JavascriptInterface fun isNative() = true
     @JavascriptInterface fun version(): String = BuildConfig.VERSION_NAME
 
@@ -202,6 +204,26 @@ class AsilBridge(private val act: AsilWebActivity) {
     // ---- hatırlatma ve alarm (telefonda saklanır)
     @JavascriptInterface fun addReminder(at: Double, text: String?): String = Reminders.add(act, at.toLong(), text ?: "")
     @JavascriptInterface fun listReminders(): String = Reminders.list(act)
+    // Aşama 9.2: konuma göre hatırlatma. Koordinatlar JS'e ve sunucuya verilmez; yalnız yer adları.
+    @JavascriptInterface fun savePlace(ad: String?, lat: Double, lon: Double, acc: Double): String = Konumlar.yerKaydet(act, ad ?: "", lat, lon, acc)
+    @JavascriptInterface fun deletePlace(ad: String?): Boolean = Konumlar.yerSil(act, ad ?: "")
+    @JavascriptInterface fun places(): String = Konumlar.yerler(act)
+    @JavascriptInterface fun addPlaceReminder(j: String?): String = Konumlar.ekle(act, j ?: "{}")
+    @JavascriptInterface fun listPlaceReminders(): String = Konumlar.hatirlatmalar(act)
+    @JavascriptInterface fun cancelPlaceReminder(id: String?): Boolean = Konumlar.sil(act, id ?: "")
+    @JavascriptInterface fun requestBackgroundLocation() {
+        val f = android.Manifest.permission.ACCESS_FINE_LOCATION
+        val sonra = Runnable {
+            Konumlar.yenidenKur(act)
+            act.emit("asil:perm", JSONObject().put("izin", "arkaKonum").put("ok", Konumlar.konumIzni(act) && Konumlar.arkaPlanIzni(act)).toString())
+        }
+        val arka = Runnable {
+            if (android.os.Build.VERSION.SDK_INT >= 29 && act.hasPerm(f) && !Konumlar.arkaPlanIzni(act))
+                act.izinIste(arrayOf(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION), sonra)
+            else sonra.run()
+        }
+        if (!act.hasPerm(f)) act.izinIste(arrayOf(f, android.Manifest.permission.ACCESS_COARSE_LOCATION), arka) else arka.run()
+    }
     // Aşama 9: tekrarlayan hatırlatma ve rutinler (tekrar: gunluk | haftaici | haftasonu | haftalik | aylik:G)
     @JavascriptInterface fun addRepeating(at: Double, text: String?, tekrar: String?): String = Reminders.add(act, at.toLong(), text ?: "", tekrar ?: "")
     @JavascriptInterface fun cancelReminder(id: String?): Boolean = Reminders.cancel(act, id ?: "")

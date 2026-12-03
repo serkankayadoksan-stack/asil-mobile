@@ -78,5 +78,7 @@ Object.assign(SINAV2, {
   foto_yazi: [['satılık tabelasının fotoğrafını bul', 'derin_arama'], ['ekran görüntülerinde randevu ara', 'derin_arama'], ['plaka yazan fotoğraf', 'derin_arama']],
   rutin: [['her sabah günümü özetle', 'rutin'], ['akşam özetini kapat', 'rutin']],
   hatirlatma_tekrar: [["her gün 8'de vitaminimi hatırlat", 'hatirlatma_tekrar'], ["her perşembe akşam 7'de halı sahayı hatırlat", 'hatirlatma_tekrar']],
+  konum_hatirlat: [['eve dönünce çamaşırları asmayı hatırlat', 'konum_hatirlat'], ['ofisten çıktığımda Gökmen\'i aramamı hatırlat', 'konum_hatirlat']],
+  yerler: [['burası iş yerim', 'yer_kaydet'], ['ofis konumunu sil', 'yer_sil']],
   dosya_eylem: [['ilkini aç', 'dosya_eylem'], ["ikinciyi Tolga'ya gönder", 'dosya_eylem']],
 });

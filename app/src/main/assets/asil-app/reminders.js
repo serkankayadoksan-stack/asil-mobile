@@ -56,7 +56,7 @@
       .replace(/(?:hatırlatır\s+mısın|hatırlatabilir\s+misin|hatırlatma\s+kur|hatırlat(?:ır mısın)?|alarm\s+(?:kur|ayarla)|uyandır(?:ır mısın)?|uyar(?:ır mısın)?|alarmı?|kaldır$|erkenden)/g, ' ')
       .replace(/(?:^|\s)(?:saat|bugün|yarın|öbür gün|haftaya|gelecek hafta|önümüzdeki hafta|sonra|günü|akşam|sabah|öğlen|öğleden|gece)(?=$|\s)/g, ' ')
       .replace(/[,.!?]+/g, ' ').replace(/\s+/g, ' ').trim();
-    s = s.replace(/(\S+?)(m[ae])(y[ıi])$/, function (_, stem, ma) { return stem + (ma === 'ma' ? 'mak' : 'mek'); });   // aramayı → aramak
+    if (!/(?:sözleşme|ödeme|görüşme|anlaşma|başvuru|dilekçe|fatura|kira)\S*$/.test(s)) s = s.replace(/(\S+?)(m[ae])(y[ıi])$/, function (_, stem, ma) { return stem + (ma === 'ma' ? 'mak' : 'mek'); });   // aramayı → aramak (isim olan -me sözcükleri hariç)
     s = s.replace(/(\S+?)(m[ae])(m)$/, function (_, stem, ma) { return stem + (ma === 'ma' ? 'mak' : 'mek'); });       // ilacımı içmem → içmek (kaba)
     if (!s) return '';
     return s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1);
@@ -129,6 +129,34 @@
     return { kind: 'routine', tur: aksam ? 'aksam' : 'sabah', at: at, tekrar: kural, h: h, m: mi, when: tekrarYaz(kural, h, mi) };
   }
 
+  // ---- Aşama 9.2: konuma göre hatırlatma ("eve gelince", "ofisten çıkınca")
+  var KONUM_FIIL = /(?:^|\s)(gelince|geldiğimde|geldiğim\s+zaman|varınca|vardığımda|gidince|gittiğimde|uğrayınca|uğradığımda|girince|girdiğimde|dönünce|döndüğümde|çıkınca|çıktığımda|ayrılınca|ayrıldığımda)(?=$|\s)/;
+  var YER_ES = { ev: 'ev', evim: 'ev', 'eve': 'ev', ofis: 'ofis', 'ofisim': 'ofis', iş: 'ofis', işyeri: 'ofis', 'iş yeri': 'ofis', büro: 'ofis', şirket: 'ofis', dükkan: 'ofis' };
+  /** "eve" → "ev", "ofisten" → "ofis", "spor salonuna" → "spor salonu", "annemlere" → "annemler" */
+  function yerAdi(s) {
+    var x = String(s || '').replace(/['’]/g, '').trim();
+    x = x.replace(/(?:nd[ae]n|d[ae]n|t[ae]n)$/, '').replace(/(?:n[ae]|y[ae])$/, '').replace(/([^aeıioöuü\s])[ae]$/, '$1');
+    x = x.replace(/(?:ım|im|um|üm|m)$/, function (m0) { return YER_ES[x] ? m0 : x.length > 4 && YER_ES[x.slice(0, -m0.length)] ? '' : m0; });
+    return YER_ES[x] || x;
+  }
+  function konumHatirlat(t) {
+    var m = t.match(KONUM_FIIL); if (!m) return null;
+    var once = t.slice(0, m.index).trim().split(/\s+/), fiil = m[1];
+    var tekrar = false;
+    if (once[once.length - 1] === 'her') return null;
+    var son = once.pop(); if (!son) return null;
+    var yer = son;
+    // "spor salonuna", "annemin evine": iki kelimelik yer
+    if (/[ıiuü](?:n[ae]|nd[ae]n)$/.test(son) && son.length > 4 && once.length && !/^(?:her|bana|beni|lütfen|aşil|ben)$/.test(once[once.length - 1])) yer = once.pop() + ' ' + son;
+    if (once[once.length - 1] === 'her') { tekrar = true; once.pop(); }
+    if (/(?:^|\s)her\s+(?:sefer(?:inde)?|zaman|defa(?:sında)?)(?=$|\s)/.test(t)) tekrar = true;
+    var cikis = /çık|ayrıl/.test(fiil);
+    var ad = yerAdi(yer);
+    if (!ad || ad.length < 2 || /^(?:buraya|oraya|şuraya|bura|ora)$/.test(ad)) return null;
+    var govde = (once.join(' ') + ' ' + t.slice(m.index + m[0].length)).replace(/(?:^|\s)her\s+(?:sefer(?:inde)?|zaman|defa(?:sında)?)(?=$|\s)/, ' ');
+    return { kind: 'place', yer: ad, yerSoz: yer, yon: cikis ? 'cikis' : 'giris', tekrar: tekrar, text: content(govde, govde, []) };
+  }
+
   function temizle(s) { return s ? String(s).replace(/\b(?:yarınki|bugünkü|akşamki|sabahki|son|benim|olan)\b/g, ' ').replace(/['’]\S*/g, '').replace(/\s+/g, ' ').trim() || null : null; }
 
   function parse(text, now) {
@@ -143,6 +171,8 @@
     if (CANCEL.test(t)) return { kind: 'cancel', all: /bütün|tüm|hepsi|larımı|ları/.test(t) };
     if (!TRIGGER.test(t)) return null;
     if (/\?\s*$/.test(t) && !/hatırlatır\s+mısın|hatırlatabilir\s+misin|uyandırır\s+mısın/.test(t) && /(?:mi|mı|mu|mü)(?:sin|sın|sun|sün)?\s*\?$/.test(t)) return null;   // "hatırlatma kurabiliyor musun?" → bilgi sorusu
+    var kh = /uyandır|alarm/.test(t) ? null : konumHatirlat(t);
+    if (kh) return kh.text ? kh : { kind: 'ask', missing: 'text', yer: kh.yer, place: kh };
     var alarm = /uyandır|alarm|^beni .*kaldır$/.test(t);
     var T = TR(), nowMs = now ? +new Date(now) : Date.now();
     var n = T && T.numbers ? T.numbers(t.replace(/(^|\s)bir\s+(saat|dakika|dk)(?=\s)/g, '$11 $2')) : t;
@@ -201,5 +231,5 @@
     return { kind: 'remind', at: at, text: body, when: when, guessed: guessed };
   }
 
-  root.AsilReminder = { parse: parse, clock: clock, tekrarYaz: tekrarYaz };
+  root.AsilReminder = { parse: parse, clock: clock, tekrarYaz: tekrarYaz, yerAdi: yerAdi };
 })(typeof window !== 'undefined' ? window : globalThis);
