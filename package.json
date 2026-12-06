@@ -1,0 +1,15 @@
+{
+  "name": "eon-finans-local-tests",
+  "version": "23.10.4",
+  "private": true,
+  "scripts": {
+    "test": "node --test subscriptions.test.cjs",
+    "test:browser": "node verify.mjs && node verify-subscriptions.mjs && node verify-no-demo.mjs && node verify-voice-asr.mjs",
+    "test:e2e": "sh tests/run-browser.sh"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "133.0.0",
+    "puppeteer-core": "24.2.1",
+    "sharp": "0.34.5"
+  }
+}

@@ -1,0 +1,75 @@
+name: Eon Finans derleme (gecici)
+on:
+  push:
+    branches: [eon-finans-build]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-34" "build-tools;34.0.0" > /dev/null
+      - name: Test ve derleme
+        run: |
+          mkdir -p out
+          node --test subscriptions.test.cjs 2>&1 | tail -5 | tee out/test.log
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew --no-daemon :app:assembleRelease 2>&1 | tee out/build.log | tail -40
+          cp app/build/outputs/apk/release/app-release-unsigned.apk out/
+      - name: Herkese acik model dosyalari
+        run: |
+          set -e
+          curl -fsSL -o vosk.zip https://alphacephei.com/vosk/models/vosk-model-small-tr-0.3.zip
+          unzip -q vosk.zip -d vosk
+          python3 - <<'PY'
+          import hashlib,os,shutil,urllib.request,gzip
+          sums={}
+          for line in open('app/src/main/assets/asr-vosk-tr-03/SHA256SUMS'):
+              h,n=line.split('  ',1); sums[h]=n.strip()[2:]
+          got=set()
+          for root,_,fs in os.walk('vosk'):
+              for f in fs:
+                  p=os.path.join(root,f); h=hashlib.sha256(open(p,'rb').read()).hexdigest()
+                  if h in sums:
+                      d=os.path.join('out/vosk',sums[h]); os.makedirs(os.path.dirname(d),exist_ok=True); shutil.copy(p,d); got.add(sums[h])
+          miss=sorted(set(sums.values())-got)
+          open('out/vosk.log','w').write('eksik: '+' '.join(miss)+'\n')
+          print('vosk eksik:',miss)
+          want={'eng':'5dc5d8d640a212c9d6184921ba103b186f50e0fed9ee716c53e6b312b400d747','tur':'f0127d0f3745f9c65e2ae7ec6b23198fbe5aa186a61b35661426f5e1ef9dedd7'}
+          os.makedirs('out/ocr',exist_ok=True); log=[]
+          for l,w in want.items():
+              srcs=[f'https://cdn.jsdelivr.net/npm/@tesseract.js-data/{l}/4.0.0_best_int/{l}.traineddata.gz',f'https://cdn.jsdelivr.net/npm/@tesseract.js-data/{l}/4.0.0/{l}.traineddata.gz',f'https://tessdata.projectnaptha.com/4.0.0_best/{l}.traineddata.gz',f'https://tessdata.projectnaptha.com/4.0.0_fast/{l}.traineddata.gz',f'https://github.com/tesseract-ocr/tessdata_fast/raw/main/{l}.traineddata',f'https://github.com/tesseract-ocr/tessdata_best/raw/main/{l}.traineddata']
+              first=None;chosen=None
+              for u in srcs:
+                  try: b=urllib.request.urlopen(u,timeout=60).read()
+                  except Exception as e: log.append(f'{l} hata {u} {e}'); continue
+                  if u.endswith('.gz'):
+                      try: b=gzip.decompress(b)
+                      except Exception: pass
+                  h=hashlib.sha256(b).hexdigest(); log.append(f'{l} {u} {h} {len(b)}')
+                  if first is None: first=(u,b)
+                  if h==w: chosen=(u,b); break
+              chosen=chosen or first
+              open(f'out/ocr/{l}.traineddata','wb').write(chosen[1]); log.append(f'{l} SECILEN {chosen[0]} birebir={hashlib.sha256(chosen[1]).hexdigest()==w}')
+          open('out/ocr.log','w').write('\n'.join(log)+'\n'); print('\n'.join(log))
+          PY
+      - name: Imza araclari
+        run: |
+          BT=$ANDROID_HOME/build-tools/34.0.0
+          cp $BT/lib/apksigner.jar out/
+          cp $BT/zipalign out/
+          mkdir -p out/lib64 && cp $BT/lib64/libc++.so out/lib64/ 2>/dev/null || true
+          ls -laR out | head -60
+      - name: Ciktilari dala yaz
+        if: always()
+        run: |
+          git config user.name eon-ci
+          git config user.email eon-ci@users.noreply.github.com
+          git add -f out
+          git commit -q -m "derleme ciktisi [skip ci]" || true
+          git push origin HEAD:eon-finans-build

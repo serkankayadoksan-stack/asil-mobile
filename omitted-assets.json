@@ -1,0 +1,171 @@
+{
+  "apk": "Eon_Finans_23.10.3_Turkce_Dinleme_TEST.apk",
+  "apk_sha256": "7e782d2db27175f6458801bb47bfa84cced9fb48c8789584d93707620fddf080",
+  "assets": [
+    {
+      "path": "assets/asr-vosk-tr-03/Gr.fst",
+      "sha256": "b0611e9818dcdaea7e51f13ed6ee0abf0a7865ea65e0a4a54b8286e200c759f0",
+      "size": 22638543
+    },
+    {
+      "path": "assets/asr-vosk-tr-03/HCLr.fst",
+      "sha256": "5191cc99a52b8f79a783a612ffbcbcae6e640ee171c1c500fccdd98f03cb17c8",
+      "size": 14343546
+    },
+    {
+      "path": "assets/asr-vosk-tr-03/final.mdl",
+      "sha256": "229b73463581b05a60609e5e54d3c6bb84973a37c5055218d2c587e85b2dbfd8",
+      "size": 13304273
+    },
+    {
+      "path": "assets/asr-vosk-tr-03/ivector/final.dubm",
+      "sha256": "9e86190477f50741674b4c57269fcafc3f6b26b7f3cc7dc1c6c172ef1297ba04",
+      "size": 168048
+    },
+    {
+      "path": "assets/asr-vosk-tr-03/ivector/final.ie",
+      "sha256": "952cabf753b82d2d2686f473ac4f60776d65120f198a90cbbd469a39f9d0b9d5",
+      "size": 8288887
+    },
+    {
+      "path": "assets/asr-vosk-tr-03/ivector/final.mat",
+      "sha256": "f9527f42cfa22bacc8134177b8d77078d7c2b850c187809c5238d6bfd3665a2e",
+      "size": 22575
+    },
+    {
+      "path": "assets/asr-vosk-tr-03/ivector/global_cmvn.stats",
+      "sha256": "8ded5e19b6ca89744c8cc5002ea3de55910fca18b15bec0be4badbb4e973575f",
+      "size": 550
+    },
+    {
+      "path": "assets/finance/assets/asil/approve.webp",
+      "sha256": "82656a27709c5afb7070f4997ab6ba1d90eec3a980309a722239551456d38c58",
+      "size": 209882
+    },
+    {
+      "path": "assets/finance/assets/asil/approveMotion.webp",
+      "sha256": "85d536ec8a92a7a66b9bae162efc1e7f4c3a00168edc3beca7e03c8405f2f945",
+      "size": 960900
+    },
+    {
+      "path": "assets/finance/assets/asil/bye.webp",
+      "sha256": "f603e4e174f3d8eaf735158fb8ab1bc2f5fb3db7516ad8d563ffaf6b8ef121de",
+      "size": 209882
+    },
+    {
+      "path": "assets/finance/assets/asil/byeMotion.webp",
+      "sha256": "730d9fda246c9ee58db99f22ef87c928c2598253bf21d0eba6ad0c323488c193",
+      "size": 956152
+    },
+    {
+      "path": "assets/finance/assets/asil/direct.webp",
+      "sha256": "24d2c5c30a55556b38ca55784e4403c3daa4e3ff74d44afb070b70c23702cd04",
+      "size": 214182
+    },
+    {
+      "path": "assets/finance/assets/asil/directMotion.webp",
+      "sha256": "e55dbf156c3cf2da28478e456e9a7cb6dfd0ac91ad8c587f038b4a55a7268aaa",
+      "size": 1009636
+    },
+    {
+      "path": "assets/finance/assets/asil/greet.webp",
+      "sha256": "5399ed952bd0a26adcd2d067889ef6a633c3ad0f18d3fd6760376d3b5cb31e84",
+      "size": 218642
+    },
+    {
+      "path": "assets/finance/assets/asil/greetMotion.webp",
+      "sha256": "d7560207720e952af27420199b16b31e9986013f9c749ae98df63d4e33a34ee0",
+      "size": 1014938
+    },
+    {
+      "path": "assets/finance/assets/asil/idle.webp",
+      "sha256": "f65eb671f69a0b44167504d4e687f36141387151e0650f3ee18e48e523be70d1",
+      "size": 250524
+    },
+    {
+      "path": "assets/finance/assets/asil/ort-1.23.0/ort-wasm-simd-threaded.wasm",
+      "sha256": "3260fcdb33b4fc4ec33e89caf392e13625823e01049d3bf32c38464f9dbfe14c",
+      "size": 11815498
+    },
+    {
+      "path": "assets/finance/assets/asil/present.webp",
+      "sha256": "1b3ce5f28418b57e212fcc7c436948907e3b26bc5c79b86ac3d34d7a6dc94257",
+      "size": 208114
+    },
+    {
+      "path": "assets/finance/assets/asil/sleep.webp",
+      "sha256": "fdefbe07a463b47e9f7de30c843d9e503abdb2059f59b42155ee476ebea84d95",
+      "size": 238644
+    },
+    {
+      "path": "assets/finance/assets/asil/speak.webp",
+      "sha256": "6cb7297c4781a1adfc880b939ec84156d8c300f300720dfd09344b4ec1b6d83c",
+      "size": 260426
+    },
+    {
+      "path": "assets/finance/assets/asil/speakClosed-v16.webp",
+      "sha256": "f65eb671f69a0b44167504d4e687f36141387151e0650f3ee18e48e523be70d1",
+      "size": 250524
+    },
+    {
+      "path": "assets/finance/assets/asil/speakClosed.webp",
+      "sha256": "f65eb671f69a0b44167504d4e687f36141387151e0650f3ee18e48e523be70d1",
+      "size": 250524
+    },
+    {
+      "path": "assets/finance/assets/asil/stand.webp",
+      "sha256": "f65eb671f69a0b44167504d4e687f36141387151e0650f3ee18e48e523be70d1",
+      "size": 250524
+    },
+    {
+      "path": "assets/finance/assets/asil/think.webp",
+      "sha256": "ab92f858a081969686dd7bafa0ba78a1d1ecc30f88729ec715e14d878db28637",
+      "size": 200994
+    },
+    {
+      "path": "assets/finance/assets/asil/turn.webp",
+      "sha256": "7e0319c8f7e2e58f9fa0d8f53c2f1760ac952fe984c900579082dc8b593076b9",
+      "size": 195780
+    },
+    {
+      "path": "assets/finance/assets/asil/walk.webp",
+      "sha256": "658f97a7db834b1293fb77d465f0bc660978e89edc34edffc760e9748f0e9c2c",
+      "size": 202970
+    },
+    {
+      "path": "assets/finance/assets/asil/walkMotion.webp",
+      "sha256": "7c01a8231e509ffdaadd7be1730e66fab6c4940ee8e7c5196a64a067d072e430",
+      "size": 958404
+    },
+    {
+      "path": "assets/finance/assets/asil/write.webp",
+      "sha256": "11fd920ceaa7cdf2d4f5246693c1504191cc7b472075f226815c3b5441b07d43",
+      "size": 185458
+    },
+    {
+      "path": "assets/finance/assets/asil/writeMotion.webp",
+      "sha256": "ab7a1aeb0a361ceeabf61731d49219093a6be91ce6969bd1fd0acf1f7b09f28d",
+      "size": 843830
+    },
+    {
+      "path": "assets/finance/assets/icon-192.png",
+      "sha256": "f581bdf8c6143b16d2d010f3c7cbf4cfcc1a677f67bbdf19c71cc31139f76a17",
+      "size": 27473
+    },
+    {
+      "path": "assets/finance/assets/icon-512.png",
+      "sha256": "d689d836e474e685c3322c0f0908e5555b88e6c6d4c9d0ea8260f58c91784c4b",
+      "size": 127866
+    },
+    {
+      "path": "assets/finance/assets/ocr/eng.traineddata",
+      "sha256": "5dc5d8d640a212c9d6184921ba103b186f50e0fed9ee716c53e6b312b400d747",
+      "size": 5199098
+    },
+    {
+      "path": "assets/finance/assets/ocr/tur.traineddata",
+      "sha256": "f0127d0f3745f9c65e2ae7ec6b23198fbe5aa186a61b35661426f5e1ef9dedd7",
+      "size": 4680866
+    }
+  ]
+}
