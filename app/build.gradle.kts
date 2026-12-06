@@ -1,11 +1,13 @@
+import java.util.Properties
+
 plugins { id("com.android.application") }
 
 // -PeonTest=true : telefondaki Eon Finans'a dokunmayan, yanına kurulan test uygulaması (com.eon.finans.test).
 val eonTest = (project.findProperty("eonTest") as String?) == "true"
 val releaseKeystore: String? = System.getenv("EON_KEYSTORE_FILE")
 // Eon Finans'ın kendi sabit imzası (23.10.4 ile başladı). Bu dosya ve şifresi kaybolursa güncellemeler üzerine kurulamaz; yedekle.
-val ownProps = java.util.Properties().apply {
-    val f = file("eon-finans-release.properties"); if (f.isFile) f.inputStream().use { load(it) }
+val ownProps = Properties().apply {
+    val f = file("eon-finans-release.properties"); if (f.isFile) f.inputStream().use { stream -> this.load(stream) }
 }
 
 android {
