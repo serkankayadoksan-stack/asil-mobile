@@ -17,8 +17,8 @@ android {
         applicationId = "com.eon.finans"
         minSdk = 26
         targetSdk = 34
-        versionCode = 231005
-        versionName = "23.10.4"
+        versionCode = 231006
+        versionName = "23.10.5"
         manifestPlaceholders["appLabel"] = "Eon Finans"
     }
     signingConfigs {

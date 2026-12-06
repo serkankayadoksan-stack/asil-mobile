@@ -1,3 +1,25 @@
+# Eon Finans 23.10.5 — ekranlar arası bağlantılar
+
+Bir yerde girilen kaydın her ekranda doğru görünmesi ve bağlı kayıtların birlikte güncellenmesi için:
+
+| Konu | Önce | Şimdi |
+|------|------|-------|
+| Takvimden ödenmiş bir hareketi Hareketler'den düzenlemek | "Kayıt kaydedilemedi" hatası | Hareket ve takvimdeki plan birlikte güncelleniyor |
+| Takvime bağlı hareketi silmek | Silinmiyordu, hata veriyordu | Hareket siliniyor, plan tekrar "ödenecek" oluyor; Geri al çalışıyor |
+| Ödenmiş planı Takvim'den düzenlemek | Hata | Bağlı ödeme hareketi de güncelleniyor |
+| Ödenmiş planı silmek | Hata | Plan siliniyor, yapılmış ödeme hareketlerde kalıyor |
+| Ödenmiş sabit giderin alanını (Ev/Ofis) değiştirmek | Hata | Geçmiş ödemeler de yeni alana taşınıyor |
+| Ödenmiş sabit gideri silmek | Hata | Geçmiş ödemeler hareket olarak kalıyor |
+| Sabit gider hareketinin tarihini başka aya almak | Bağlantı bozuluyordu | Ödeme o aya taşınıyor; o ay zaten ödendiyse uyarı |
+| Genel ekranda gelecek ödemeler | Sadece 7 günlük liste | "Bu ay kalan: ₺… ödeme · ₺… tahsilat" satırı (Takvim'e gider) |
+| Kasa akışı ay sonu tahmini | Bugün vadesi gelen / geciken ödenmemişler dahil değildi | Dahil |
+| Takvim başka aydayken vadeli gelir eklemek | Takvim eski ayda kalıyor, kayıt görünmüyordu | Kaydın ayına geçiyor (plan düzenlemede de) |
+| Takvim → Telefon bildirimi kartı | "Bu tarayıcı bildirim desteklemiyor" | 09:00 bildirim bilgisi ve izin yolu |
+
+Doğrulama: `tests/links_full.py` (43 kontrol) ve `tests/links_part2.py` (16 kontrol) — gider, gelir, vadeli gelir, tek/taksitli ödeme, sabit gider, öde/geri al, düzenle/sil, abonelik numarası, danışman komisyonu, limit, alan süzgeci, Aşil ve telefon hatırlatma özeti. Hepsi geçiyor.
+
+---
+
 # Eon Finans 23.10.4 — değişiklikler
 
 23.10.3 incelemesindeki 22 madde sırayla ele alındı. Kanıt türü: **[T]** otomatik test, **[S]** simülasyon, **[O]** okuma. Gerçek telefonda deneme yapılmadı; cihaz testi bekleyen maddeler ayrıca işaretli.

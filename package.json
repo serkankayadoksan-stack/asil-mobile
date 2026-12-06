@@ -1,6 +1,6 @@
 {
   "name": "eon-finans-local-tests",
-  "version": "23.10.4",
+  "version": "23.10.5",
   "private": true,
   "scripts": {
     "test": "node --test subscriptions.test.cjs",
