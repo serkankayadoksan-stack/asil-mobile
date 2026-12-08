@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=SRKN Automatic Beta, O=Personal, C=TR
+Signer #1 certificate SHA-256 digest: 9451ff852558e919eb59ac55924f903de4265fecd9465bf0aa336946da6cd93b
+Signer #1 certificate SHA-1 digest: 733af5c20e200fd993ebf04e53eb701b6e0764e0
+Signer #1 certificate MD5 digest: a4eb121e70bfdde717cdc9d84526eb44
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 951c4542fb725544dab80dff32027301bec1b8e1a8000a12da7f55ab24a2c1a4
+Signer #1 public key SHA-1 digest: f44f081cdba5db4d5b284db8354ffc53e6970608
+Signer #1 public key MD5 digest: a49dd86f1c05197bf303dee3c1a0dc80

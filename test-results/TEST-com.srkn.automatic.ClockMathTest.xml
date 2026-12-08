@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.srkn.automatic.ClockMathTest" tests="24" skipped="0" failures="0" errors="0" timestamp="2026-12-08T14:41:04" hostname="runnervm5g69j" time="0.017">
+  <properties/>
+  <testcase name="secondsStepEightTimesPerSecond" classname="com.srkn.automatic.ClockMathTest" time="0.006"/>
+  <testcase name="twelveAndTwentyFourHourGiveTheSameHands" classname="com.srkn.automatic.ClockMathTest" time="0.001"/>
+  <testcase name="midnight" classname="com.srkn.automatic.ClockMathTest" time="0.0"/>
+  <testcase name="halfHourZone" classname="com.srkn.automatic.ClockMathTest" time="0.0"/>
+  <testcase name="fineAdjustmentMovesExactly" classname="com.srkn.automatic.ClockMathTest" time="0.0"/>
+  <testcase name="quarterPastThree" classname="com.srkn.automatic.ClockMathTest" time="0.0"/>
+  <testcase name="tenPercentBiggerSignatureAndDialTogether" classname="com.srkn.automatic.ClockMathTest" time="0.0"/>
+  <testcase name="layoutNeverStretches" classname="com.srkn.automatic.ClockMathTest" time="0.0"/>
+  <testcase name="timeZoneChangeMovesHourAndDate" classname="com.srkn.automatic.ClockMathTest" time="0.001"/>
+  <testcase name="shiftIsAppliedInScreenPixels" classname="com.srkn.automatic.ClockMathTest" time="0.0"/>
+  <testcase name="contentBoundsMatchTheDialBitmap" classname="com.srkn.automatic.ClockMathTest" time="0.0"/>
+  <testcase name="aodAlwaysOnScreen" classname="com.srkn.automatic.ClockMathTest" time="0.001"/>
+  <testcase name="neverLeavesThePanelOrStretches" classname="com.srkn.automatic.ClockMathTest" time="0.001"/>
+  <testcase name="aodBurnInShiftIsSmall" classname="com.srkn.automatic.ClockMathTest" time="0.0"/>
+  <testcase name="previewScalesTheSamePlacement" classname="com.srkn.automatic.ClockMathTest" time="0.0"/>
+  <testcase name="usesTheReportedCutout" classname="com.srkn.automatic.ClockMathTest" time="0.001"/>
+  <testcase name="aodDialIsCentredAndSignatureBelow" classname="com.srkn.automatic.ClockMathTest" time="0.0"/>
+  <testcase name="ticksAlignToTheWallClock" classname="com.srkn.automatic.ClockMathTest" time="0.0"/>
+  <testcase name="dateChangesExactlyAtMidnight" classname="com.srkn.automatic.ClockMathTest" time="0.001"/>
+  <testcase name="handsSweepContinuously" classname="com.srkn.automatic.ClockMathTest" time="0.0"/>
+  <testcase name="rearPanelLayoutMatchesApprovedV2Screen" classname="com.srkn.automatic.ClockMathTest" time="0.0"/>
+  <testcase name="shiftStaysWithinThreePixels" classname="com.srkn.automatic.ClockMathTest" time="0.002"/>
+  <testcase name="aodDialLayoutMapsTheRoundDial" classname="com.srkn.automatic.ClockMathTest" time="0.0"/>
+  <testcase name="centredRightOfTheCameraAndVertically" classname="com.srkn.automatic.ClockMathTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

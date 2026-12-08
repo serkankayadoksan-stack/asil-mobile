@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.srkn.automatic.PolicyTest" tests="24" skipped="0" failures="0" errors="0" timestamp="2026-12-08T14:41:04" hostname="runnervm5g69j" time="0.008">
+  <properties/>
+  <testcase name="frozenDrawingIsRedrawnThenRecreated" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="healthyClockNeedsNothing" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="keepLitOnlyWhileInUse" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="aodBrightnessIsDim" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="systemDimStopsTickingAndPushesEachMinute" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="userDimTicksOnceASecondWithoutSeconds" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="dimmedOrOffPanelIsNotAFreeze" classname="com.srkn.automatic.PolicyTest" time="0.002"/>
+  <testcase name="powerButtonDuringAodKeepsItOff" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="autoDim" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="coveredClockIsChecked" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="neverRetriesFasterThanTwoSeconds" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="backoffGrowsAndIsCapped" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="userDimAllowsSlowerFrames" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="ourScreenOnIsTold" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="missingClockIsLaunchedOnlyWhenPossible" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="userStopWins" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="stateHelpers" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="aodShowsOnlyWhenAllowed" classname="com.srkn.automatic.PolicyTest" time="0.001"/>
+  <testcase name="coverRules" classname="com.srkn.automatic.PolicyTest" time="0.001"/>
+  <testcase name="successAndChangesResetTheBackoff" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="litPanelTicksEightTimesASecondWithSeconds" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="offOrHiddenDrawsNothing" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <testcase name="shizukuLossDoesNotStopARunningClock" classname="com.srkn.automatic.PolicyTest" time="0.001"/>
+  <testcase name="stateTransitionSequence" classname="com.srkn.automatic.PolicyTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

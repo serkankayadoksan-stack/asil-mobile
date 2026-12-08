@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.srkn.automatic.ShellAndTaskListTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-08T14:41:04" hostname="runnervm5g69j" time="0.007">
+  <properties/>
+  <testcase name="parsesTasksPerDisplay" classname="com.srkn.automatic.ShellAndTaskListTest" time="0.004"/>
+  <testcase name="settingsGetOutput" classname="com.srkn.automatic.ShellAndTaskListTest" time="0.001"/>
+  <testcase name="seesXiaomiLauncherUnderTheClock" classname="com.srkn.automatic.ShellAndTaskListTest" time="0.0"/>
+  <testcase name="timeoutAndNonZero" classname="com.srkn.automatic.ShellAndTaskListTest" time="0.0"/>
+  <testcase name="amStartSuccessAndBroughtToFrontAreOk" classname="com.srkn.automatic.ShellAndTaskListTest" time="0.0"/>
+  <testcase name="briefIsBounded" classname="com.srkn.automatic.ShellAndTaskListTest" time="0.001"/>
+  <testcase name="amStartErrorWithExitZeroIsAFailure" classname="com.srkn.automatic.ShellAndTaskListTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
