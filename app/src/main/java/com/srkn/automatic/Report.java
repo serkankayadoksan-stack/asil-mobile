@@ -43,7 +43,11 @@ final class Report {
                 .append(", loşta parlaklık: ").append(Prefs.dimBrightness(c))
                 .append(", açılışta başlat: ").append(Prefs.startOnBoot(c))
                 .append(", ekran seçimi: ").append(Prefs.displayOverride(c) < 0 ? "otomatik" : Prefs.displayOverride(c))
-                .append(", hatırlanan: ").append(Prefs.rememberedRear(c)).append('\n');
+                .append(", hatırlanan: ").append(Prefs.rememberedRear(c))
+                .append(", saat boyutu: %").append(Prefs.clockScalePct(c))
+                .append(", ince ayar: ").append(Prefs.clockDx(c)).append('/').append(Prefs.clockDy(c)).append(" px").append('\n');
+        android.view.Display rear = RearDisplays.find(c);
+        if (rear != null) sb.append("Arka ekran ").append(RearDisplays.describeCutout(rear)).append('\n');
         sb.append("\n== Ekranlar ==\n").append(RearDisplays.describeAll(c));
         if (dumpsysDisplay != null && !dumpsysDisplay.isEmpty()) {
             sb.append("\n== dumpsys display (özet) ==\n").append(dumpsysDisplay);

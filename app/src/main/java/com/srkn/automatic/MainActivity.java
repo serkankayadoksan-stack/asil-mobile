@@ -90,6 +90,9 @@ public class MainActivity extends Activity {
             }
         };
         preview = new ClockView(this, false);
+        preview.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, orr, ob) -> {
+            if (r - l != orr - ol) updatePreviewPlacement();
+        });
         frame.addView(preview, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-1, -2);
         flp.topMargin = dp(12);
@@ -137,6 +140,13 @@ public class MainActivity extends Activity {
         check(box, "Loş modda panel parlaklığını da düşürmeyi iste (deneysel, cihazda doğrulanmadı)",
                 Prefs.DIM_BRIGHTNESS, Prefs.dimBrightness(this));
         check(box, "Telefon yeniden başlayınca (Shizuku açılınca) devam et", Prefs.START_ON_BOOT, Prefs.startOnBoot(this));
+        spinner(box, "Saat boyutu (imza ile birlikte; %100 = V2)", new String[] {"%100", "%105", "%110 (önerilen)", "%115", "%120"},
+                new int[] {100, 105, 110, 115, 120}, Prefs.CLOCK_SCALE_PCT, Prefs.clockScalePct(this));
+        String[] offsets = {"40 px sola", "30 px sola", "20 px sola", "10 px sola", "Ortada", "10 px sağa", "20 px sağa", "30 px sağa", "40 px sağa"};
+        int[] offsetValues = {-40, -30, -20, -10, 0, 10, 20, 30, 40};
+        spinner(box, "Yatay ince ayar (kamera kesitinin sağındaki alanda ortalanır)", offsets, offsetValues, Prefs.CLOCK_DX, Prefs.clockDx(this));
+        String[] vOffsets = {"40 px yukarı", "30 px yukarı", "20 px yukarı", "10 px yukarı", "Ortada", "10 px aşağı", "20 px aşağı", "30 px aşağı", "40 px aşağı"};
+        spinner(box, "Dikey ince ayar", vOffsets, offsetValues, Prefs.CLOCK_DY, Prefs.clockDy(this));
         displaySpinner(box);
 
         TextView help = text("Saat üzerinde: çift dokunuş = loş/normal (saniye gizlenir). Durdurmak için iki kez uzun basın "
@@ -177,6 +187,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         preview.setPlan(ClockMath.TICK_MS, true, false);
+        preview.post(this::updatePreviewPlacement);
         main.post(refresher);
     }
 
@@ -299,6 +310,14 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** The preview shows the rear layout: rear placement scaled to the preview's width. */
+    private void updatePreviewPlacement() {
+        if (preview == null || preview.getWidth() == 0) return;
+        Display rear = RearDisplays.find(this);
+        int rearW = rear == null ? 976 : RearDisplays.size(rear)[0];
+        preview.setPlacement(RearDisplays.placement(this, rear).scaled(preview.getWidth() / (float) rearW));
+    }
+
     private void settingsChanged() {
         if (Prefs.wanted(this) && KeeperService.instance != null) KeeperService.start(this, KeeperService.ACTION_SETTINGS);
     }
@@ -358,6 +377,7 @@ public class MainActivity extends Activity {
                 if (Prefs.sp(MainActivity.this).getInt(key, Integer.MIN_VALUE) == values[pos]) return;
                 Prefs.sp(MainActivity.this).edit().putInt(key, values[pos]).apply();
                 Diag.log("UI", "Ayar " + key + " = " + values[pos]);
+                updatePreviewPlacement();
                 settingsChanged();
             }
 

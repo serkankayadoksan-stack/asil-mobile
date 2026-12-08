@@ -1,4 +1,4 @@
-# SRKN Automatic V3.1 (beta) — Xiaomi 17 Pro Max arka ekran saati
+# SRKN Automatic V3.1.1 (beta) — Xiaomi 17 Pro Max arka ekran saati
 
 Yerel (native) Android uygulaması. **Chrome, WebView veya internet gerekmez** (internet izni yok).
 Tasarım V2'de onaylanan görünümle aynıdır: aynı kadran, rose gold ibreler, Serkan Kaya imzası, aynı boyut ve yerleşim
@@ -84,6 +84,8 @@ HyperOS 3'ün arka ekranı, Mi Back Screen projesinin aynı telefonda belgeledi�
   Cihazda doğrulanmadı; ön ekranı etkilerse kapatın.
 - **Telefon yeniden başlayınca devam et** (açık): açılışta servis başlar ve Shizuku'yu bekler.
 - **Arka ekran seçimi:** otomatik ya da elle.
+- **Saat boyutu** (varsayılan %110, imza ile birlikte) ve **yatay / dikey ince ayar** (±40 px): saat, kamera kesitinin
+  sağında kalan alanda ortalanır; ayar anında arka ekrana uygulanır.
 
 ## 6. Teşhis
 

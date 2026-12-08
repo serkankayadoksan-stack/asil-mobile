@@ -110,6 +110,15 @@ public class ClockActivity extends Activity {
         }
     };
 
+    // Size/position changed in the app: apply at once (and push it if the panel is dimmed).
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener prefsChanged = (sp, key) -> {
+        if (clock == null || key == null) return;
+        if (key.equals(Prefs.CLOCK_SCALE_PCT) || key.equals(Prefs.CLOCK_DX) || key.equals(Prefs.CLOCK_DY)) {
+            clock.setPlacement(RearDisplays.placement(this, getDisplay()));
+            if (Policy.isDimmed(rearState)) pushFrame("yerleşim değişti");
+        }
+    };
+
     private final BroadcastReceiver timeChanged = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             Diag.log("CLOCK", "Saat/saat dilimi değişti: " + intent.getAction());
@@ -164,6 +173,8 @@ public class ClockActivity extends Activity {
             lastFrameElapsed = SystemClock.elapsedRealtime();
             lastFrameDisplay = d == null ? -1 : d.getDisplayId();
         });
+        clock.setPlacement(RearDisplays.placement(this, display));
+        Prefs.sp(this).registerOnSharedPreferenceChangeListener(prefsChanged);
         setContentView(clock);
         hideBars();
         setupGestures();
@@ -185,6 +196,8 @@ public class ClockActivity extends Activity {
         int[] wh = RearDisplays.size(display);
         Diag.log("CLOCK", "Arka ekranda açıldı: ekran " + displayId + " (" + wh[0] + "x" + wh[1] + ", "
                 + Policy.stateName(rearState) + "), görev " + getTaskId());
+        Diag.log("CLOCK", "Yerleşim: boyut %" + Prefs.clockScalePct(this) + ", ince ayar " + Prefs.clockDx(this) + "/"
+                + Prefs.clockDy(this) + " px; " + RearDisplays.describeCutout(display));
         clock.post(() -> {
             if (clock.getWidth() != wh[0] || clock.getHeight() != wh[1]) {
                 Diag.log("CLOCK", "UYARI: pencere " + clock.getWidth() + "x" + clock.getHeight()
@@ -261,6 +274,7 @@ public class ClockActivity extends Activity {
             visibleOnRear = false;
         }
         if (onRear) {
+            Prefs.sp(this).unregisterOnSharedPreferenceChangeListener(prefsChanged);
             try {
                 getSystemService(DisplayManager.class).unregisterDisplayListener(displayListener);
                 unregisterReceiver(timeChanged);

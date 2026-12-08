@@ -21,6 +21,9 @@ final class Prefs {
     static final String START_ON_BOOT = "start_on_boot";
     static final String DISPLAY_OVERRIDE = "display_override";
     static final String REMEMBERED_REAR = "remembered_rear";
+    static final String CLOCK_SCALE_PCT = "clock_scale_pct";
+    static final String CLOCK_DX = "clock_dx";
+    static final String CLOCK_DY = "clock_dy";
 
     static SharedPreferences sp(Context c) {
         return c.getApplicationContext().getSharedPreferences(NAME, Context.MODE_PRIVATE);
@@ -55,6 +58,12 @@ final class Prefs {
 
     /** Manually chosen rear display id, or -1 for automatic. */
     static int displayOverride(Context c) { return sp(c).getInt(DISPLAY_OVERRIDE, -1); }
+
+    /** Clock size, percent of the V2 size (default 110). */
+    static int clockScalePct(Context c) { return sp(c).getInt(CLOCK_SCALE_PCT, ClockMath.DEFAULT_SCALE_PCT); }
+    /** Fine position in rear-panel px. */
+    static int clockDx(Context c) { return sp(c).getInt(CLOCK_DX, 0); }
+    static int clockDy(Context c) { return sp(c).getInt(CLOCK_DY, 0); }
 
     static int rememberedRear(Context c) { return sp(c).getInt(REMEMBERED_REAR, -1); }
     static void setRememberedRear(Context c, int id) { sp(c).edit().putInt(REMEMBERED_REAR, id).apply(); }

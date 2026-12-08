@@ -97,6 +97,72 @@ final class ClockMath {
         return new Layout(k, tx, ty);
     }
 
+    // What is actually drawn in the dial bitmap (signature + dial, everything not black), dial px.
+    static final float CONTENT_X0 = 410f;
+    static final float CONTENT_X1 = 1311f;
+    static final float CONTENT_Y0 = 135f;
+    static final float CONTENT_Y1 = 888f;
+    /**
+     * Left edge of the rear panel's free area when the display reports no camera cutout: where the
+     * approved V2 layout starts the signature (x 316 of 976). Xiaomi 17 Pro reports a 296 px left
+     * cutout on its 904 px rear panel; 296 x 976 / 904 = 320, so this matches the camera edge.
+     */
+    static final int DEFAULT_SAFE_LEFT = 316;
+    static final int DEFAULT_SCALE_PCT = 110;
+
+    /** How the user wants the picture placed (V3.1.1). */
+    static final class Placement {
+        /** Size relative to the V2 layout, percent (100 = V2). */
+        final int scalePct;
+        /** Free area: px from the left/right edge not covered by the camera cutout. */
+        final float safeLeft;
+        final float safeRight;
+        /** Fine adjustment in screen px. */
+        final float dx;
+        final float dy;
+
+        Placement(int scalePct, float safeLeft, float safeRight, float dx, float dy) {
+            this.scalePct = scalePct;
+            this.safeLeft = safeLeft;
+            this.safeRight = safeRight;
+            this.dx = dx;
+            this.dy = dy;
+        }
+
+        /** The same placement on a surface [factor] times the panel's size (the in-app preview). */
+        Placement scaled(float factor) {
+            return new Placement(scalePct, safeLeft * factor, safeRight * factor, dx * factor, dy * factor);
+        }
+    }
+
+    /**
+     * V3.1.1 placement: signature and dial together, [p.scalePct] percent of the V2 size, the
+     * drawn content centred in the area right of the camera cutout (and vertically on the panel),
+     * then the user's fine adjustment, kept on the panel, plus the burn-in shift.
+     */
+    static Layout layout(int w, int h, long epochMinute, boolean shift, Placement p) {
+        float k0 = Math.min(w / (float) DIAL_W, h / (float) DIAL_H);
+        float freeW = Math.max(1f, w - p.safeLeft - p.safeRight);
+        float kFit = Math.min(freeW / (CONTENT_X1 - CONTENT_X0), h / (CONTENT_Y1 - CONTENT_Y0));
+        float k = Math.min(k0 * p.scalePct / 100f, kFit);
+        float cx = (p.safeLeft + (w - p.safeRight)) / 2f + p.dx;
+        float cy = h / 2f + p.dy;
+        float tx = cx - k * (CONTENT_X0 + CONTENT_X1) / 2f;
+        float ty = cy - k * (CONTENT_Y0 + CONTENT_Y1) / 2f;
+        // Never push the content off the panel.
+        tx = clamp(tx, -k * CONTENT_X0, w - k * CONTENT_X1);
+        ty = clamp(ty, -k * CONTENT_Y0, h - k * CONTENT_Y1);
+        if (shift) {
+            tx += offset(epochMinute, 0);
+            ty += offset(epochMinute, 3);
+        }
+        return new Layout(k, tx, ty);
+    }
+
+    private static float clamp(float v, float lo, float hi) {
+        return lo > hi ? (lo + hi) / 2f : Math.max(lo, Math.min(hi, v));
+    }
+
     /** Milliseconds until the next multiple of [period] in wall-clock time (never 0). */
     static long delayToNextTick(long nowMs, long period) {
         long rem = Math.floorMod(nowMs, period);

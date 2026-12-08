@@ -25,6 +25,7 @@ final class ClockView extends View {
     private boolean showSeconds = true;
     private boolean userDim;
     private String note;
+    private ClockMath.Placement placement;
     private boolean ticking;
     private boolean commitPending;
     private FrameListener frameListener;
@@ -69,6 +70,11 @@ final class ClockView extends View {
         else if (changed) invalidate();
     }
 
+    void setPlacement(ClockMath.Placement p) {
+        placement = p;
+        invalidate();
+    }
+
     void setNote(String note) {
         this.note = note;
         invalidate();
@@ -101,7 +107,7 @@ final class ClockView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         renderer.draw(canvas, getWidth(), getHeight(), System.currentTimeMillis(), TimeZone.getDefault(),
-                showSeconds, shift, userDim, note);
+                showSeconds, shift, userDim, note, placement);
         framesDrawn++;
         if (frameListener != null && !commitPending) {
             commitPending = true;

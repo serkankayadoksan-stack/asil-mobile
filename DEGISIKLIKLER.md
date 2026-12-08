@@ -1,3 +1,14 @@
+# V3.1.1-beta (versionCode 32) — yerleşim
+
+- Saat imza ile birlikte **%10 büyütüldü** (V2 boyutuna göre %110) ve **kamera kesitinin sağındaki alanda yatay,
+  panelde dikey ortalandı**. Varsayılan kesit kenarıyla içerik x 374–918, y 71–525 aralığında (V3.1.0'da x 316–810,
+  y 74–487). Önce/sonra: `design/once_sonra_v311.png`.
+- Kamera kesiti telefonun ekran bilgisinden (`Display.getCutout()`) okunur; bildirilmezse 316 px kullanılır (onaylı V2'de
+  imzanın başladığı kenar; Xiaomi 17 Pro'nun bildirdiği 296/904 px oranıyla da uyumlu). Tanı kaydında ve raporda yazar.
+- Uygulamaya **Saat boyutu** (%100–%120), **Yatay** ve **Dikey ince ayar** (±40 px) eklendi; değişiklik arka ekrana
+  anında uygulanır, uygulamadaki önizleme aynı yerleşimi gösterir. İçerik hiçbir ayarda panelden taşmaz.
+- Tasarımın kendisi (kadran, renkler, ibreler, imza) değişmedi; yalnızca boyut ve konum.
+
 # Değişiklik listesi — V3 → V3.1.0-beta (versionCode 31)
 
 ## Kök neden düzeltmeleri

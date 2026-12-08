@@ -90,11 +90,13 @@ final class ClockRenderer {
     /**
      * One frame at [nowMs] in [zone] on a w x h canvas. [shift]: the 5-minute burn-in shift.
      * [userDim]: the double-tap dim layer. [note]: a short message drawn at the bottom, or null.
+     * [placement]: size and position (V3.1.1); null for the original V2 layout.
      */
     void draw(Canvas c, int w, int h, long nowMs, TimeZone zone, boolean showSeconds, boolean shift,
-              boolean userDim, String note) {
+              boolean userDim, String note, ClockMath.Placement placement) {
         c.drawColor(Color.BLACK);
-        ClockMath.Layout L = ClockMath.layout(w, h, nowMs / 60_000L, shift);
+        ClockMath.Layout L = placement == null ? ClockMath.layout(w, h, nowMs / 60_000L, shift)
+                : ClockMath.layout(w, h, nowMs / 60_000L, shift, placement);
         c.save();
         c.translate(L.tx, L.ty);
         c.scale(L.scale, L.scale);

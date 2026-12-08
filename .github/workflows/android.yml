@@ -51,12 +51,12 @@ jobs:
           cp build-log.txt out/ || true
           APK=app/build/outputs/apk/debug/app-debug.apk
           if [ -f "$APK" ]; then
-            cp "$APK" out/SRKN-Automatic-V3.1-beta.apk
-            (cd out && sha256sum SRKN-Automatic-V3.1-beta.apk > SRKN-Automatic-V3.1-beta.apk.sha256)
+            cp "$APK" out/SRKN-Automatic-V3.1.1-beta.apk
+            (cd out && sha256sum SRKN-Automatic-V3.1.1-beta.apk > SRKN-Automatic-V3.1.1-beta.apk.sha256)
             BT="$ANDROID_HOME/build-tools/35.0.0"
-            "$BT/apksigner" verify --verbose --print-certs out/SRKN-Automatic-V3.1-beta.apk > out/apksigner-verify.txt 2>&1 || true
-            "$BT/aapt2" dump badging out/SRKN-Automatic-V3.1-beta.apk > out/aapt2-badging.txt 2>&1 || true
-            "$BT/aapt2" dump xmltree --file AndroidManifest.xml out/SRKN-Automatic-V3.1-beta.apk > out/manifest-dump.txt 2>&1 || true
+            "$BT/apksigner" verify --verbose --print-certs out/SRKN-Automatic-V3.1.1-beta.apk > out/apksigner-verify.txt 2>&1 || true
+            "$BT/aapt2" dump badging out/SRKN-Automatic-V3.1.1-beta.apk > out/aapt2-badging.txt 2>&1 || true
+            "$BT/aapt2" dump xmltree --file AndroidManifest.xml out/SRKN-Automatic-V3.1.1-beta.apk > out/manifest-dump.txt 2>&1 || true
           fi
           mkdir -p out/test-results
           cp app/build/test-results/testDebugUnitTest/*.xml out/test-results/ 2>/dev/null || true
@@ -68,7 +68,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: SRKN-Automatic-V3.1-beta
+          name: SRKN-Automatic-V3.1.1-beta
           path: out/
 
       # The results also go to a branch of their own, so they can be fetched with plain git.

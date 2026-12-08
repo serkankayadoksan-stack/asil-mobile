@@ -136,4 +136,77 @@ public class ClockMathTest {
         assertEquals(60_000, ClockMath.nextMinute(59_999));
         assertEquals(120_000, ClockMath.nextMinute(60_000));
     }
+
+    // ------------------------------------------------------------------ V3.1.1 placement
+
+    private static float left(ClockMath.Layout L) { return L.x(ClockMath.CONTENT_X0); }
+    private static float right(ClockMath.Layout L) { return L.x(ClockMath.CONTENT_X1); }
+    private static float top(ClockMath.Layout L) { return L.y(ClockMath.CONTENT_Y0); }
+    private static float bottom(ClockMath.Layout L) { return L.y(ClockMath.CONTENT_Y1); }
+
+    @Test public void tenPercentBiggerSignatureAndDialTogether() {
+        ClockMath.Placement p = new ClockMath.Placement(110, 316, 0, 0, 0);
+        ClockMath.Layout L = ClockMath.layout(976, 596, 0, false, p);
+        assertEquals(1.10f * 596f / 1086f, L.scale, 1e-6);
+        // Content (signature + dial) width grows by 10 % as one piece.
+        float v2Width = 901f * 596f / 1086f;
+        assertEquals(v2Width * 1.10f, right(L) - left(L), 0.01f);
+    }
+
+    @Test public void centredRightOfTheCameraAndVertically() {
+        ClockMath.Placement p = new ClockMath.Placement(110, 316, 0, 0, 0);
+        ClockMath.Layout L = ClockMath.layout(976, 596, 0, false, p);
+        assertEquals((316f + 976f) / 2f, (left(L) + right(L)) / 2f, 0.01f);
+        assertEquals(298f, (top(L) + bottom(L)) / 2f, 0.01f);
+        assertEquals(right(L) - 976f, 316f - left(L), 0.01f); // equal margins either side
+        assertTrue("signature stays clear of the camera", left(L) > 316f);
+        assertTrue(top(L) > 0 && bottom(L) < 596);
+        // Compared with V2: moved right (V2 content spans 315.7 - 810.1).
+        assertTrue(left(L) > 315.7f + 40f);
+    }
+
+    @Test public void usesTheReportedCutout() {
+        ClockMath.Layout a = ClockMath.layout(976, 596, 0, false, new ClockMath.Placement(110, 296, 0, 0, 0));
+        ClockMath.Layout b = ClockMath.layout(976, 596, 0, false, new ClockMath.Placement(110, 340, 0, 0, 0));
+        assertEquals(22f, left(b) - left(a), 0.01f); // centre follows the free area: (340-296)/2
+    }
+
+    @Test public void fineAdjustmentMovesExactly() {
+        ClockMath.Layout a = ClockMath.layout(976, 596, 0, false, new ClockMath.Placement(110, 316, 0, 0, 0));
+        ClockMath.Layout b = ClockMath.layout(976, 596, 0, false, new ClockMath.Placement(110, 316, 0, -20, 10));
+        assertEquals(-20f, b.tx - a.tx, 1e-3);
+        assertEquals(10f, b.ty - a.ty, 1e-3);
+    }
+
+    @Test public void neverLeavesThePanelOrStretches() {
+        int[] scales = {100, 110, 120, 200};
+        float[] offsets = {-400, 0, 400};
+        for (int s : scales) for (float dx : offsets) for (float dy : offsets) {
+            ClockMath.Layout L = ClockMath.layout(976, 596, 0, false, new ClockMath.Placement(s, 316, 0, dx, dy));
+            assertTrue(left(L) >= -0.01f && right(L) <= 976.01f);
+            assertTrue(top(L) >= -0.01f && bottom(L) <= 596.01f);
+        }
+        // Too big for the free area: limited so it still fits right of the camera.
+        ClockMath.Layout big = ClockMath.layout(976, 596, 0, false, new ClockMath.Placement(200, 316, 0, 0, 0));
+        assertEquals(660f, right(big) - left(big), 0.01f);
+    }
+
+    @Test public void previewScalesTheSamePlacement() {
+        ClockMath.Placement p = new ClockMath.Placement(110, 316, 0, 20, -10);
+        ClockMath.Layout rear = ClockMath.layout(976, 596, 0, false, p);
+        ClockMath.Layout half = ClockMath.layout(488, 298, 0, false, p.scaled(0.5f));
+        assertEquals(rear.scale / 2f, half.scale, 1e-6);
+        assertEquals(rear.tx / 2f, half.tx, 1e-3);
+        assertEquals(rear.ty / 2f, half.ty, 1e-3);
+    }
+
+    @Test public void contentBoundsMatchTheDialBitmap() {
+        // Measured from dial.png: everything not black lies in x 410-1311, y 135-888.
+        assertEquals(410f, ClockMath.CONTENT_X0, 0f);
+        assertEquals(1311f, ClockMath.CONTENT_X1, 0f);
+        // The V2 placement puts the content where the approved photo shows it (x 316 - 810).
+        ClockMath.Layout v2 = ClockMath.layout(976, 596, 0, false);
+        assertEquals(315.7f, left(v2), 0.1f);
+        assertEquals(810.1f, right(v2), 0.1f);
+    }
 }
