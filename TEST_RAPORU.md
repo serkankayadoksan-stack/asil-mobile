@@ -12,16 +12,19 @@ Yalnızca gerçekten yapılan işlemler "yapıldı" olarak yazılmıştır.
 | Yerleşim doğrulaması | V3 yerleşim formülü onaylı gerçek arka ekran görüntüsüne karşı tarandı: en iyi eşleşme **0,0 px** kayma, ortalama fark 0,97/255 (imza ve çerçeve bölgeleri). |
 | Kadran temizliği | Chromium'da V2 sayfası 976×596'da orijinal ve temiz kadranla aynı saatte çizildi: fark yalnızca 4 temizlik bölgesinde (ekranın %0,20'si). İmza, çerçeve ve kamera alanı orijinalle **bit düzeyinde aynı**; gerçek fotoğrafla ortalama fark 0,25–0,30/255. |
 
-## B. Gerçek Android derlemesi (GitHub Actions)
+## B. Gerçek Android derlemesi (GitHub Actions) — yapıldı
 
-**Yapılmadı.** Bu ortamda Google Maven / Android SDK sunucuları erişime kapalı (HTTP 403), bu yüzden AGP ile gerçek
-`testDebugUnitTest assembleDebug` ve APK üretimi burada yapılamadı. Derleme GitHub Actions ile yapılacak:
-`.github/workflows/android.yml` hazır. Özel (private) depo bu oturumdan açılamadı (oturumdaki GitHub token'ı geçersiz,
-tarayıcı eklentisine ulaşılamadı). Depo açılıp Claude GitHub uygulamasına erişim verildiğinde derleme başlatılabilir.
-
-Elle derleme için: depoyu oluşturun → bu klasörün içeriğini kök dizine gönderin (`git push`) → Actions sekmesinde
-"SRKN Automatic V3 - APK" iş akışı çalışır → bitince *Artifacts* altındaki `SRKN-Automatic-V3.1-beta` paketini indirin
-(APK, SHA-256, apksigner doğrulaması, test sonuçları, lint raporu, build log). Yerelde: `./gradlew testDebugUnitTest assembleDebug`.
+- Ortam: ubuntu-latest, Temurin JDK 17, Android SDK platform 35 + build-tools 35.0.0, AGP 8.9.2, Gradle 8.11.1 (wrapper,
+  resmî wrapper doğrulaması geçti; dağıtım SHA-256'sı Gradle'ın yayımladığı değerle sabitlendi:
+  `f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6`).
+- Komut: `./gradlew testDebugUnitTest assembleDebug lintDebug` → **BUILD SUCCESSFUL**.
+- **JUnit 4.13.2: 48 test, 0 hata, 0 atlama** (ClockMathTest 13, PolicyTest 20, RearDisplayPickTest 8, ShellAndTaskListTest 7).
+- APK: `com.srkn.automatic`, versionCode 31, versionName 3.1.0-beta, minSdk 31, targetSdk 34, compileSdk 35.
+- İmza: `apksigner verify` → Verifies (APK Signature Scheme v2), sertifika `CN=SRKN Automatic Beta`,
+  SHA-256 `9451ff852558e919eb59ac55924f903de4265fecd9465bf0aa336946da6cd93b`.
+- Lint: 0 hata, 13 uyarı (hiçbiri işlevsel değil: API 33 sabitleri — cihaz API 36; Play politikası uyarısı pil muafiyeti
+  için — mağaza dışı kişisel uygulama; erişilebilirlik/çeviri önerileri).
+- APK'nın SHA-256 değeri teslim edilen `.sha256` dosyasındadır. Kaynak dalı: `asil-mobile` deposu, `srkn-automatic-v3`.
 
 ## C. Yapılmayanlar / doğrulanmayanlar
 
