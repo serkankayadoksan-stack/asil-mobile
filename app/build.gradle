@@ -1,0 +1,63 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.srkn.automatic'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.srkn.automatic'
+        minSdk 31
+        // 34: the level V3 was written for. The phone (Android 16) runs it with these rules.
+        targetSdk 34
+        versionCode 31
+        versionName '3.1.0-beta'
+    }
+
+    // One fixed key for every build (debug and release), so each new APK installs over the
+    // previous one. A personal beta key: see signing/README.md.
+    signingConfigs {
+        beta {
+            storeFile rootProject.file('signing/srkn-beta.jks')
+            storePassword 'srknbeta'
+            keyAlias 'srkn'
+            keyPassword 'srknbeta'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.beta
+        }
+        release {
+            signingConfig signingConfigs.beta
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+    }
+
+    testOptions {
+        unitTests.all {
+            testLogging {
+                events 'passed', 'failed', 'skipped'
+                exceptionFormat 'full'
+                showStandardStreams false
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+    testImplementation 'junit:junit:4.13.2'
+}

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- No INTERNET permission: the clock works offline, nothing leaves the phone. -->
+
+    <!-- The keeper service that watches the rear display (user-started, shown in a notification). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- A moment awake each minute to put the new time on a dimmed rear panel. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Exact minute alarms for the dimmed rear panel. This is a clock, so USE_EXACT_ALARM applies. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <!-- Carry on after a phone restart, if the user had it running (waits for Shizuku). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Lets the app open the system's own "allow unrestricted battery" dialog when the user taps it. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Shizuku (pre-v11 compatibility; v11+ uses the provider below). -->
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
+
+    <queries>
+        <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="com.tgwgroup.MiRearScreenSwitcher" />
+        <package android:name="com.xiaomi.subscreencenter" />
+    </queries>
+
+    <application
+        android:name=".App"
+        android:allowBackup="false"
+        android:icon="@android:drawable/ic_lock_idle_alarm"
+        android:label="SRKN Automatic V3"
+        android:theme="@style/AppTheme">
+
+        <!--
+            HyperOS opt-in for activities on the rear display (as used by MiRearScreenSwitcher and
+            Mi Back Screen). It lets ClockActivity be launched straight there while unlocked;
+            while locked HyperOS allows only its own apps, so the keeper launches on the main
+            display and moves the task.
+        -->
+        <meta-data
+            android:name="miui.rear.policy"
+            android:value="1" />
+
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            The clock on the rear display. Exported only because the Shizuku shell must be able to
+            start it; it closes itself unless the launch carries the token the keeper issued.
+            Translucent while it passes through the main display; opaque once on the rear.
+            No configChanges: moving its task to the rear recreates it there, cleanly.
+        -->
+        <activity
+            android:name=".ClockActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:noHistory="false"
+            android:resizeableActivity="true"
+            android:showWhenLocked="true"
+            android:taskAffinity="com.srkn.automatic.clock"
+            android:theme="@style/ClockTheme">
+            <meta-data
+                android:name="miui.rear.policy"
+                android:value="1" />
+        </activity>
+
+        <service
+            android:name=".KeeperService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started clock on the phone's rear display: keeps it placed there and recovers it after the system closes it" />
+        </service>
+
+        <receiver
+            android:name=".MinuteAlarm$Receiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
