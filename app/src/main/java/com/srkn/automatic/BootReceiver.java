@@ -15,7 +15,7 @@ public final class BootReceiver extends BroadcastReceiver {
         String a = intent.getAction();
         if (!Intent.ACTION_BOOT_COMPLETED.equals(a) && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) return;
         Diag.log("BOOT", a.endsWith("BOOT_COMPLETED") ? "Telefon açıldı" : "Uygulama güncellendi");
-        if (!Prefs.wanted(context) || !Prefs.startOnBoot(context)) return;
+        if ((!Prefs.wanted(context) && !Prefs.aodEnabled(context)) || !Prefs.startOnBoot(context)) return;
         try {
             KeeperService.start(context, KeeperService.ACTION_BOOT);
         } catch (RuntimeException e) {

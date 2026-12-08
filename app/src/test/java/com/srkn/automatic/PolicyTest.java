@@ -214,4 +214,34 @@ public class PolicyTest {
         assertFalse(Policy.isDimmed(Policy.STATE_OFF));
         assertEquals("DOZE_SUSPEND", Policy.stateName(4));
     }
+
+    // ------------------------------------------------------------------ lock-screen clock (V3.2)
+
+    @Test public void aodShowsOnlyWhenAllowed() {
+        assertEquals(null, Policy.aodBlocked(true, false, 80, false, 15, true));
+        assertTrue(Policy.aodBlocked(false, false, 80, false, 15, true).contains("kapalı"));
+        assertTrue(Policy.aodBlocked(true, true, 80, false, 15, true).contains("kullanıcı"));
+        assertTrue(Policy.aodBlocked(true, false, 14, false, 15, true).contains("pil"));
+        assertEquals("charging overrides the battery limit", null, Policy.aodBlocked(true, false, 5, true, 15, true));
+        assertTrue(Policy.aodBlocked(true, false, 80, false, 15, false).contains("Shizuku"));
+        assertEquals("unknown battery is not a block", null, Policy.aodBlocked(true, false, -1, false, 15, true));
+    }
+
+    @Test public void powerButtonDuringAodKeepsItOff() {
+        assertTrue(Policy.userTurnedOff(10_000, 9_000, 2_000));
+        assertFalse(Policy.userTurnedOff(10_000, 5_000, 2_000)); // lock screen timed out long after it closed
+        assertFalse(Policy.userTurnedOff(10_000, 0, 2_000));     // never shown
+    }
+
+    @Test public void ourScreenOnIsTold() {
+        assertTrue(Policy.screenOnIsOurs(10_000, 8_000, 4_000));
+        assertFalse(Policy.screenOnIsOurs(20_000, 8_000, 4_000));
+        assertFalse(Policy.screenOnIsOurs(20_000, 0, 4_000));
+    }
+
+    @Test public void aodBrightnessIsDim() {
+        assertEquals(0.275f, Policy.aodWindowBrightness(55), 1e-6);
+        assertEquals(0.5f, Policy.aodWindowBrightness(100), 1e-6);
+        assertEquals(0.02f, Policy.aodWindowBrightness(0), 1e-6);
+    }
 }

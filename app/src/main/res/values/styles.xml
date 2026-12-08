@@ -14,4 +14,11 @@
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>
         <item name="android:windowContentOverlay">@null</item>
     </style>
+
+    <!-- Lock-screen clock: black, full screen, no animation. -->
+    <style name="AodTheme" parent="android:style/Theme.Black.NoTitleBar.Fullscreen">
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
 </resources>

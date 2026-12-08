@@ -200,4 +200,35 @@ final class Policy {
     static boolean autoDimDue(int seconds, long lastTouchElapsed, long nowElapsed) {
         return seconds > 0 && nowElapsed - lastTouchElapsed >= seconds * 1000L;
     }
+
+    // ------------------------------------------------------------------ lock-screen clock (V3.2)
+
+    /** Why the lock-screen clock does not come up, or null when it should. */
+    static String aodBlocked(boolean enabled, boolean suppressed, int batteryPct, boolean charging, int minBattery,
+                             boolean shizukuReady) {
+        if (!enabled) return "kapalı";
+        if (suppressed) return "kullanıcı ekranı kapattı (kilit açılana / ekran elle açılana kadar)";
+        if (!charging && batteryPct >= 0 && batteryPct < minBattery) return "pil %" + batteryPct + " (sınır %" + minBattery + ")";
+        if (!shizukuReady) return "Shizuku hazır değil";
+        return null;
+    }
+
+    /**
+     * The screen went off while the lock-screen clock was on it (within [windowMs]): the user
+     * pressed power, or it went off on purpose (pocket). Don't bring it back until they unlock or
+     * wake the screen themselves, or the screen could never be turned off.
+     */
+    static boolean userTurnedOff(long nowElapsed, long aodLastVisibleElapsed, long windowMs) {
+        return aodLastVisibleElapsed > 0 && nowElapsed - aodLastVisibleElapsed <= windowMs;
+    }
+
+    /** A screen-on soon after we started the clock is ours; later ones are the user's. */
+    static boolean screenOnIsOurs(long nowElapsed, long aodLaunchElapsed, long windowMs) {
+        return aodLaunchElapsed > 0 && nowElapsed - aodLaunchElapsed <= windowMs;
+    }
+
+    /** Window brightness for the lock-screen clock: [pct] of a dim ceiling (0.5), never below 0.02. */
+    static float aodWindowBrightness(int pct) {
+        return Math.max(0.02f, Math.min(1f, pct / 100f) * 0.5f);
+    }
 }

@@ -149,6 +149,37 @@ public class MainActivity extends Activity {
         spinner(box, "Dikey ince ayar", vOffsets, offsetValues, Prefs.CLOCK_DY, Prefs.clockDy(this));
         displaySpinner(box);
 
+        section(box, "Kilit ekranı saati (ana ekran, sürekli açık)");
+        CheckBox aod = new CheckBox(this);
+        aod.setText("Telefon kilitliyken ana ekranda loş SRKN saati göster (ekran açık kalır, pil tüketir; Shizuku gerekir)");
+        aod.setTextColor(0xffeeeeee);
+        aod.setChecked(Prefs.aodEnabled(this));
+        aod.setOnCheckedChangeListener((v, on) -> {
+            Prefs.sp(this).edit().putBoolean(Prefs.AOD_ENABLED, on).apply();
+            Diag.log("UI", "Kilit ekranı saati " + (on ? "açıldı" : "kapatıldı"));
+            if (on && !Shell.ready()) toast("Kilit ekranı saati Shizuku ile açılır: önce Shizuku izni verin.");
+            if (on || KeeperService.instance != null) {
+                try {
+                    KeeperService.start(this, KeeperService.ACTION_SETTINGS);
+                } catch (RuntimeException e) {
+                    Diag.log("UI", "Servis başlatılamadı: " + e);
+                }
+            }
+        });
+        box.addView(aod);
+        spinner(box, "Kilit ekranı saati boyutu (ekran genişliğine göre)", new String[] {"%55", "%62 (önerilen)", "%70", "%78", "%85"},
+                new int[] {55, 62, 70, 78, 85}, Prefs.AOD_SIZE_PCT, Prefs.aodSizePct(this));
+        spinner(box, "Kilit ekranı saati parlaklığı", new String[] {"%20", "%35", "%55 (önerilen)", "%75", "%100"},
+                new int[] {20, 35, 55, 75, 100}, Prefs.AOD_BRIGHTNESS_PCT, Prefs.aodBrightnessPct(this));
+        spinner(box, "Pil bu seviyenin altındayken gösterme (şarjdayken gösterir)", new String[] {"%10", "%15", "%20", "%30"},
+                new int[] {10, 15, 20, 30}, Prefs.AOD_MIN_BATTERY, Prefs.aodMinBattery(this));
+        check(box, "Kilit ekranı saatinde saniye ibresi (daha fazla pil)", Prefs.AOD_SECONDS, Prefs.aodSeconds(this));
+        button(box, "Kilit ekranı saatini önizle", () -> AodActivity.preview(this));
+        TextView aodHelp = text("Ekranı kapatınca saat loş olarak açılır. Çift dokunuş: kilit ekranı. Saat açıkken güç tuşu: "
+                + "ekran kapanır ve kilidi açana kadar saat gelmez. Cepte / yüzüstü (yakınlık sensörü): ekran kapanır. "
+                + "HyperOS'un kendi 'Sürekli açık ekran' özelliğini kapatın.", 12, 0xffbbbbbb);
+        box.addView(aodHelp);
+
         TextView help = text("Saat üzerinde: çift dokunuş = loş/normal (saniye gizlenir). Durdurmak için iki kez uzun basın "
                 + "(ilk basışta uyarı çıkar). Xiaomi arka ekranı kararttığında saniye ibresi gizlenir, akrep ve yelkovan her dakika "
                 + "güncellenir. MRSS'nin otomatik aktarım / 'açık tut' özelliklerini aynı anda kullanmayın; MRSS ile arka ekrana "

@@ -209,4 +209,48 @@ public class ClockMathTest {
         assertEquals(315.7f, left(v2), 0.1f);
         assertEquals(810.1f, right(v2), 0.1f);
     }
+
+    // ------------------------------------------------------------------ lock-screen clock (V3.2)
+
+    @Test public void aodDialIsCentredAndSignatureBelow() {
+        ClockMath.AodLayout A = ClockMath.aodLayout(1200, 2608, 62, -1);
+        assertEquals(744f, A.dialSize, 0.01f);
+        assertEquals(600f, A.dialLeft + A.dialSize / 2f, 0.01f);       // horizontally centred
+        assertEquals(1304f, A.dialTop + A.dialSize / 2f, 0.01f);       // dial centre = screen centre
+        assertEquals(744f * 0.72f, A.sigW, 0.01f);
+        assertEquals(A.sigW * 142f / 764f, A.sigH, 0.01f);
+        assertEquals(600f, A.sigLeft + A.sigW / 2f, 0.01f);
+        assertEquals(A.dialTop + A.dialSize + 744f * 0.18f, A.sigTop, 0.01f); // signature lower, 18 % gap
+        assertTrue(A.bottom() < 2608f);
+    }
+
+    @Test public void aodDialLayoutMapsTheRoundDial() {
+        ClockMath.AodLayout A = ClockMath.aodLayout(1200, 2608, 62, -1);
+        ClockMath.Layout L = A.dialLayout();
+        assertEquals(A.dialLeft, L.x(ClockMath.DIAL_ONLY_X0), 0.01f);
+        assertEquals(A.dialTop, L.y(ClockMath.DIAL_ONLY_Y0), 0.01f);
+        assertEquals(A.dialLeft + A.dialSize, L.x(ClockMath.DIAL_ONLY_X0 + ClockMath.DIAL_ONLY_SIZE), 0.01f);
+        // The pin (hands' centre) lands at the centre of the screen, within half a pixel.
+        assertEquals(600f, L.x(ClockMath.CENTER_X), 0.6f);
+        assertEquals(1304f, L.y(ClockMath.CENTER_Y), 0.6f);
+    }
+
+    @Test public void aodAlwaysOnScreen() {
+        int[][] sizes = {{1200, 2608}, {400, 869}, {2608, 1200}, {500, 500}};
+        for (int[] s : sizes) for (int pct = 30; pct <= 95; pct += 5) for (long m = 0; m < 40; m += 5) {
+            ClockMath.AodLayout A = ClockMath.aodLayout(s[0], s[1], pct, m);
+            assertTrue(A.dialLeft >= -9.01f && A.dialLeft + A.dialSize <= s[0] + 9.01f);
+            assertTrue(A.dialTop >= -9.01f && A.bottom() <= s[1] + 9.01f);
+        }
+    }
+
+    @Test public void aodBurnInShiftIsSmall() {
+        ClockMath.AodLayout still = ClockMath.aodLayout(1200, 2608, 62, -1);
+        for (long m = 0; m < 100; m++) {
+            ClockMath.AodLayout a = ClockMath.aodLayout(1200, 2608, 62, m);
+            assertTrue(Math.abs(a.dialLeft - still.dialLeft) <= 9.001f);
+            assertTrue(Math.abs(a.dialTop - still.dialTop) <= 9.001f);
+            assertEquals(a.dialLeft - still.dialLeft, a.sigLeft - still.sigLeft, 0.001f); // moves as one piece
+        }
+    }
 }

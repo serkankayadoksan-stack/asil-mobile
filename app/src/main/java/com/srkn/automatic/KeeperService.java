@@ -165,19 +165,89 @@ public class KeeperService extends Service {
     private final BroadcastReceiver screenEvents = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             String a = intent.getAction();
+            long now = SystemClock.elapsedRealtime();
             if (Intent.ACTION_USER_PRESENT.equals(a)) {
                 Diag.log("LOCK", "Kilit açıldı");
+                aodSuppressed = false;
                 retry.reset();
                 nextLaunchAllowedAt = 0;
                 scheduleCheck("kilit açıldı", CHECK_DELAY_MS);
             } else if (Intent.ACTION_SCREEN_OFF.equals(a)) {
                 Diag.log("LOCK", "Ana ekran kapandı");
+                onMainScreenOff(now);
             } else if (Intent.ACTION_SCREEN_ON.equals(a)) {
-                Diag.log("LOCK", "Ana ekran açıldı");
+                boolean ours = Policy.screenOnIsOurs(now, aodLaunchAt, AOD_OWN_SCREEN_ON_MS);
+                Diag.log("LOCK", "Ana ekran açıldı" + (ours ? " (kilit ekranı saati)" : ""));
+                if (!ours) aodSuppressed = false;
             }
             updateKeepLit();
         }
     };
+
+    // ------------------------------------------------------------------ lock-screen clock (V3.2)
+
+    private static final long AOD_START_DELAY_MS = 500L;
+    private static final long AOD_USER_OFF_WINDOW_MS = 2_000L;
+    private static final long AOD_OWN_SCREEN_ON_MS = 4_000L;
+    private boolean aodSuppressed;
+    private long aodLaunchAt;
+    private String lastAodBlock;
+    private final Runnable showAod = this::maybeShowAod;
+
+    private void onMainScreenOff(long now) {
+        main.removeCallbacks(showAod);
+        if (!Prefs.aodEnabled(this)) return;
+        if (AodActivity.visible || Policy.userTurnedOff(now, AodActivity.lastVisibleElapsed, AOD_USER_OFF_WINDOW_MS)) {
+            if (!aodSuppressed) Diag.log("AOD", "Ekran saat açıkken kapatıldı: kilit açılana / ekran elle açılana kadar gösterilmeyecek");
+            aodSuppressed = true;
+            return;
+        }
+        main.postDelayed(showAod, AOD_START_DELAY_MS);
+    }
+
+    private void maybeShowAod() {
+        Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        int pct = -1;
+        boolean charging = false;
+        if (battery != null) {
+            int level = battery.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+            int scale = battery.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
+            int st = battery.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1);
+            pct = level < 0 ? -1 : level * 100 / Math.max(1, scale);
+            charging = st == android.os.BatteryManager.BATTERY_STATUS_CHARGING || st == android.os.BatteryManager.BATTERY_STATUS_FULL;
+        }
+        String blocked = Policy.aodBlocked(Prefs.aodEnabled(this), aodSuppressed, pct, charging, Prefs.aodMinBattery(this), Shell.ready());
+        if (blocked != null) {
+            if (!blocked.equals(lastAodBlock)) Diag.log("AOD", "Kilit ekranı saati açılmadı: " + blocked);
+            lastAodBlock = blocked;
+            return;
+        }
+        lastAodBlock = null;
+        aodLaunchAt = SystemClock.elapsedRealtime();
+        runShell(() -> {
+            ShellResult r = Shell.startAod(getPackageName(), AodActivity.TOKEN);
+            main.post(() -> Diag.log("AOD", "Kilit ekranı saati başlatıldı: " + r.summary()
+                    + (r.ok() ? "" : " | " + r.brief(200))));
+        });
+    }
+
+    /** The clock saw the phone go into a pocket: screen off, and not back until the user wakes it. */
+    void onAodPocket() {
+        aodSuppressed = true;
+        runShell(() -> {
+            ShellResult r = Shell.sleepScreen();
+            main.post(() -> Diag.log("AOD", "Ekran kapatıldı (cep): " + r.summary()));
+        });
+    }
+
+    private void keepOrStopForAod() {
+        if (Prefs.aodEnabled(this)) {
+            lastStatus = "Arka ekran saati kapalı; kilit ekranı saati açık";
+            goForeground(lastStatus);
+        } else {
+            stopSelfSafely();
+        }
+    }
 
     private final Shizuku.OnBinderReceivedListener binderReceived = () -> main.post(() -> {
         Diag.log("SHIZUKU", "Bağlandı: " + Shell.describe());
@@ -264,6 +334,13 @@ public class KeeperService extends Service {
             Diag.log("SERVICE", "Sistem servisi yeniden başlattı (süreç kapanmıştı)");
         }
         if (!Prefs.wanted(this)) {
+            if (Prefs.aodEnabled(this)) {
+                // Lock-screen clock only: no rear checks, the screen events drive it.
+                stopping = true;
+                Diag.log("SERVICE", "Yalnızca kilit ekranı saati açık (arka ekran saati kapalı)");
+                keepOrStopForAod();
+                return START_STICKY;
+            }
             Diag.log("SERVICE", "Saat istenmiyor; servis duruyor");
             stopSelfSafely();
             return START_NOT_STICKY;
@@ -723,9 +800,9 @@ public class KeeperService extends Service {
             } else if (saved != null) {
                 main.post(() -> Diag.log("SERVICE", "Shizuku kapalı: Xiaomi ayarı şimdi geri yüklenemedi"));
             }
-            main.post(this::stopSelfSafely);
+            main.post(this::keepOrStopForAod);
         });
-        if (shell == null || shell.isShutdown()) stopSelfSafely();
+        if (shell == null || shell.isShutdown()) keepOrStopForAod();
         Diag.log("SERVICE", "Kapatılıyor (" + why + ")");
     }
 
@@ -777,6 +854,7 @@ public class KeeperService extends Service {
         status = s;
         lastStatus = s;
         if (stopping && !"Durduruluyor".equals(s)) return;
+        if (stopping && Prefs.aodEnabled(this)) return;
         if (s.equals(postedStatus)) return;
         postedStatus = s;
         try {
@@ -817,6 +895,7 @@ public class KeeperService extends Service {
         return "çalışıyor " + (SystemClock.elapsedRealtime() - k.startedAt) / 1000 + " sn; yerleştirme " + k.launches
                 + ", donma toparlama " + k.recoveries + ", ardışık hata " + k.retry.failures()
                 + (k.directBlockedUntil > SystemClock.elapsedRealtime() ? ", doğrudan yol geçici kapalı" : "")
-                + (k.keepLitHeld ? ", parlak tutuluyor" : "");
+                + (k.keepLitHeld ? ", parlak tutuluyor" : "")
+                + "; kilit ekranı saati: " + (Prefs.aodEnabled(k) ? (k.aodSuppressed ? "açık (şimdilik bekliyor)" : "açık") : "kapalı");
     }
 }

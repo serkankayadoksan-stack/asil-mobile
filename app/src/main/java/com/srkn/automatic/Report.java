@@ -46,6 +46,9 @@ final class Report {
                 .append(", hatırlanan: ").append(Prefs.rememberedRear(c))
                 .append(", saat boyutu: %").append(Prefs.clockScalePct(c))
                 .append(", ince ayar: ").append(Prefs.clockDx(c)).append('/').append(Prefs.clockDy(c)).append(" px").append('\n');
+        sb.append("Kilit ekranı saati: ").append(Prefs.aodEnabled(c) ? "açık" : "kapalı")
+                .append(", boyut %").append(Prefs.aodSizePct(c)).append(", parlaklık %").append(Prefs.aodBrightnessPct(c))
+                .append(", pil sınırı %").append(Prefs.aodMinBattery(c)).append(", saniye: ").append(Prefs.aodSeconds(c)).append('\n');
         android.view.Display rear = RearDisplays.find(c);
         if (rear != null) sb.append("Arka ekran ").append(RearDisplays.describeCutout(rear)).append('\n');
         sb.append("\n== Ekranlar ==\n").append(RearDisplays.describeAll(c));

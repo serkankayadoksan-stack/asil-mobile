@@ -24,6 +24,11 @@ final class Prefs {
     static final String CLOCK_SCALE_PCT = "clock_scale_pct";
     static final String CLOCK_DX = "clock_dx";
     static final String CLOCK_DY = "clock_dy";
+    static final String AOD_ENABLED = "aod_enabled";
+    static final String AOD_SIZE_PCT = "aod_size_pct";
+    static final String AOD_BRIGHTNESS_PCT = "aod_brightness_pct";
+    static final String AOD_MIN_BATTERY = "aod_min_battery";
+    static final String AOD_SECONDS = "aod_seconds";
 
     static SharedPreferences sp(Context c) {
         return c.getApplicationContext().getSharedPreferences(NAME, Context.MODE_PRIVATE);
@@ -64,6 +69,13 @@ final class Prefs {
     /** Fine position in rear-panel px. */
     static int clockDx(Context c) { return sp(c).getInt(CLOCK_DX, 0); }
     static int clockDy(Context c) { return sp(c).getInt(CLOCK_DY, 0); }
+
+    /** Lock-screen clock on the main screen (off by default: it keeps the main screen on). */
+    static boolean aodEnabled(Context c) { return sp(c).getBoolean(AOD_ENABLED, false); }
+    static int aodSizePct(Context c) { return sp(c).getInt(AOD_SIZE_PCT, ClockMath.DEFAULT_AOD_SIZE_PCT); }
+    static int aodBrightnessPct(Context c) { return sp(c).getInt(AOD_BRIGHTNESS_PCT, 55); }
+    static int aodMinBattery(Context c) { return sp(c).getInt(AOD_MIN_BATTERY, 15); }
+    static boolean aodSeconds(Context c) { return sp(c).getBoolean(AOD_SECONDS, false); }
 
     static int rememberedRear(Context c) { return sp(c).getInt(REMEMBERED_REAR, -1); }
     static void setRememberedRear(Context c, int id) { sp(c).edit().putInt(REMEMBERED_REAR, id).apply(); }

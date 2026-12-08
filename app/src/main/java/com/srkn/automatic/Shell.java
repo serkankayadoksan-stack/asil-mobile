@@ -65,6 +65,17 @@ final class Shell {
                 "-n", pkg + "/.ClockActivity", "--es", ClockActivity.EXTRA_TOKEN, token);
     }
 
+    /** The lock-screen clock on the main display (it turns the screen on itself). */
+    static ShellResult startAod(String pkg, String token) {
+        return exec(TIMEOUT_MS, AM, "start", "--display", "0", "-n", pkg + "/.AodActivity",
+                "--es", AodActivity.EXTRA_TOKEN, token);
+    }
+
+    /** Screen off, as the power button does (phone in a pocket). */
+    static ShellResult sleepScreen() {
+        return exec(TIMEOUT_MS, INPUT, "keyevent", "KEYCODE_SLEEP");
+    }
+
     static ShellResult moveTask(int taskId, int displayId) {
         return exec(TIMEOUT_MS, AM, "display", "move-stack", Integer.toString(taskId), Integer.toString(displayId));
     }

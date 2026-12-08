@@ -83,6 +83,20 @@
                 android:value="1" />
         </activity>
 
+        <!--
+            Lock-screen clock on the main display (V3.2). Exported only so the Shizuku shell can start it
+            when the screen goes off; it closes unless the launch carries this process's token.
+        -->
+        <activity
+            android:name=".AodActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:taskAffinity="com.srkn.automatic.aod"
+            android:theme="@style/AodTheme" />
+
         <service
             android:name=".KeeperService"
             android:exported="false"

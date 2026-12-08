@@ -1,3 +1,19 @@
+# V3.2.0-beta (versionCode 33) — kilit ekranı saati (ana ekran)
+
+- **Yeni:** telefon kilitliyken ana ekranda loş, sürekli açık SRKN saati (`AodActivity`). Ayarlardan açılır (varsayılan
+  kapalı). Ekran kapanınca koruma servisi Shizuku ile saati açar; saat ekranı kendisi açar, kilit ekranının üstünde durur.
+- Tasarım: yalnızca yuvarlak kadran (aynı ibreler, tarih, pim), **ekranın tam ortasında**; "Serkan Kaya" imzası yatay
+  olarak **kadranın altında** (kadranın %72'si genişliğinde, kadran boyunun %18'i kadar aşağıda). Önizleme:
+  `design/kilit_ekrani_saati_onizleme.png`.
+- Ayarlar: boyut (%55–85, varsayılan %62), parlaklık (%20–100, varsayılan %55 → ekran parlaklığı 0,275), pil sınırı
+  (%10–30, şarjda sınır yok), saniye ibresi (varsayılan kapalı; kapalıyken dakikada bir çizer), önizleme düğmesi.
+- Davranış: çift dokunuş / Geri → kilit ekranı; kilit açılınca kapanır; saat açıkken güç tuşu → ekran kapanır ve kilit
+  açılana ya da ekran elle açılana kadar saat gelmez; yakınlık sensörü 2 sn kapalı (cep) → ekran kapatılır, aynı kural;
+  pil sınırın altına inince kapanır; yanma önlemi için 5 dk'da bir ±9 px kayma.
+- Arka ekran saati kapalıyken de servis yalnızca kilit ekranı saati için çalışabilir; "Durdur" arka ekran saatini
+  durdurur, kilit ekranı saati ayarından ayrıca kapatılır. Açılışta (Shizuku gelince) devam eder.
+- Birim testleri 63'e çıktı (yerleşim, ekranda kalma, güç tuşu/cep kuralı, pil, parlaklık).
+
 # V3.1.1-beta (versionCode 32) — yerleşim
 
 - Saat imza ile birlikte **%10 büyütüldü** (V2 boyutuna göre %110) ve **kamera kesitinin sağındaki alanda yatay,

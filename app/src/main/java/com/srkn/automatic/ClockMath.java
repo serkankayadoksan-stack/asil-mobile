@@ -163,6 +163,71 @@ final class ClockMath {
         return lo > hi ? (lo + hi) / 2f : Math.max(lo, Math.min(hi, v));
     }
 
+    // ------------------------------------------------------------------ lock-screen clock (V3.2)
+
+    /** The round dial alone inside the dial bitmap (square, centred on the pin), dial px. */
+    static final float DIAL_ONLY_X0 = 569f;
+    static final float DIAL_ONLY_Y0 = 106f;
+    static final float DIAL_ONLY_SIZE = 772f;
+    /** The signature, turned horizontal (signature_h.png), px. */
+    static final float SIGNATURE_W = 764f;
+    static final float SIGNATURE_H = 142f;
+    /** Signature width relative to the dial, and the gap under the dial, as in the approved design. */
+    static final float SIGNATURE_REL_W = 0.72f;
+    static final float SIGNATURE_REL_GAP = 0.18f;
+    static final int DEFAULT_AOD_SIZE_PCT = 62;
+
+    /** Where the lock-screen clock goes: dial centred on the screen, signature under it. */
+    static final class AodLayout {
+        final float dialLeft, dialTop, dialSize;
+        final float sigLeft, sigTop, sigW, sigH;
+
+        AodLayout(float dialLeft, float dialTop, float dialSize, float sigLeft, float sigTop, float sigW, float sigH) {
+            this.dialLeft = dialLeft;
+            this.dialTop = dialTop;
+            this.dialSize = dialSize;
+            this.sigLeft = sigLeft;
+            this.sigTop = sigTop;
+            this.sigW = sigW;
+            this.sigH = sigH;
+        }
+
+        /** The dial bitmap's scale and offset that put its round dial in place. */
+        Layout dialLayout() {
+            float k = dialSize / DIAL_ONLY_SIZE;
+            return new Layout(k, dialLeft - DIAL_ONLY_X0 * k, dialTop - DIAL_ONLY_Y0 * k);
+        }
+
+        float bottom() {
+            return sigTop + sigH;
+        }
+    }
+
+    /**
+     * Lock-screen clock on a w x h screen: dial [sizePct] percent of the shorter side, its centre at
+     * the centre of the screen; the signature 72 % of the dial wide, 18 % of the dial below it.
+     * Everything stays on the screen. [shiftMinute] >= 0 adds the burn-in shift (+-9 px every 5 min).
+     */
+    static AodLayout aodLayout(int w, int h, int sizePct, long shiftMinute) {
+        float dial = Math.min(w, h) * Math.max(30, Math.min(95, sizePct)) / 100f;
+        // Dial + gap + signature must fit the height (landscape, big sizes): shrink if not.
+        float group = 1f + SIGNATURE_REL_GAP + SIGNATURE_REL_W * SIGNATURE_H / SIGNATURE_W;
+        dial = Math.min(dial, h / group);
+        float sigW = dial * SIGNATURE_REL_W;
+        float sigH = sigW * SIGNATURE_H / SIGNATURE_W;
+        float gap = dial * SIGNATURE_REL_GAP;
+        float dialTop = h / 2f - dial / 2f;
+        float overflow = dialTop + dial + gap + sigH - h;
+        if (overflow > 0) dialTop = Math.max(0, dialTop - overflow);
+        float dx = 0, dy = 0;
+        if (shiftMinute >= 0) {
+            dx = offset(shiftMinute, 0) * 3;
+            dy = offset(shiftMinute, 3) * 3;
+        }
+        float dialLeft = (w - dial) / 2f + dx;
+        return new AodLayout(dialLeft, dialTop + dy, dial, (w - sigW) / 2f + dx, dialTop + dial + gap + dy, sigW, sigH);
+    }
+
     /** Milliseconds until the next multiple of [period] in wall-clock time (never 0). */
     static long delayToNextTick(long nowMs, long period) {
         long rem = Math.floorMod(nowMs, period);
